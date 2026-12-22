@@ -30,6 +30,9 @@ export function AdminTopbar() {
   const pathname = usePathname();
   const context = useSundayContext();
   const [now, setNow] = useState<Date | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const compact = /^\/account\/(events|team|roster|guardians|families|settings|children|profile)(\/|$)/.test(pathname);
+  useEffect(()=>{setToolsOpen(false);setMenu(null);},[pathname]);
   const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState<ContextMenu>(null);
   const [qr, setQr] = useState(false);
@@ -77,10 +80,14 @@ export function AdminTopbar() {
   return <section className="universal-service-bar">
     <div className="universal-meta">
       <span className="workspace-campus"><FiMapPin />{session?.campusCode === "PETRA-LEKKI" ? "TPK Lekki" : "TPK Abuja"}</span>
+      {compact && <button type="button" className="service-tools" aria-expanded={toolsOpen} aria-controls="service-tools"
+        onClick={()=>{setToolsOpen(!toolsOpen);setMenu(null);}}>
+        <FiCalendar/> Sunday tools <FiChevronDown/>
+      </button>}
       <time dateTime={now?.toISOString()}><FiCalendar />{now ? dateTime(now) : "Loading current time…"}</time>
       <NotificationBell serviceSessionId={context.selectedServiceSessionId || undefined} />
     </div>
-    <div className="universal-actions">
+    <div className="universal-actions" id="service-tools" hidden={compact && !toolsOpen}>
       <button type="button" className="mobile-service-toggle" aria-controls="sunday-selectors" aria-expanded={showFilters}
         onClick={() => { setMenu(null); setShowFilters(!showFilters); }}>
         <FiCalendar /><span>{context.loading ? "Loading services…" : context.error ? "Service unavailable · open filters" :

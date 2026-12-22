@@ -1,5 +1,8 @@
 "use client";
 
+import { FilterToggle } from "./filter-toggle";
+import { RecordCard } from "./record-card";
+import { DataTable } from "./data-table";
 import { downloadTablePdf } from "@/lib/table-pdf";
 import { AppSelect } from "@/components/app-dropdown";
 import { DataViewToggle, type DataView } from "./data-view-toggle";
@@ -268,7 +271,8 @@ export function GuardianDirectory() {
               aria-label="Search guardian, child or phone number" placeholder="Name or phone"
             />
           </label>
-          <label className="directory-filter"><span>Relationship</span>
+          <FilterToggle active={[relationship, active, childCount, hasPickup].filter(Boolean).length} />
+        <label className="directory-filter"><span>Relationship</span>
             <AppSelect aria-label="Relationship"
               value={relationship}
               onChange={(e) => reset(() => setRelationship(e.target.value))}
@@ -314,8 +318,10 @@ export function GuardianDirectory() {
           <p className="guardian-error">{error}</p>
         ) : (
           <>
-            {display === "GRID" ? <div className="records-grid">{rows.map(r=><article className="records-card" key={r.id}><header><span className="records-avatar">{initials(r)}</span><div><h3>{name(r)}</h3><small>{r.relationship || "Relationship not recorded"}</small></div></header><dl><div><dt>Phone number</dt><dd>{r.primaryPhone || "Not recorded"}</dd></div><div><dt>Linked children</dt><dd>{children(r).join(", ") || "No children linked"}</dd></div></dl><footer><span>{r.primaryGuardian ? "Primary guardian" : "Authorised guardian"}</span><button type="button" className="records-view-action" onClick={()=>void open(r.id)} aria-label={`View ${name(r)}`}>View <FiChevronRight /></button></footer></article>)}{!loading && !rows.length && <p className="records-empty">No guardians match your filters.</p>}</div> : <div className="guardian-table-wrap records-table">
-              <table className="guardian-table">
+            {display === "GRID" ? <div className="records-grid">{rows.map(r=><RecordCard className="records-card" key={r.id} heading={<><span className="records-avatar">{initials(r)}</span><div><h3>{name(r)}</h3><small>{r.relationship || "Relationship not recorded"}</small></div></>} footer={<><span>{r.primaryGuardian ? "Primary guardian" : "Authorised guardian"}</span><button type="button" className="records-view-action" onClick={()=>void open(r.id)} aria-label={`View ${name(r)}`}>View <FiChevronRight /></button></>}>
+<dl><div><dt>Phone number</dt><dd>{r.primaryPhone || "Not recorded"}</dd></div><div><dt>Linked children</dt><dd>{children(r).join(", ") || "No children linked"}</dd></div></dl>
+</RecordCard>)}{!loading && !rows.length && <p className="records-empty">No guardians match your filters.</p>}</div> : <div className="guardian-table-wrap records-table">
+              <DataTable layout="stack" numbered actions aria-label="Guardians" className="guardian-table">
                 <thead>
                   <tr>
                     <th>S/N</th>
@@ -341,6 +347,7 @@ export function GuardianDirectory() {
                       <td data-label="Contact">{r.primaryPhone || "—"}</td>
                       <td data-label="Children">
                         <span className="child-pills">
+                          {!children(r).length && "None linked"}
                           {children(r)
                             .slice(0, 2)
                             .map((x) => (
@@ -402,7 +409,7 @@ export function GuardianDirectory() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             </div>}
             <DirectoryPagination page={page} total={total} pageSize={perPage} noun="guardians" loading={loading} onPageChange={setPage} />       </>
         )}

@@ -23,6 +23,8 @@ import "./welcome.css";
 import "./navigation.css";
 import "./fields.css";
 import "./directories.css";
+import "../components/data-table.css";
+import "../components/record-card.css";
 export const metadata = rootMetadata;
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body><AppShell>{children}</AppShell><GlobalDropdowns /><DisplayTypography /></body></html>;

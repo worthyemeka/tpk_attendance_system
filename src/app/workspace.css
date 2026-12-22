@@ -4,13 +4,13 @@
   --gutter: clamp(18px, 1.7vw, 30px);
   --rail: 239px;
   --link: #a73e1f;
-  --rule: #e8e4dc;
+  --rule: #e4e5ec;
 }
 html:not([data-event-appearance="event"]) {
   --ink: #231f4b;
-  --cream: #fff6e5;
+  --cream: #f8f8fb;
   --muted: #5a5678;
-  --line: #e9e3db;
+  --line: #e4e5ec;
   --paper: #fff;
   --orange: #c54c29;
 }
@@ -109,7 +109,7 @@ body .universal-open i { width:7px; height:7px; box-shadow:none }
     gap:16px; margin:0 0 20px; min-width:0;align-items:stretch;
   }
   body main.content :is(.panel,.records-card,.class-card,.event-card,.event-panel,.curriculum-class-card,.roster-panel,.friendship-stage,.notification-settings,.event-appearance-setting,.profile-panel .summary,.followup-card,.registration-section,.request-card) {
-    border-color:var(--line); border-radius:26px; background:var(--paper); box-shadow:var(--surface-shadow);
+    border-color:var(--line); border-radius:16px; background:var(--paper); box-shadow:var(--surface-shadow);
   }
   body .content .panel .panel-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 16px}
   body .content .panel-heading p {font:400 13px/1.45 var(--font-body);color:var(--muted);margin:4px 0 0}

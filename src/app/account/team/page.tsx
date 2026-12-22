@@ -1,5 +1,7 @@
 "use client";
 
+import { RecordCard } from "@/components/record-card";
+import { DataTable } from "@/components/data-table";
 import "@/components/records-system.css";
 import { AppSelect } from "@/components/app-dropdown";
 import { DirectoryPagination } from "@/components/directory-pagination";
@@ -441,7 +443,7 @@ export default function TeamPage() {
           </label>
 <DataViewToggle value={display} onChange={setTeamDisplay} gridLabel="Teacher cards" listLabel="Teacher table" /></div></div>
         {display === "LIST" ? <div className="table-wrap records-table">
-          <table>
+          <DataTable layout="stack" numbered actions aria-label="Team directory">
             <thead>
               <tr>
                 <th>S/N</th>
@@ -499,12 +501,11 @@ export default function TeamPage() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </DataTable>
         </div> : <div className="team-member-grid">
-          {pagedMembers.map((member) => <article key={member.id} role="button" tabIndex={0} aria-label={`View ${personName(member)}’s profile`} onClick={() => openMember(member)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openMember(member); } }}>
-            <header><Avatar member={member} /><span><b>{personName(member)}</b><small>{isSuper ? member.email || member.whatsappNumber || "No contact added" : "TPK Teacher"}</small></span><FiChevronRight /></header>
-            <div><span><small>Team status</small><OnboardingBadge member={member} /></span><span><small>This week</small><b>{member.currentAssignment || "No upcoming assignment"}</b></span></div>
-          </article>)}
+          {pagedMembers.map((member) => <RecordCard key={member.id} role="button" tabIndex={0} aria-label={`View ${personName(member)}’s profile`} onClick={() => openMember(member)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openMember(member); } }} heading={<><Avatar member={member} /><span><b>{personName(member)}</b><small>{isSuper ? member.email || member.whatsappNumber || "No contact added" : "TPK Teacher"}</small></span><FiChevronRight /></>}>
+<div><span><small>Team status</small><OnboardingBadge member={member} /></span><span><small>This week</small><b>{member.currentAssignment || "No upcoming assignment"}</b></span></div>
+</RecordCard>)}
           {!shown.length && <p className="team-grid-empty">{loading ? "Loading registered teachers…" : "No team members match these filters."}</p>}
         </div>}
         <DirectoryPagination page={page} total={shown.length} pageSize={perPage} noun="team members" loading={loading} onPageChange={setPage} onPageSizeChange={setPageSizeOverride}/>
@@ -1065,7 +1066,7 @@ function TeacherRosterPanel({ member }: { member: Member }) {
     <div className="teacher-roster-toolbar"><MonthPicker value={month} onChange={setMonth} ariaLabel="Choose roster month" /><div className="drawer-export"><button disabled={loading || !activities.length} onClick={() => exportRoster("PDF")}><FiDownload /> PDF</button><button disabled={loading || !activities.length} onClick={() => exportRoster("CSV")}>CSV</button></div></div>
     {error && <p className="journey-error" role="alert">{error}</p>}
     <div className="teacher-roster-summary"><div><b>{activities.length}</b><small>Assignments</small></div><div><b>{served}</b><small>Served</small></div><div><b>{upcoming}</b><small>Upcoming</small></div></div>
-    <div className="teacher-roster-table"><table><thead><tr><th>Date</th><th>Service</th><th>Responsibility</th><th>Status</th></tr></thead><tbody>{activities.map((item) => { const status = teacherRosterStatus(item, today); return <tr key={item.id}><td data-label="Date"><b>{niceDate(item.assignmentDate)}</b></td><td data-label="Service">{item.serviceName}</td><td data-label="Responsibility"><b>{item.dutyName}</b>{item.className && <small>{item.className}</small>}</td><td data-label="Status"><span className={`roster-status ${status.toLowerCase()}`}>{status}</span></td></tr>; })}{!activities.length && <tr><td colSpan={4}>{loading ? "Loading roster…" : "No assignments for this month. Choose another month to see more."}</td></tr>}</tbody></table></div>
+    <div className="teacher-roster-table"><DataTable layout="stack" aria-label="Teacher duties"><thead><tr><th>Date</th><th>Service</th><th>Responsibility</th><th>Status</th></tr></thead><tbody>{activities.map((item) => { const status = teacherRosterStatus(item, today); return <tr key={item.id}><td data-label="Date"><b>{niceDate(item.assignmentDate)}</b></td><td data-label="Service">{item.serviceName}</td><td data-label="Responsibility"><b>{item.dutyName}</b>{item.className && <small>{item.className}</small>}</td><td data-label="Status"><span className={`roster-status ${status.toLowerCase()}`}>{status}</span></td></tr>; })}{!activities.length && <tr><td colSpan={4}>{loading ? "Loading roster…" : "No assignments for this month. Choose another month to see more."}</td></tr>}</tbody></DataTable></div>
     <div className="teacher-roster-cards">{activities.map((item) => { const status = teacherRosterStatus(item, today); return <article key={item.id}><header><time dateTime={item.assignmentDate}>{niceDate(item.assignmentDate)}</time><span className={`roster-status ${status.toLowerCase()}`}>{status}</span></header><b>{item.dutyName}{item.className ? ` · ${item.className}` : ""}</b><small>{item.serviceName}</small></article>; })}{!activities.length && <p className="roster-empty">{loading ? "Loading roster…" : "No assignments for this month. Choose another month to see more."}</p>}</div>
     <p className="quiet">{monthLabel} · {activities.length} assignment{activities.length === 1 ? "" : "s"}</p>
   </section>;

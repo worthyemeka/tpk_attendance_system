@@ -1,5 +1,8 @@
 "use client";
 
+import { FilterToggle } from "./filter-toggle";
+import { RecordCard } from "./record-card";
+import { DataTable } from "./data-table";
 import { AppSelect } from "@/components/app-dropdown";
 import Link from "next/link";
 import { TeacherQuickView, type TeacherQuickTarget } from "@/components/dashboard-quick-views";
@@ -337,9 +340,10 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search class, child or teacher"
+            aria-label="Search by class, child or teacher" placeholder="Class, child or teacher"
           />
         </label>
+        <FilterToggle active={[localScope !== "THIS", classId, status, sort !== "name"].filter(Boolean).length} />
         <AppSelect aria-label="Classroom service filter" value={localScope} onChange={(event) => setLocalScope(event.target.value)} disabled={!serviceOptions.length}>
           {serviceOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </AppSelect>
@@ -356,7 +360,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
           ))}
         </AppSelect>
         <AppSelect
-          value={status}
+          aria-label="Classroom status" value={status}
           onChange={(event) => setStatus(event.target.value)}
         >
           <option value="">All Statuses</option>
@@ -374,18 +378,16 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
         <>{classroomGroups.map((group, groupIndex) => <section className="cw-service-group" key={group.serviceSession?.id || groupIndex}>
           {data.groups?.length ? <h3>{group.serviceSession?.name || "Service"} · {formatDate(group.serviceSession?.serviceDate)} <small>{group.items.length} classrooms</small></h3> : null}
           <div className="class-grid">{group.items.map((item) => (
-            <article className="class-card" key={`${group.serviceSession?.id || "service"}-${item.id}`}>
-              <header>
-                <div>
-                  <i className="class-symbol">
-                    <FiUsers />
-                  </i>
-                  <h3>{item.name}</h3>
-                  <p>{item.ageLabel || "Age range not set"}</p>
-                </div>
-                <Status value={item.status} />
-              </header>
-              <p className="teacher-heading">Assigned teachers</p>
+            <RecordCard className="class-card" key={`${group.serviceSession?.id || "service"}-${item.id}`}
+              heading={<><div><h3>{item.name}</h3><p>{item.ageLabel || "Age range not set"}</p></div>
+                <Status value={item.status}/></>}
+              footer={<>
+                <span>{item.attendancePercentage}% present</span>
+                <Link aria-label={`Open ${item.name}`} href={`/account/classrooms/${item.id}${group.serviceSession?.id ? `?serviceSessionId=${group.serviceSession.id}&date=${group.serviceSession.serviceDate}` : ""}`}>
+                  Open class <FiChevronRight />
+                </Link>
+              </>}>
+              <p className="teacher-heading">Teachers</p>
               <div className="teacher-strip">
                 {item.teachers.length ? (
                   item.teachers.map((teacher) => (
@@ -414,24 +416,8 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
                   <small>Registered</small>
                 </b>
               </div>
-              <div className="attendance-progress">
-                <i style={{ width: `${item.attendancePercentage}%` }} />
-                <span>{item.attendancePercentage}% present</span>
-              </div>
-              <footer>
-                <small>
-                  <FiCalendar />
-                  {group.serviceSession?.serviceDate
-                    ? `Service: ${formatDate(group.serviceSession.serviceDate)}`
-                    : "No selected service"}
-                </small>
-                <Link
-                  href={`/account/classrooms/${item.id}${group.serviceSession?.id ? `?serviceSessionId=${group.serviceSession.id}&date=${group.serviceSession.serviceDate}` : ""}`}
-                >
-                  Open Class <FiChevronRight />
-                </Link>
-              </footer>
-            </article>
+              <progress aria-label={`${item.name} attendance`} max={100} value={item.attendancePercentage}/>
+            </RecordCard>
           ))}{!group.items.length && <p className="cw-empty">No classrooms match these filters.</p>}</div>
         </section>)}</>
       )}
@@ -1340,7 +1326,7 @@ function ClassroomReviewCard({ review, isAuthor, onChanged }: {
 export function ChildrenTable({ rows,openChild }: { rows: Child[];openChild:(id:number)=>void }) {
   return (
     <div className="cw-table children-table">
-      <table>
+      <DataTable aria-label="Class members">
         <caption className="classroom-table-caption">Classroom children and attendance for the selected service</caption>
         <thead><tr><th scope="col">Child</th><th scope="col">Age</th><th scope="col">Parent / guardian</th><th scope="col">Attendance</th><th scope="col">View more</th></tr></thead>
         <tbody>
@@ -1355,7 +1341,7 @@ export function ChildrenTable({ rows,openChild }: { rows: Child[];openChild:(id:
           ))}
           {!rows.length && <tr><td colSpan={5} className="cw-empty">No children match this filter.</td></tr>}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }
@@ -1398,10 +1384,10 @@ function Attendance({ data, month, setMonth }: {
         </div>
       </header>
       {historyLoading ? <div className="class-attendance-empty" role="status">Loading attendance…</div> : visibleSessions.length ? <>
-        <div className="cw-table matrix class-attendance-matrix"><table>
+        <div className="cw-table matrix class-attendance-matrix"><DataTable aria-label="Class attendance by date">
           <thead><tr><th>Child</th>{visibleSessions.map((week) => <th key={week.id}><span>{formatDate(week.serviceDate)}</span><small>{week.name || selected?.name || "Sunday service"}</small></th>)}</tr></thead>
           <tbody>{data.children.map((child) => <tr key={child.id}><td><b>{child.firstName} {child.lastName}</b></td>{visibleSessions.map((week) => <td key={week.id}>{statusBadge(child, week)}</td>)}</tr>)}</tbody>
-        </table></div>
+        </DataTable></div>
         <div className="class-attendance-mobile">{data.children.map((child) => <article key={child.id}><h3>{child.firstName} {child.lastName}</h3><div>{visibleSessions.map((week) => <div key={week.id}><span>{formatDate(week.serviceDate)}<small>{week.name || selected?.name || "Sunday service"}</small></span>{statusBadge(child, week)}</div>)}</div></article>)}</div>
         <p className="class-attendance-note">A child remains present after pickup. “Not yet registered” means they joined after that Sunday.</p>
       </> : <div className="class-attendance-empty"><FiCalendar /><h3>No attendance to show</h3><p>Choose another month to see its Sunday registers.</p></div>}

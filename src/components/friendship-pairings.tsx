@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "./data-table";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiArrowRight, FiMail, FiMessageCircle, FiPhone, FiSearch, FiX } from "react-icons/fi";
@@ -29,7 +30,7 @@ export function FriendshipPairings({roundId}:{roundId:number}){
     <p className="friendship-pairing-note">A teacher’s randomly assigned bestie appears here only after that teacher spins the wheel. Until then, their match stays hidden—even from Super Admins. Viewing this list never uses anyone’s spin or changes a match.</p>
     <label className="friendship-pairing-search"><FiSearch aria-hidden="true"/><input type="search" aria-label="Search teacher or bestie" placeholder="Search teacher or bestie…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     {loading?<p role="status">Loading saved pairings…</p>:error?<div className="friendship-pairing-error" role="alert"><p>{error}</p><button type="button" className="outline-button" onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:<>
-      <div className="friendship-pairing-table-wrap"><table className="friendship-pairing-table"><thead><tr><th scope="col">Teacher</th><th scope="col">Assigned bestie · gift recipient</th><th scope="col">Draw</th></tr></thead><tbody>{visible.map(pair=><tr key={pair.teacher.id}><td data-label="Teacher">{personButton(pair.teacher)}</td><td data-label="Assigned bestie">{pair.revealedAt&&pair.bestie?personButton(pair.bestie):<span className="friendship-unassigned">Yet to spin</span>}</td><td data-label="Draw"><span className="friendship-draw-status">{pair.revealedAt?"Revealed":"Yet to spin"}</span></td></tr>)}</tbody></table></div>
+      <div className="friendship-pairing-table-wrap"><DataTable layout="stack" aria-label="Gift pairings" className="friendship-pairing-table"><thead><tr><th scope="col">Teacher</th><th scope="col">Assigned bestie · gift recipient</th><th scope="col">Draw</th></tr></thead><tbody>{visible.map(pair=><tr key={pair.teacher.id}><td data-label="Teacher">{personButton(pair.teacher)}</td><td data-label="Assigned bestie">{pair.revealedAt&&pair.bestie?personButton(pair.bestie):<span className="friendship-unassigned">Yet to spin</span>}</td><td data-label="Draw"><span className="friendship-draw-status">{pair.revealedAt?"Revealed":"Yet to spin"}</span></td></tr>)}</tbody></DataTable></div>
       {!visible.length&&<p className="friendship-pairing-empty">{query.trim()?"No teachers or besties match your search.":"No participants have been saved for this gift exchange yet."}</p>}
     </>}
     {selected&&<FriendshipContact key={`${roundId}:${selected.id}`} roundId={roundId} person={selected} close={()=>setSelected(null)}/>}

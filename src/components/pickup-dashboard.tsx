@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "./data-table";
 import { ServiceRegister } from "./service-register";
 import { AppSelect } from "@/components/app-dropdown";
 import { Fragment, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -108,7 +109,7 @@ export function PickupDashboard() {
           {classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </AppSelect>
       }>
-      <div className="table-wrap operations-table-frame"><table className="operations-table" aria-label={queue === "PRESENT" ? "Children awaiting pickup" : "Completed pickups"}><thead><tr><th>#</th><th>Child</th><th>Class</th><th>Guardian</th><th>Pickup code</th><th>{queue === "PRESENT" ? "Checked In" : "Picked Up"}</th><th>Status</th></tr></thead><tbody><QueueRows items={dashboard.items} queue={queue} grouped={scope !== "CURRENT"} /></tbody></table></div>
+      <div className="table-wrap operations-table-frame"><DataTable layout="stack" numbered className="operations-table" aria-label={queue === "PRESENT" ? "Children awaiting pickup" : "Completed pickups"}><thead><tr><th>#</th><th>Child</th><th>Class</th><th>Guardian</th><th>Pickup code</th><th>{queue === "PRESENT" ? "Checked In" : "Picked Up"}</th><th>Status</th></tr></thead><tbody><QueueRows items={dashboard.items} queue={queue} grouped={scope !== "CURRENT"} /></tbody></DataTable></div>
     </ServiceRegister>
     <style jsx>{styles}</style></section>;
 }

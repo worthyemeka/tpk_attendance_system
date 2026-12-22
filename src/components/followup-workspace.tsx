@@ -1,6 +1,7 @@
 "use client";
 /* The dynamic status labels mirror the API vocabulary exactly. */
 /* eslint-disable react/no-unescaped-entities */
+import { DataTable } from "./data-table";
 import { AppSelect } from "@/components/app-dropdown";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -380,7 +381,7 @@ export function FollowupWorkspace() {
           <div className="followup-loading" role="status" aria-label="Loading follow-up records">{Array.from({length:5},(_,index)=><div key={index} className="skeleton" />)}</div>
         ) : (
           display === "LIST" ? <div className="table">
-            <table aria-label="Family follow-up cases">
+            <DataTable aria-label="Family follow-up cases">
               <thead>
                 <tr>
                   <th>Family / Children</th>
@@ -432,7 +433,7 @@ export function FollowupWorkspace() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </DataTable>
           </div> : <div className="followup-grid">
             {rows.map((row) => <article key={row.id} onClick={() => void open(row.id)}>
               <header><span><b>{row.childrenCount === 1 ? childNames(row.children) : `${row.familyName} Family`}</b><small>{row.childrenCount} {row.childrenCount === 1 ? "child" : "children"} · {row.classes}</small></span><Badge status={row.status} /></header>

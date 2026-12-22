@@ -35,7 +35,8 @@ const roster = fs.readFileSync('src/app/account/roster/page.tsx', 'utf8');
 // testing a helper that the UI might fail to use.
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const viewSource = `import { useState } from 'react';
+const viewSource = `${fs.readFileSync('src/components/data-table.tsx','utf8').replace("export function DataTable","function DataTable")}
+import { useState } from 'react';
 import { FiCalendar, FiPlus, FiDownload } from 'react-icons/fi';
 const mediaUrl = value => value;
 const initials = name => name.slice(0, 2);

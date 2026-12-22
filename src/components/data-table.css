@@ -1,0 +1,109 @@
+/* One scroll boundary. Constrain the table, never the whole workspace. */
+.data-table {
+  container: records / inline-size;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  --row-line:var(--theme-border,#e7e8ef);
+  --row-fill:var(--theme-panel,#fff);
+  --row-heading:var(--theme-body,#f5f6fa);
+  --row-text:var(--theme-text,#282945);
+  --row-note:var(--theme-muted,#63677f);
+}
+.data-table-viewport {
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;
+  background:var(--row-fill);border:1px solid var(--row-line);border-radius:15px;
+}
+.data-table-viewport:focus-visible {outline:3px solid #8071d8;outline-offset:-3px}
+.data-table-hint {font-size:12px;color:var(--row-note);padding:0 4px 7px;text-align:right}
+.table-message {display:block;text-align:center;padding:24px 10px;line-height:1.6}
+.table-message button {background:none;border:0;text-decoration:underline;color:inherit;font:inherit}
+body main.content :is(.records-table,.table-wrap,.children-records-list,.cw-table,.event-table,.report-table,.operations-table-frame,.table,.first-timers-table,.teacher-roster-table,.table-scroll):has(>.data-table) {
+  min-width:0;max-width:100%;border:0!important;background:none;box-shadow:none;border-radius:0;overflow:visible!important;padding:0;
+}
+body main.content .data-table .data-table-viewport table {
+  width:100%;margin:0;table-layout:auto;border-collapse:separate;border-spacing:0;border:0;
+  font-variant-numeric:tabular-nums;background:transparent;
+  & :is(th,td) {vertical-align:middle;text-align:left;line-height:1.4;letter-spacing:normal;text-transform:none;border:0}
+  & thead th {font:600 13px/1.4 var(--font-body);padding:12px 15px;color:var(--row-note);background:var(--row-heading);border-bottom:1px solid var(--row-line)}
+  & tbody :is(th,td) {padding:13px 15px;font:450 14px/1.4 var(--font-body);color:var(--row-text);border-bottom:1px solid var(--row-line);height:auto}
+  & tbody tr:last-child > * {border-bottom:0}
+  & tbody tr {background:var(--row-fill)}
+  & tbody tr:hover,& tbody tr:focus-within {background:var(--theme-body,#faf9ff)}
+  & :is(td,th) :is(b,strong) {font-weight:600;overflow-wrap:anywhere}
+  & .record-sort {color:inherit;font-size:inherit}
+  & .record-sort.active {color:var(--link)}
+  & .record-sort svg {flex-shrink:0}
+  & .records-contact {display:grid;gap:3px}
+  & .name-link,& .child-pills>span {display:inline-block;border:0;line-height:1.4;padding:4px 8px;border-radius:7px;background:var(--theme-body,#f1effd);font-size:13px;color:var(--theme-text,#59499d);white-space:normal}
+  & :is(.family-name,.guardian-identity,.teacher,.record-child-name) {min-width:0;gap:10px;text-align:left}
+  & :is(.teacher,.record-child-name) > span {min-width:0;overflow-wrap:anywhere}
+  & :is(.family-name,.guardian-identity)>i,& .record-child-avatar {display:inline-grid;place-items:center;background:var(--theme-body,#eeebff);color:var(--theme-text,#574796);width:34px;height:34px;border:none;flex:none;font:650 12px var(--font-body)}
+  & :is(.records-view-action,.record-profile-action) {min-height:34px;padding:4px 6px;background:none;color:var(--link);border:0;font-size:14px}
+}
+body main.content .data-table[data-numbered] table tr>:first-child:not([colspan]) {width:48px;color:var(--row-note);white-space:nowrap;font-size:12px}
+body main.content .data-table[data-actions] table tr>:last-child:not([colspan]) {width:1%;white-space:nowrap;text-align:right}
+body main.content .data-table[data-layout=stack] table {min-width:0}
+body main.content .data-table .data-table-viewport:has(.monthly-grid) {
+  scroll-padding-inline-start:88px;
+  & table tr>:first-child {position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--row-line)}
+  & table tbody tr>td:first-child {background:var(--row-fill)}
+}
+body main.content .data-table .duty-matrix {
+  table-layout:fixed;
+  & tbody th {font-weight:600}
+  & tbody th small {display:block;font-size:12px;font-weight:400;margin-top:3px;color:var(--row-note)}
+  & :is(td,th) {border-inline-end:1px solid var(--row-line);padding:11px 14px;overflow-wrap:anywhere}
+  & tr>:last-child {border-inline-end:0}
+  & .teachers {display:grid;gap:6px;min-width:0}
+  & .teachers button {display:flex;align-items:center;gap:8px;background:none;border:0;padding:2px 0;color:inherit;font:500 14px/1.35 var(--font-body);text-align:left;white-space:normal;min-width:0}
+  & .teachers button>span:last-child {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  & .teachers button:hover {color:var(--link);text-decoration:underline}
+  & .assign-vacancy {display:inline-flex;align-items:center;gap:4px;padding:6px 9px;font:550 13px var(--font-body);border-radius:8px;background:none;border:1px dashed #c7c6d4;color:var(--link)}
+  & .assign-vacancy:hover {background:#eeebff}
+  & .vacant {font-size:13px;color:var(--row-note)}
+}
+@container records (max-width: 890px) {
+  /* Stacked rows keep the same table and buttons. Visually hidden headers
+     stay available to screen readers and keyboard users sorting a column. */
+  body main.content .data-table[data-layout=stack] .data-table-viewport {
+    background:none;border:none;border-radius:0;
+    & table,& table tbody {display:block!important;min-width:0!important;width:100%!important;background:none!important}
+    & table thead:not(:focus-within) {display:block!important;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    & table tbody tr {
+      display:flex!important;flex-direction:column;align-items:stretch;gap:0;
+      width:100%;padding:14px 16px!important;margin:0 0 10px;min-width:0;
+      background:var(--row-fill);border:1px solid var(--row-line);border-radius:14px;box-shadow:none;
+    }
+    & table tbody tr:last-child {margin-bottom:0}
+    & table tbody tr>:is(td,th) {
+      display:block!important;width:auto!important;min-width:0!important;max-width:none;align-self:stretch;
+      padding:6px 0!important;margin:0;background:none;border:0!important;text-align:left!important;
+      white-space:normal!important;overflow-wrap:anywhere;font-size:14px!important;line-height:1.4;
+    }
+    & table tbody tr>td:not([colspan])::before {content:none!important}
+    & table tbody tr>td[data-label]:not([colspan]) {
+      display:grid!important;grid-template-columns:minmax(75px,35%) minmax(0,1fr)!important;
+      align-items:center;gap:4px 10px;
+      &::before {content:attr(data-label)!important;display:block!important;position:static!important;
+        color:var(--row-note);text-transform:none;letter-spacing:0;text-align:left;font:450 13px/1.4 var(--font-body)}
+      & > * {grid-column:2;justify-self:start;min-width:0;max-width:100%;white-space:normal}
+    }
+    & table :is(.teacher,.guardian-identity,.family-name,.record-child-name,.operational-child) {justify-content:flex-start;max-width:100%;white-space:normal}
+    & table tr>td[colspan] {text-align:center!important}
+    & table tbody tr>td.record-list-age[data-label]:not([colspan]) {display:none!important}
+    & table .record-child-title small {display:block}
+    & table tbody tr>td>button {min-height:36px}
+    & table tbody tr>td button:focus-visible {outline-offset:0}
+  }
+  body main.content .data-table[data-numbered] .data-table-viewport table tbody tr>td:first-child:not([colspan]) {display:none!important}
+  body main.content .data-table[data-layout=stack]:is([data-numbered]) .data-table-viewport table tbody tr>td:nth-child(2),
+  body main.content .data-table[data-layout=stack]:not([data-numbered]) .data-table-viewport table tbody tr>:first-child:not([colspan]) {
+    display:block!important;font-weight:600;padding:0 0 10px!important;margin-bottom:6px;border-bottom:1px solid var(--row-line)!important;
+    &::before {content:none!important;display:none!important}
+  }
+  body main.content .data-table[data-layout=stack][data-actions] .data-table-viewport table tbody tr>td:last-child:not([colspan]) {
+    display:flex!important;justify-content:flex-end;padding:8px 0 0!important;margin-top:6px;border-top:1px solid var(--row-line)!important;
+    &::before {display:none!important}
+  }
+}

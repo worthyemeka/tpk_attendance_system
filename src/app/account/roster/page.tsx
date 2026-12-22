@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterToggle } from "@/components/filter-toggle";
+import { DataTable } from "@/components/data-table";
 import { AppSelect } from "@/components/app-dropdown";
 import {
   type FormEvent,
@@ -555,7 +557,7 @@ export default function RosterPage() {
           <p className="eyebrow">Ministry management</p>
           <h1>Team &amp; Roster</h1>
           <p className="intro">
-            Plan and manage TPK teaching and ministry duties month by month.
+            Plan duties and see who’s serving this month.
           </p>
         </div>
       </header>
@@ -596,7 +598,7 @@ export default function RosterPage() {
       </section>
       <div className="roster-tabs">
         <button
-          className={tab === "SUNDAY" ? "active" : ""}
+          aria-pressed={tab === "SUNDAY"} className={tab === "SUNDAY" ? "active" : ""}
           onClick={() => setTab("SUNDAY")}
         >
           <FiUsers />
@@ -606,7 +608,7 @@ export default function RosterPage() {
           </span>
         </button>
         <button
-          className={tab === "NON_TEACHING" ? "active" : ""}
+          aria-pressed={tab === "NON_TEACHING"} className={tab === "NON_TEACHING" ? "active" : ""}
           onClick={() => setTab("NON_TEACHING")}
         >
           <FiBookOpen />
@@ -623,10 +625,11 @@ export default function RosterPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search teacher by name…"
+              aria-label="Search teacher by name" placeholder="Teacher name"
             />
           </label>
-          <AppSelect
+          <FilterToggle active={[sundayFilter, dutyFilter, statusFilter].filter(Boolean).length} />
+          <AppSelect aria-label="Sunday"
             value={sundayFilter}
             onChange={(event) => setSundayFilter(event.target.value)}
           >
@@ -685,7 +688,7 @@ export default function RosterPage() {
           <DataViewToggle
             value={display}
             onChange={setRosterDisplay}
-            gridLabel="Roster card grid"
+            gridLabel="Compare duties by date"
             listLabel="Roster list"
             calendarLabel="Monthly calendar"
             showCalendar
@@ -984,28 +987,36 @@ function SundayGrid({
   loading: boolean;
   readOnly: boolean;
 }) {
+  if (!dates.length || !columns.length) {
+    return <p className="list-empty" role="status">{loading ? "Loading monthly duties…" : "No Sunday duties match these filters."}</p>;
+  }
   return (
-    <section className="roster-card-grid" aria-label="Sunday duties in card grid view">
-      {dates.map((date) => (
-        <article key={date} className="roster-grid-card">
-          <header>
-            <div><span>Sunday duties</span><h2>{formatDate(date)}</h2></div>
-            <i><FiCalendar /></i>
-          </header>
-          <div className="roster-grid-roles">
-            {columns.map((column) => {
+    <DataTable aria-label="Sunday duties by date" layout="stack" className="duty-matrix">
+      <thead><tr>
+        <th scope="col">Duty</th>
+        {dates.map(date => <th scope="col" key={date}>Sun, {formatDate(date)}</th>)}
+      </tr></thead>
+      <tbody>
+        {columns.map(column => (
+          <tr key={column.code + ":" + (column.classId ?? "")}>
+            <th scope="row">{column.label}{column.sub && <small>{column.sub}</small>}</th>
+            {dates.map(date => {
               const items = assignments(date, column);
-              return <section key={column.label}>
-                <div><b>{column.label}</b>{"sub" in column && <small>{column.sub}</small>}</div>
-                {items.length ? <Teachers items={items} onTeacher={onTeacher} /> : readOnly ? <em>Unfilled</em> : <button className="cell-assign" onClick={() => onAssign(date, column)}><FiPlus /> Assign</button>}
-              </section>;
+              return <td key={date} data-label={formatDate(date)}>
+                {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
+                  <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
+              </td>;
             })}
-          </div>
-        </article>
-      ))}
-      {!dates.length && <p className="list-empty">{loading ? "Loading monthly duties…" : "No Sunday duties match these filters."}</p>}
-    </section>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
   );
+}
+
+function DutyVacancy({readOnly,date,label,onAssign}: {readOnly:boolean;date:string;label:string;onAssign:()=>void}) {
+  return readOnly ? <span className="vacant">Unfilled</span> :
+    <button className="assign-vacancy" aria-label={`Assign ${label} on ${formatDate(date)}`} onClick={onAssign}><FiPlus/> Assign</button>;
 }
 
 function SundayCalendar({
@@ -1045,7 +1056,7 @@ function SundayCalendar({
         </h2>
         <p>{dates.length} Sundays · Each row downloads assignments for that Sunday only.</p>
       </div>
-      <table className="monthly-grid">
+      <DataTable aria-label="Sunday calendar" className="monthly-grid">
         <thead>
           <tr>
             <th>Date</th>
@@ -1099,7 +1110,7 @@ function SundayCalendar({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }
@@ -1160,17 +1171,23 @@ function NonTeachingGrid({
     { label: "Prayers", code: "PRAYERS" },
     { label: "Lesson Plan Review", code: "LESSON_PLAN_REVIEW" },
   ];
+  if (!dates.length) return <p className="list-empty" role="status">{loading ? "Loading duties…" : "No non-teaching duties are scheduled yet."}</p>;
   return (
-    <section className="roster-card-grid non-teaching-cards" aria-label="Non-teaching duties in card grid view">
-      {dates.map((date) => <article key={date} className="roster-grid-card">
-        <header><div><span>Weekday duty</span><h2>{formatDate(date)}</h2></div><i><FiBookOpen /></i></header>
-        <div className="roster-grid-roles">{duties.map((duty) => {
-          const items = assignments(date, duty.code);
-          return <section key={duty.code}><div><b>{duty.label}</b></div>{items.length ? <Teachers items={items} onTeacher={onTeacher} /> : readOnly ? <em>Unfilled</em> : <button className="cell-assign" onClick={() => onAssign(date, duty.code)}><FiPlus /> Assign</button>}</section>;
-        })}</div>
-      </article>)}
-      {!dates.length && <p className="list-empty">{loading ? "Loading duties…" : "No non-teaching duties are scheduled yet."}</p>}
-    </section>
+    <DataTable aria-label="Non-teaching duties by date" layout="stack" className="duty-matrix">
+      <thead><tr><th scope="col">Date</th>{duties.map(duty => <th key={duty.code} scope="col">{duty.label}</th>)}</tr></thead>
+      <tbody>{dates.map(date => (
+        <tr key={date}>
+          <th scope="row">{formatDate(date)}</th>
+          {duties.map(duty => {
+            const items = assignments(date,duty.code);
+            return <td key={duty.code} data-label={duty.label}>
+              {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
+                <DutyVacancy readOnly={readOnly} date={date} label={duty.label} onAssign={()=>onAssign(date,duty.code)}/>}
+            </td>;
+          })}
+        </tr>
+      ))}</tbody>
+    </DataTable>
   );
 }
 
@@ -1201,7 +1218,7 @@ function NonTeachingCalendar({
         <h2>Non-Teaching Duties</h2>
         <p>Prayers and lesson plan review every Thursday and Saturday</p>
       </div>
-      <table className="monthly-grid non-teaching">
+      <DataTable aria-label="Non-teaching calendar" className="monthly-grid non-teaching">
         <thead>
           <tr>
             <th>Date</th>
@@ -1251,7 +1268,7 @@ function NonTeachingCalendar({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }
