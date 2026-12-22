@@ -46,8 +46,8 @@ export const reportStyles = () => `
   h2,.table-title{break-after:avoid;margin:18px 0 8px}
   h2{font-size:18px}.table-title h2{margin:0}.generated{color:#615e77;font-size:10px;text-align:right}.generated b,.notice b{display:block}
   table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
-  thead{display:table-header-group}tr,.detail,.notice,.footer{break-inside:avoid}
-  th,td{text-align:left;vertical-align:top;padding:9px 8px;overflow-wrap:anywhere;white-space:pre-line}
+  thead{display:table-header-group}tr,.detail,.notice,.footer,.report-end{break-inside:avoid}
+  th,td{text-align:left;vertical-align:top;padding:7px 8px;overflow-wrap:anywhere;white-space:pre-line}
   th{background:#231f48;color:white;font-weight:600}th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
   tr:nth-child(even) td{background:#f7f6fb}td{border-bottom:1px solid #eceaf3}
   .detail,.notice{margin-top:18px;border-radius:12px;padding:14px;background:#f7f6fb}
@@ -88,7 +88,7 @@ export function printBrandedDocument({
     timeStyle: "short",
   }).format(new Date());
   page.document.write(`<!doctype html>
-    <html><head><title>${escapeHtml(title)}</title><style>${reportStyles()}</style></head><body>
+    <html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${reportStyles()}</style></head><body>
     ${reportHeader()}
     ${identity ? printIdentityHeader(identity) : ""}
     <p class="eyebrow">${escapeHtml(eyebrow)}</p><h1>${escapeHtml(title)}</h1><p class="subtitle">${escapeHtml(subtitle)}</p>
@@ -96,9 +96,9 @@ export function printBrandedDocument({
     <div class="table-title"><h2>Records</h2><div class="generated">Generated on<b>${escapeHtml(generated)}</b></div></div>
     <table><thead><tr>${columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${columns.length}">No records found for this export.</td></tr>`}</tbody></table>
     ${sections.length ? `<section class="details">${sections.map((section) => `<article class="detail"><h3>${escapeHtml(section.title)}</h3>${section.rows.map((row) => `<div class="detail-row"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(row.value)}</b></div>`).join("")}</article>`).join("")}</section>` : ""}
-    ${confidential ? `<section class="notice"><div>ⓘ</div><div><b>Confidential information</b>This document contains TPK information. Please handle responsibly and share only with authorised Petra leaders.</div></section>` : ""}
+    <div class="report-end">${confidential ? `<section class="notice"><div><b>Confidential information</b>This document contains TPK information. Please handle responsibly and share only with authorised Petra leaders.</div></section>` : ""}
     ${printDownloaderFooter()}
-    <footer class="footer">TribePetra Kids &nbsp; · &nbsp; ${escapeHtml(reportCampus())}</footer>
+    <footer class="footer">TribePetra Kids &nbsp; · &nbsp; ${escapeHtml(reportCampus())}</footer></div>
     <script>window.addEventListener('load',async function(){await document.fonts.ready;window.focus();window.print()})</script></body></html>`);
   page.document.close();
 }
@@ -114,5 +114,5 @@ export function printIdentityHeader(identity?:PrintIdentity):string {
 export function printDownloaderFooter():string {
   const session=readTeacherSession();
   if(!session)return "";
-  return `<div style="margin-top:24px;padding-top:10px;border-top:1px solid #e3e7ed;color:#68758b;font-size:10px;break-inside:avoid">Downloaded by ${escapeHtml(session.name||`${session.firstName} ${session.lastName}`)}</div>`;
+  return `<div style="margin-top:12px;padding-top:8px;border-top:1px solid #e3e7ed;color:#68758b;font-size:10px;break-inside:avoid">Downloaded by ${escapeHtml(session.name||`${session.firstName} ${session.lastName}`)}</div>`;
 }
