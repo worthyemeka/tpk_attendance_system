@@ -46,11 +46,12 @@ const sundayLinks: readonly Item[] = [
   ["Pick-Up", "/account/pick-up", FiLogOut],
   ["Classrooms", "/account/classrooms", LuSchool],
 ];
+const teamLink: Item = ["Team", "/account/team", FiUsers];
 const peopleLinks: readonly Item[] = [
   ["Children", "/account/children", FiUser],
   ["Guardians", "/account/guardians", FiUserCheck],
   ["Families", "/account/families", FiUsers],
-  ["Team", "/account/team", FiUsers],
+  teamLink,
 ];
 const superMinistry: readonly Item[] = [
   ["Friendship Sunday", "/account/friendship", FiGift],
@@ -188,10 +189,12 @@ export function Sidebar() {
   }
   const followUp: Item = [superAdmin || followUpLead ? "Relations & Follow-Up" : "My Follow-Ups", "/account/relations", FiUserCheck];
   const account: Item[] = [["My profile", "/account/profile", FiUser], ["Settings", "/account/settings", FiSettings]];
+  const peopleDirectoryVisible = session.accessLevel !== "EVENT_VOLUNTEER";
+  const people = peopleDirectoryVisible ? peopleLinks : [teamLink];
   const ministry = superAdmin ? superMinistry : adminMinistry;
   const sections = [
     { name:"Sunday", Icon:FiCalendar, links:sundayLinks.slice(1) },
-    { name:"People", Icon:FiUsers, links:[...peopleLinks, followUp] },
+    { name:"People", Icon:FiUsers, links:peopleDirectoryVisible ? [...people, followUp] : people },
     { name:"Ministry", Icon:FiBookOpen, links:ministry },
     { name:"More", Icon:FiMoreHorizontal, links:account },
   ];
@@ -223,7 +226,7 @@ export function Sidebar() {
         <div className="tpk-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
           <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={closeMobileNav}><FiX/></button></header>
           <nav aria-label={current.name}>
-            {current.name === "More" && <Group title="Discussions" items={discussionPages} onNavigate={closeMobileNav} />}
+            {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionPages} onNavigate={closeMobileNav} />}
             <Group title={current.name === "More" ? "Account" : ""} items={current.links} onNavigate={closeMobileNav} />
           </nav>
           {current.name === "More" && <button className="sheet-exit" type="button" onClick={signOut}><FiLogOut/> Sign out</button>}
@@ -254,10 +257,12 @@ export function Sidebar() {
           </Link>
           <nav aria-label="Dashboard navigation">
             <Group title="Sunday" items={sundayLinks} />
-            <Group title="People" items={peopleLinks} />
+            <Group title="People" items={people} />
             <Group title={superAdmin ? "Ministry" : "My Ministry"} items={ministry} />
-            <Group title="Follow-up" items={[followUp]} />
-            <Group title="Discussions" items={discussionPages} />
+            {peopleDirectoryVisible && <>
+              <Group title="Follow-up" items={[followUp]} />
+              <Group title="Discussions" items={discussionPages} />
+            </>}
             <section className="side-group settings-link">
               <Link href="/account/settings" title="Settings" className={pathname.startsWith("/account/settings") ? "active" : ""} onClick={closeMobileNav}>
                 <i className="side-icon">
