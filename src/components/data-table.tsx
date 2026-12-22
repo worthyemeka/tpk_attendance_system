@@ -5,12 +5,14 @@ import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactN
 type Props = ComponentPropsWithoutRef<"table"> & {
   /** Each stacked cell needs data-label. Matrix views keep their column comparisons. */
   layout?: "stack" | "scroll";
+  /** Optional alternative to field-by-field stacking for narrow containers. */
+  compact?: ReactNode;
   numbered?: boolean;
   actions?: boolean;
   "aria-label": string;
 };
 
-export function DataTable({layout="scroll", numbered, actions, children, ...props}: Props) {
+export function DataTable({layout="scroll", numbered, actions, compact, children, ...props}: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
   const [end, setEnd] = useState(false);
@@ -35,6 +37,7 @@ export function DataTable({layout="scroll", numbered, actions, children, ...prop
   }, []);
 
   return <div className="data-table" data-layout={layout} data-numbered={numbered} data-actions={actions}>
+    {compact && <div className="table-compact" role="group" aria-label={props["aria-label"]}>{compact}</div>}
     {overflow && <div className="data-table-hint" aria-hidden="true">{end ? "← Scroll back" : "Scroll for more →"}</div>}
     <div className="data-table-viewport" ref={viewport} tabIndex={overflow ? 0 : undefined}
       role={overflow ? "region" : undefined} aria-label={overflow ? props["aria-label"]+" columns" : undefined}

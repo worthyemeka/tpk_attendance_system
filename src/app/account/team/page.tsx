@@ -1,6 +1,7 @@
 "use client";
 
-import { RecordCard } from "@/components/record-card";
+import { PersonRecord, TitleFlower } from "@/components/person-record";
+import { FilterToggle } from "@/components/filter-toggle";
 import { DataTable } from "@/components/data-table";
 import "@/components/records-system.css";
 import { AppSelect } from "@/components/app-dropdown";
@@ -31,7 +32,6 @@ import {
 import { apiBase, authHeaders, mediaUrl, readTeacherSession } from "@/lib/session";
 import { downloadTablePdf, loadPdfAvatar } from "@/lib/table-pdf";
 import { campusRosterDate, teacherRosterStatus } from "@/lib/teacher-roster-status";
-import { StatCard, type StatCardTone } from "@/components/stat-card";
 import { ProbationJourney } from "@/components/probation-journey";
 import { MonthPicker } from "@/components/month-picker";
 import { DataViewToggle, type DataView } from "@/components/data-view-toggle";
@@ -321,12 +321,30 @@ export default function TeamPage() {
     })).catch(caught=>setError(caught instanceof Error?caught.message:"The PDF could not be downloaded."));
 
   }
+  const person = (member: Member, card = false) => {
+    const birthday = member.birthDayMonth || member.birthDate;
+    const gender = genderLabel(member.gender);
+    return (
+      <PersonRecord key={member.id} card={card} name={personName(member)}
+        avatar={<Avatar member={member} />} onOpen={() => openMember(member)}
+        detail={isSuper ? member.email || member.whatsappNumber : undefined}>
+        <span className="person-fact">
+          <OnboardingBadge member={member} />
+          {member.currentAssignment && <span>· {member.currentAssignment}</span>}
+        </span>
+        {(birthday || gender !== "Not recorded") && (
+          <span className="person-fact">
+            {birthday && <><FiCalendar aria-label="Birthday" />{birthdayLabel(birthday)}</>}
+            {gender !== "Not recorded" && <span>{gender}</span>}
+          </span>
+        )}
+      </PersonRecord>
+    );
+  };
   return (
     <section className="team-page">
       <header className="team-heading">
-        <p className="eyebrow">People</p>
-        <h1>TPK Team</h1>
-        <p>View and manage teachers serving with TribePetra Kids.</p>
+        <h1 className="illustrated-heading">TPK Team <TitleFlower colour="#88dcca" /></h1>
       </header>
       {error && <p className="feedback error">{error}</p>}
       {notice && (
@@ -335,57 +353,14 @@ export default function TeamPage() {
           {notice}
         </p>
       )}
-      <section className={`team-cards ${isSuper ? "" : "team-cards--compact"}`}>
-        <InfoCard
-          icon={<FiUsers />}
-          value={counts.all}
-          title="Team Members"
-          detail="Active TPK teachers"
-          tone="green"
-        />
-        <InfoCard
-          icon={<FiCheck />}
-          value={counts.onboarded}
-          title="Onboarded"
-          detail="Completed onboarding"
-          tone="blue"
-        />
-        <InfoCard
-          icon={<FiClock />}
-          value={counts.probation}
-          title="On Probation"
-          detail="Currently onboarding"
-          tone="orange"
-        />
-        {isSuper && (
-          <InfoCard
-            icon={<FiShield />}
-            value={counts.superAdmins}
-            title="Super Admins"
-            detail="Leadership access"
-            tone="purple"
-          />
-        )}
-      </section>
-      <div className="team-tabs">
-        <button
-          className={tab === "ALL" ? "active" : ""}
-          onClick={() => setTab("ALL")}
-        >
-          All Team ({counts.all})
-        </button>
-        <button
-          className={tab === "ONBOARDED" ? "active" : ""}
-          onClick={() => setTab("ONBOARDED")}
-        >
-          Onboarded ({counts.onboarded})
-        </button>
-        <button
-          className={tab === "PROBATION" ? "active" : ""}
-          onClick={() => setTab("PROBATION")}
-        >
-          On Probation ({counts.probation})
-        </button>
+      <div className="team-switch" role="group" aria-label="Filter by team status">
+        {([["ALL", "All team", counts.all], ["ONBOARDED", "Onboarded", counts.onboarded],
+          ["PROBATION", "Probation", counts.probation]] as const).map(([key, label, count]) => (
+          <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
+            <b>{count}</b>{label}
+          </button>
+        ))}
+        {isSuper && <span><FiShield />{counts.superAdmins} super admin{counts.superAdmins === 1 ? "" : "s"}</span>}
       </div>
       <section className="team-directory">
         <div className="toolbar">
@@ -397,6 +372,7 @@ export default function TeamPage() {
               aria-label="Search teacher by name, phone or email" placeholder="Name or phone"
             />
           </label>
+          <FilterToggle active={assignment ? 1 : 0} />
           <label className="directory-select"><span>Filter by role</span><AppSelect
             aria-label="Filter team by role"
             value={assignment}
@@ -434,8 +410,8 @@ export default function TeamPage() {
         </p><small>Open a profile to see contact details and ministry responsibilities.</small></div><div className="records-view-controls">          <label className="directory-select">
             <span>Sort team</span>
             <AppSelect value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option value="NAME_ASC">Name: A–Z</option>
-              <option value="NAME_DESC">Name: Z–A</option>
+              <option value="NAME_ASC">Name A–Z</option>
+              <option value="NAME_DESC">Name Z–A</option>
               <option value="GENDER">Gender</option>
               {isSuper && <option value="DOB_ASC">Date of birth: oldest first</option>}
               {isSuper && <option value="DOB_DESC">Date of birth: youngest first</option>}
@@ -443,7 +419,8 @@ export default function TeamPage() {
           </label>
 <DataViewToggle value={display} onChange={setTeamDisplay} gridLabel="Teacher cards" listLabel="Teacher table" /></div></div>
         {display === "LIST" ? <div className="table-wrap records-table">
-          <DataTable layout="stack" numbered actions aria-label="Team directory">
+          <DataTable layout="stack" numbered actions aria-label="Team directory"
+            compact={pagedMembers.length > 0 && <div className="person-list">{pagedMembers.map(member => person(member))}</div>}>
             <thead>
               <tr>
                 <th>S/N</th>
@@ -502,10 +479,8 @@ export default function TeamPage() {
               )}
             </tbody>
           </DataTable>
-        </div> : <div className="team-member-grid">
-          {pagedMembers.map((member) => <RecordCard key={member.id} role="button" tabIndex={0} aria-label={`View ${personName(member)}’s profile`} onClick={() => openMember(member)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openMember(member); } }} heading={<><Avatar member={member} /><span><b>{personName(member)}</b><small>{isSuper ? member.email || member.whatsappNumber || "No contact added" : "TPK Teacher"}</small></span><FiChevronRight /></>}>
-<div><span><small>Team status</small><OnboardingBadge member={member} /></span><span><small>This week</small><b>{member.currentAssignment || "No upcoming assignment"}</b></span></div>
-</RecordCard>)}
+        </div> : <div className="person-grid">
+          {pagedMembers.map(member => person(member, true))}
           {!shown.length && <p className="team-grid-empty">{loading ? "Loading registered teachers…" : "No team members match these filters."}</p>}
         </div>}
         <DirectoryPagination page={page} total={shown.length} pageSize={perPage} noun="team members" loading={loading} onPageChange={setPage} onPageSizeChange={setPageSizeOverride}/>
@@ -596,21 +571,6 @@ export default function TeamPage() {
   );
 }
 
-function InfoCard({
-  icon,
-  value,
-  title,
-  detail,
-  tone,
-}: {
-  icon: React.ReactNode;
-  value: number;
-  title: string;
-  detail: string;
-  tone: StatCardTone;
-}) {
-  return <StatCard icon={icon} value={value} title={title} description={detail} tone={tone} />;
-}
 function Avatar({ member }: { member: Member }) {
   const [imageFailed, setImageFailed] = useState(false);
   return member.profileImageUrl && !imageFailed ? (

@@ -107,3 +107,11 @@ body main.content .data-table .duty-matrix {
     &::before {display:none!important}
   }
 }
+
+/* When a row has its own small-screen presentation, keep just one view
+   visible to both keyboard and screen-reader users. */
+.data-table > .table-compact {display:none}
+@container records (max-width:890px) {
+  .data-table > .table-compact {display:block}
+  body main.content .data-table > .table-compact ~ :is(.data-table-viewport,.data-table-hint) {display:none}
+}

@@ -1,8 +1,9 @@
 "use client";
+import { TitleFlower } from "./person-record";
 import { DataTable, TableMessage } from "./data-table";
 import Link from "next/link";
 import { FormEvent,useCallback,useEffect,useRef,useState } from "react";
-import { FiArrowLeft,FiCalendar,FiCheck,FiCopy,FiDownload,FiPlus,FiEdit2,FiSearch,FiUsers,FiX } from "react-icons/fi";
+import { FiArrowLeft,FiArrowRight,FiUserCheck,FiCalendar,FiCheck,FiCopy,FiDownload,FiPlus,FiEdit2,FiSearch,FiUsers,FiX } from "react-icons/fi";
 import { AppSelect } from "./app-dropdown";
 import { byEventMonth, monthsInYear, eventsInYear, eventYears } from "./event-month-board";
 import { TeacherAttribution } from "./teacher-attribution";
@@ -47,11 +48,45 @@ export function EventsWorkspace(){
  async function act(path:string,body:unknown){if(busy)return;setBusy(true);setError("");try{const b=await request(`/${id}/${path}`,"POST",body);setMessage(path==="check-in"?`Checked in. Guardian pickup code: ${b.pickupCode}`:"Saved successfully.");setPickup(null);await load();}catch(e){setError(e instanceof Error?e.message:"Could not save.");}finally{setBusy(false);}}
  const filteredEvents=eventsInYear(items,selectedYear).filter(e=>(!status||eventLifecycle(e,now)===status)&&e.name.toLowerCase().includes(query.toLowerCase()));
  const programmes=byEventMonth(filteredEvents,selectedYear,selectedMonth);
+ const eventActions = (event: (typeof programmes)[number]) => (
+   <div className="programme-actions">
+     {canManage && <button onClick={() => {open(Number(event.id));setEditRequested(true);}} aria-label={`Edit ${event.name}`}>
+       <FiEdit2 /> {event.status === "DRAFT" ? "Edit draft" : "Edit"}
+     </button>}
+     <button onClick={() => open(Number(event.id))} aria-label={`View ${event.name}`}>View event <FiArrowRight /></button>
+   </div>
+ );
+ const monthNames = monthsInYear(selectedYear);
+ const compactEvents = programmes.length > 0 && (
+   <div className="event-programmes">
+     {programmes.map(event => (
+       <article className="programme-ticket" key={event.id}>
+         <div className="ticket-top">
+           <time dateTime={event.startDate}>
+             <span>{monthNames[Number(event.startDate.slice(5,7))-1]?.label.slice(0,3)}</span>
+             <b>{Number(event.startDate.slice(8,10))}</b>
+           </time>
+           <div>
+             <small>{event.type !== "OTHER" && event.type.replaceAll("_"," ").toLowerCase()+" · "}{statusLabel(eventLifecycle(event,now))}</small>
+             <h2>{event.name}</h2>
+             <p>{eventDate(event.startDate)}{event.endDate !== event.startDate && <> – {eventDate(event.endDate)}</>}</p>
+             {Boolean(Number(event.countdown)) && <p>{eventCountdown(event,now)}</p>}
+           </div>
+         </div>
+         <div className="ticket-counts">
+           <span><FiUserCheck /><b>{Number(event.summary?.registered || 0)}</b> registered</span>
+           <span><FiUsers /><b>{Number(event.summary?.volunteers || 0)}</b> volunteers</span>
+         </div>
+         {eventActions(event)}
+       </article>
+     ))}
+   </div>
+ );
 
 
 const children=(data?.children||[]).filter(c=>!query||[c.name,c.guardianName,c.homeCampus,c.groupName].join(" ").toLowerCase().includes(query.toLowerCase()));
  async function exportReport(){if(!data)return;const historical=data.historicalReport.length>0;try{await downloadTablePdf(`TPK-${data.event.name.replace(/[^a-z0-9]+/gi,"-")}-event-report.pdf`,{branding:await loadEventReportBranding(data.event.type),title:data.event.name,subtitle:`Event report | ${eventDate(data.event.startDate)} - ${eventDate(data.event.endDate)}${historical?" | Imported source checkboxes; not live pickup status":""}`,columns:historical?["Day","Recorded rows","Present","Unchecked drop-off","Pickup recorded","Pickup unknown"]:["Session","Expected","Checked in","Awaiting pickup"],rows:historical?data.historicalReport.map(d=>[`${d.label} - ${eventDate(d.date)}`,String(d.recorded),String(d.present||0),String(d.absent||0),String(d.pickedUp||0),String(d.pickupUnknown||0)]):data.sessions.map(s=>[`${s.name} - ${eventDate(s.startsAt)}`,String(s.expected||0),String(s.attended||0),String(s.awaitingPickup||0)])});}catch(e){setError(e instanceof Error?e.message:"Export unavailable.");}}
- return <section className={`events-workspace ${data?.appearance.enabled && data.appearance.preset !== "DEFAULT" ? "event-local-theme" : ""}`} style={data?.appearance.enabled?paletteStyle(data.appearance.palette):undefined}><header className="events-heading"><div><p className="eyebrow">Special programmes</p>{id>0&&<button className="event-back" onClick={()=>open(0)}><FiArrowLeft/>All events</button>}<h1>{data?.event.name||"Events & Conferences"}</h1><p>{id?(data?.teenProgramme?"Boys aged 11–19 · Registrations and curriculum · No participant accounts":"Registration, care and attendance—separate from Sunday services."):"Plan conferences, VBS and special programmes in one place."}</p></div>{(id?data?.canManage:canManage)&&<button className="solid-button" onClick={()=>setModal(id?"edit":"create")}>{id?<FiEdit2/>:<FiPlus/>}{id?"Edit event":"Create event"}</button>}</header>
+ return <section className={`events-workspace ${data?.appearance.enabled && data.appearance.preset !== "DEFAULT" ? "event-local-theme" : ""}`} style={data?.appearance.enabled?paletteStyle(data.appearance.palette):undefined}><header className="events-heading"><div><p className="eyebrow">Special programmes</p>{id>0&&<button className="event-back" onClick={()=>open(0)}><FiArrowLeft/>All events</button>}<h1 className={!id?"illustrated-heading":undefined}>{data?.event.name||"Events & Conferences"}{!id && <TitleFlower colour="#ff9786" />}</h1>{!!id && <p>{data?.teenProgramme?"Boys aged 11–19 · Registrations and curriculum · No participant accounts":"Registration, care and attendance—separate from Sunday services."}</p>}</div>{(id?data?.canManage:canManage)&&<button className="solid-button" onClick={()=>setModal(id?"edit":"create")}>{id?<FiEdit2/>:<FiPlus/>}{id?"Edit event":"Create event"}</button>}</header>
  {error&&<div className="event-error" role="alert">{error}<button onClick={()=>void load()}>Retry</button></div>}{message&&<p className="event-success" role="status">{message}</p>}
  {!id ? <>
    <div className="event-list-filters">
@@ -69,12 +104,12 @@ const children=(data?.children||[]).filter(c=>!query||[c.name,c.guardianName,c.h
      </AppSelect>
    </div>
    {loading ? <p role="status">Loading events…</p> : items.length>0 && !error &&
-     <DataTable aria-label="Events and conferences" className="programme-list" layout="stack" actions>
+     <DataTable aria-label="Events and conferences" className="programme-list" layout="stack" actions compact={compactEvents}>
        <thead><tr>{["Event","Dates","Status","Registered","Volunteers","Actions"].map(title=><th key={title} scope="col">{title}</th>)}</tr></thead>
        <tbody>
          {programmes.map(e=><tr key={e.id}>
            <td><div className="event-identity">
-             <time dateTime={e.startDate}><b>{Number(e.startDate.slice(8,10))}</b>{monthsInYear(selectedYear)[Number(e.startDate.slice(5,7))-1]?.label.slice(0,3)}</time>
+             <time dateTime={e.startDate}><b>{Number(e.startDate.slice(8,10))}</b>{monthNames[Number(e.startDate.slice(5,7))-1]?.label.slice(0,3)}</time>
              <div><button onClick={()=>open(Number(e.id))}>{e.name}</button><small>{e.type.replaceAll("_"," ").toLowerCase()}</small></div>
            </div></td>
            <td data-label="Dates">{eventDate(e.startDate)}{e.endDate!==e.startDate && <> – {eventDate(e.endDate)}</>}
@@ -83,10 +118,7 @@ const children=(data?.children||[]).filter(c=>!query||[c.name,c.guardianName,c.h
            <td data-label="Status"><RecordBadge tone={e.status==="PUBLISHED"?"green":e.status==="DRAFT"?"neutral":"orange"}>{statusLabel(eventLifecycle(e,now))}</RecordBadge></td>
            <td data-label="Registered">{Number(e.summary?.registered||0)}</td>
            <td data-label="Volunteers">{Number(e.summary?.volunteers||0)}</td>
-           <td><div className="programme-actions">
-             {canManage&&<button onClick={()=>{open(Number(e.id));setEditRequested(true);}} aria-label={`Edit ${e.name}`}><FiEdit2/> {e.status==="DRAFT"?"Edit draft":"Edit"}</button>}
-             <button onClick={()=>open(Number(e.id))} aria-label={`View ${e.name}`}>View →</button>
-           </div></td>
+           <td>{eventActions(e)}</td>
          </tr>)}
          {!programmes.length && <TableMessage columns={6}>No events match this selection. <button onClick={()=>{setSelectedMonth("");setQuery("");setStatus("");}}>Clear filters</button></TableMessage>}
        </tbody>

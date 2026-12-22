@@ -1,0 +1,196 @@
+/* People, programmes and the duty planner */
+html:not([data-event-appearance="event"]) body:has(main.content :is(.guardian-directory,.team-page,.roster-page,.event-list-filters)) {
+  --cream:#fffbf3;
+  --divider:#e6e2da;
+  --line:#e6e2da;
+  background:var(--cream);
+  & main.content {background:var(--cream)}
+  & main.content :is(.guardian-header,.team-heading,.roster-heading,.events-heading):has(.illustrated-heading) {
+    margin:0 0 17px;padding:0;
+  }
+  & main.content h1.illustrated-heading {
+    display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.035em;margin:0;
+  }
+  & .title-flower {width:1.15em;height:1.15em;flex:none}
+  & .universal-service-bar:has(.service-tools) .universal-meta {border-bottom:none}
+  & main.content .data-view-toggle button.active {background:var(--ink);color:white}
+  & main.content .data-view-toggle {border-color:var(--divider)}
+  & main.content .data-table {--row-heading:#f7f3ec;--row-line:#ebe7df}
+}
+
+body main.content {
+  & .team-switch {
+    display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap;
+    & button {display:flex;gap:10px;align-items:center;text-align:left;padding:12px 20px;min-height:56px;border-radius:15px;background:white;color:var(--ink);border:1px solid #e6e2da;font:550 15px var(--font-body)}
+    & b {font:700 24px/1 var(--font-body)}
+    & button[aria-pressed=true] {background:#ffcf49;border-color:#ffcf49}
+    & button:hover {border-color:var(--ink)}
+    & span {display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px;margin-left:auto}
+  }
+  & .person-grid {display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr))}
+  & .person-list {background:white;border:1px solid #eae5dc;border-radius:20px;padding:0 16px}
+  & button.person-entry {
+    --portrait:#ffebae;
+    display:grid;grid-template-columns:46px minmax(0,1fr) 22px;gap:6px 12px;
+    align-items:center;align-content:start;width:100%;min-width:0;min-height:0;padding:17px 0;
+    border:0;border-radius:0;background:transparent;box-shadow:none;
+    font:400 14px/1.4 var(--font-body);color:var(--ink);text-align:left;
+    overflow-wrap:anywhere;white-space:normal;
+    &:nth-child(4n+2) {--portrait:#d6f5ec}
+    &:nth-child(4n+3) {--portrait:#eae2ff}
+    &:nth-child(4n) {--portrait:#ffdfd5}
+    &+.person-entry:not(.person-card) {border-top:1px solid #ebe8e2}
+    & .person-portrait {width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--portrait);font:650 16px var(--font-body);color:var(--ink);overflow:hidden}
+    & .person-portrait i.avatar {font:inherit;color:inherit;background:none;border:none}
+    & .person-portrait img.avatar {width:100%;height:100%;object-fit:cover}
+    & .person-heading {display:grid;gap:3px}
+    & .person-portrait,& .person-arrow {align-self:start}
+    & .person-arrow {margin-top:12px}
+    & .person-heading strong {font:650 17px/1.25 var(--font-body);letter-spacing:-.015em}
+    & .person-heading>span {font:400 14px/1.4 var(--font-body);color:var(--muted)}
+    & .person-arrow {justify-self:end;color:#817e92;font-size:19px}
+    & .person-info {display:grid;gap:7px;grid-column:2/-1;min-width:0}
+    & .person-fact {display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;font:500 13px/1.45 var(--font-body);color:#4a4567}
+    & .person-fact>svg {flex:none;color:#6558a5;font-size:15px}
+    & .person-fact>svg+span {flex:1;min-width:0}
+    & .person-access,& .person-access>svg {color:#1c664e}
+    & .person-fact .status {display:inline-flex;align-items:center;gap:5px;background:transparent;font:550 13px/1.4 var(--font-body);color:#196e57;border:0;padding:0}
+    & .person-fact .status.probation {color:#945115}
+    & .person-fact .status::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    & .person-fact .status svg {display:none}
+    &:hover .person-arrow {color:var(--ink);transform:translateX(2px)}
+    &.person-card {
+      background:white;border:1px solid #e6e2da;padding:19px;border-radius:20px;gap:14px 12px;
+      &:hover {border-color:#aca4c4;box-shadow:0 4px 16px #241d4a08}
+      & .person-info {grid-column:1/-1;border-top:1px solid #eeebe4;padding-top:13px;gap:10px}
+      & .person-fact {font-size:14px}
+      & .person-arrow {margin-top:8px;width:30px;height:30px;background:#f8f6f1;border-radius:50%;padding:6px;color:var(--ink)}
+    }
+  }
+}
+
+html:not([data-event-appearance="event"]) body main.content {
+  & .guardian-directory .guardian-summary:has(>article.tpk-stat-card) {
+    background:none;overflow:visible;border:0;box-shadow:none;gap:12px!important;
+    & article.tpk-stat-card {background:#ffebae;border-radius:16px;color:var(--ink)}
+    & article:nth-child(2) {background:#d6f5ec}
+    & article:nth-child(3) {background:#eae2ff}
+    & .tpk-stat-card__icon {background:none;color:var(--ink);display:flex}
+    & .tpk-stat-card__label {color:var(--ink)}
+  }
+}
+
+@media(max-width:760px) {
+  html:not([data-event-appearance="event"]) body main.content {
+    & .guardian-directory .guardian-summary:has(>article.tpk-stat-card) {
+      gap:8px!important;
+      & article .tpk-stat-card__content {display:grid;grid-template-columns:1fr auto;gap:6px 0;padding:13px 11px;align-items:center}
+      & article .tpk-stat-card__icon {grid-area:1/2;display:flex;width:19px;height:19px}
+      & article .tpk-stat-card__icon svg {width:18px;height:18px}
+      & article .tpk-stat-card__content strong {grid-area:1/1;font-size:26px}
+      & article .tpk-stat-card__label {grid-area:2/1/3/-1;font:500 12px/1.2 var(--font-body)}
+    }
+    & :is(.guardian-tools,.team-directory .toolbar,.roster-tools):has(>.filter-toggle) {--tool-space:144px}
+    & .team-switch {
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;
+      & button {flex-direction:column;align-items:flex-start;gap:5px;padding:12px 10px;font-size:13px}
+      & span {grid-column:1/-1;margin:0;font:450 13px var(--font-body)}
+    }
+    & :is(.team-directory,.guardian-directory) .records-summary {
+      display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;margin:6px 0 10px;gap:4px;
+      & :is(.guardian-count,.directory-count) {font-size:15px;line-height:1.2}
+      & .records-view-controls {width:auto;flex:none;gap:4px}
+      & .records-view-controls label {flex:none;width:107px}
+      & .app-select .app-dropdown-trigger {border:none!important;background:transparent!important;box-shadow:none!important;padding:0 5px!important;font-size:14px!important;gap:2px}
+      & .data-view-toggle {height:40px;min-height:40px;border-radius:13px}
+      & .data-view-toggle button {min-width:36px;padding:0 9px}
+    }
+    & .team-directory .toolbar .filter-toggle[aria-expanded=false] ~ .directory-select {display:none}
+    & .team-directory .toolbar .directory-select {grid-column:1/-1}
+    & .roster-page .month-bar {
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;margin-top:0;
+      & > :first-child {grid-column:1/-1;width:100%;max-width:none;min-width:0}
+      & .month-stats {grid-column:1/-1;grid-row:2;width:100%;margin:0}
+      & .month-stats span {flex:1;padding:1px 4px;border-right:none}
+      & .month-stats small {font-size:11px;color:var(--muted)}
+      & .roster-state {justify-self:start}
+      & .assign-main {width:auto;padding:0 13px;border-radius:18px;min-height:38px}
+    }
+  }
+}
+@media(max-width:365px) {
+  html:not([data-event-appearance="event"]) body main.content .guardian-directory .guardian-summary:has(>article.tpk-stat-card) {
+    & article .tpk-stat-card__icon {display:none}
+    & article .tpk-stat-card__content {padding-inline:8px}
+  }
+}
+
+body main.content .day-plan {
+  & .day-picker {display:flex;gap:7px;margin:4px 0 12px}
+  & .day-picker button {
+    flex:1 1 0;min-width:0;padding:9px 2px;display:grid;gap:3px;
+    border-radius:14px;border:1px solid #e6e2da;background:#fff;color:var(--ink);
+    font:650 15px/1.25 var(--font-body);text-align:center;
+    & span {font:450 13px/1.2 var(--font-body)}
+    &[aria-pressed=true] {background:#ffcf49;border-color:#ffcf49}
+  }
+  & .day-sheet {background:white;border:1px solid #e8e3dc;border-radius:18px;padding:1px 15px}
+  & .day-duty {
+    display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:12px;align-items:center;
+    padding:11px 0;min-height:60px;overflow-wrap:anywhere;
+    & +.day-duty {border-top:1px solid #edeae5}
+    & strong {display:block;font:600 15px/1.3 var(--font-body);color:var(--ink)}
+    & small {display:block;font:400 13px/1.35 var(--font-body);color:var(--muted)}
+    & .teachers {display:grid;gap:6px}
+    & .teachers button {display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:36px;min-width:0;text-align:left;font:500 14px/1.3 var(--font-body);color:var(--ink);white-space:normal}
+    & .teachers button span {min-width:0;font:inherit;white-space:normal;overflow-wrap:anywhere}
+    & .teachers :is(img,i) {display:grid;place-items:center;flex:none;object-fit:cover;width:32px;height:32px;border-radius:50%;background:#e9e3ff;font:600 12px var(--font-body);color:var(--ink)}
+    &:nth-child(even) .teachers i {background:#d6f5ec}
+    & .vacant {color:var(--muted);font-size:14px}
+    & .assign-vacancy {justify-self:start;display:flex;align-items:center;gap:6px;min-height:37px;background:#f7f5fc;border:0;border-radius:12px;color:#4d428b;font:550 14px var(--font-body);padding:6px 12px}
+  }
+}
+body main.content .event-programmes {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:16px;
+  & .programme-ticket {
+    border-radius:21px;overflow:hidden;border:1px solid #e8e3dc;background:white;display:flex;flex-direction:column;
+    & .ticket-top {display:flex;align-items:flex-start;gap:14px;background:#eae3ff;padding:19px 16px;overflow-wrap:anywhere}
+    &:nth-child(3n+2) .ticket-top {background:#d6f5ec}
+    &:nth-child(3n) .ticket-top {background:#ffe4d8}
+    & time {display:grid;flex:none;text-align:center;overflow:hidden;width:53px;border-radius:13px;background:#fff;border:1.5px solid var(--ink);color:var(--ink);box-shadow:1px 2px var(--ink)}
+    & time span {font:650 12px/1.65 var(--font-body);text-transform:uppercase;letter-spacing:.06em;background:#ffcf49;border-bottom:1px solid var(--ink)}
+    & time b {font:700 24px/1.5 var(--font-body)}
+    & .ticket-top small {display:block;color:#524978;font:500 13px/1.4 var(--font-body)}
+    & .ticket-top small::first-letter {text-transform:uppercase}
+    & h2 {font:700 20px/1.2 var(--font-body);letter-spacing:-.02em;color:var(--ink);margin:4px 0 6px}
+    & p {font:450 14px/1.4 var(--font-body);margin:0;color:#443d64}
+    & .ticket-counts {display:flex;flex-wrap:wrap;gap:10px 20px;padding:17px;color:var(--muted);font:400 14px var(--font-body)}
+    & .ticket-counts span {display:flex;align-items:center;gap:5px}
+    & .ticket-counts svg {font-size:17px;margin-right:3px}
+    & .ticket-counts b {color:var(--ink);font-weight:650}
+    & .programme-actions {padding:0 16px 16px;justify-content:space-between;margin-top:auto}
+    & .programme-actions button {min-height:42px;border-radius:22px}
+    & .programme-actions button:first-child:not(:last-child) {border:none;padding-inline:0}
+    & .programme-actions button:last-child {margin-left:auto;padding-inline:18px}
+  }
+}
+
+@media(max-width:365px) {
+  html:not([data-event-appearance="event"]) body main.content {
+    & :is(.team-directory,.guardian-directory) .records-summary .records-view-controls label {width:96px}
+    & :is(.team-directory,.guardian-directory) .records-summary .app-select .app-dropdown-trigger {font-size:13px!important}
+    & .person-list {padding:0 12px}
+    & button.person-entry {grid-template-columns:38px minmax(0,1fr) 19px;column-gap:9px}
+    & .person-entry .person-portrait {width:38px;height:38px;font-size:14px}
+    & .team-switch button {font-size:12px;padding-inline:7px}
+    & .roster-page .month-bar > :first-child button {font-size:14px;padding-inline:5px}
+    & .roster-page .month-stats span small {font-size:10px}
+    & .roster-tabs button {padding:5px;text-align:center}
+    & .roster-tabs button b {font-size:13px}
+    & :is(.team-directory .toolbar,.guardian-tools,.roster-tools):has(.filter-toggle) {
+      & > button.filter-toggle {font-size:0;gap:0;width:44px}
+      & > button.filter-toggle svg {font-size:18px}
+      --tool-space:104px;
+    }
+  }
+}

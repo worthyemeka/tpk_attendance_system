@@ -1,7 +1,7 @@
 "use client";
 
 import { FilterToggle } from "./filter-toggle";
-import { RecordCard } from "./record-card";
+import { PersonRecord, TitleFlower } from "./person-record";
 import { DataTable } from "./data-table";
 import { downloadTablePdf } from "@/lib/table-pdf";
 import { AppSelect } from "@/components/app-dropdown";
@@ -193,6 +193,27 @@ export function GuardianDirectory() {
   };
   const children = (r: Guardian) =>
     r.childrenNames ? r.childrenNames.split(" | ").filter(Boolean) : [];
+  const person = (guardian: Guardian, card = false) => {
+    const linked = children(guardian);
+    const phone = guardian.primaryPhone;
+    return (
+      <PersonRecord key={guardian.id} card={card} name={name(guardian)}
+        avatar={initials(guardian)} onOpen={() => void open(guardian.id)}
+        detail={[guardian.relationship, phone].filter(Boolean).join(" · ")}>
+        <span className="person-fact">
+          <FiUsers aria-label="Linked children" />
+          <span>{linked.length ? linked.join(", ") : "No linked children"}</span>
+        </span>
+        {(card || !guardian.primaryGuardian || guardian.additionalPickupCount > 0) &&
+          <span className="person-fact person-access">
+            <FiShield aria-hidden="true" />
+            <span>{guardian.primaryGuardian ? "Primary guardian" : "Authorised guardian"}
+              {guardian.additionalPickupCount > 0 && ` · ${guardian.additionalPickupCount} extra pickup ${guardian.additionalPickupCount === 1 ? "contact" : "contacts"}`}
+            </span>
+          </span>}
+      </PersonRecord>
+    );
+  };
   const pages = Math.max(1, Math.ceil(total / 25));
   const csv = () => {
     const lines = [
@@ -233,12 +254,7 @@ export function GuardianDirectory() {
     <>
       <section className="guardian-directory">
         <header className="guardian-header">
-          <p className="eyebrow">People</p>
-          <h1>Guardians</h1>
-          <p>
-            View parent and guardian details, linked children and pickup
-            permissions.
-          </p>
+          <h1 className="illustrated-heading">Guardians <TitleFlower colour="#ffcf49" /></h1>
         </header>
         <section className="guardian-summary">
           <Card
@@ -248,17 +264,17 @@ export function GuardianDirectory() {
             text="Total registered"
           />
           <Card
-            icon={<FiUsers />}
+            icon={<FiUser />}
             value={summary.linkedChildren}
-            title="Linked Children"
+            title="Children"
             text="Across all guardians"
             tone="blue"
           />
           <Card
             icon={<FiShield />}
             value={summary.authorisedPickupPeople}
-            title="Authorised Pickup People"
-            text="In addition to guardians"
+            title="Pickup contacts"
+            text="Additional people authorised for pickup"
             tone="amber"
           />
         </section>
@@ -318,10 +334,12 @@ export function GuardianDirectory() {
           <p className="guardian-error">{error}</p>
         ) : (
           <>
-            {display === "GRID" ? <div className="records-grid">{rows.map(r=><RecordCard className="records-card" key={r.id} heading={<><span className="records-avatar">{initials(r)}</span><div><h3>{name(r)}</h3><small>{r.relationship || "Relationship not recorded"}</small></div></>} footer={<><span>{r.primaryGuardian ? "Primary guardian" : "Authorised guardian"}</span><button type="button" className="records-view-action" onClick={()=>void open(r.id)} aria-label={`View ${name(r)}`}>View <FiChevronRight /></button></>}>
-<dl><div><dt>Phone number</dt><dd>{r.primaryPhone || "Not recorded"}</dd></div><div><dt>Linked children</dt><dd>{children(r).join(", ") || "No children linked"}</dd></div></dl>
-</RecordCard>)}{!loading && !rows.length && <p className="records-empty">No guardians match your filters.</p>}</div> : <div className="guardian-table-wrap records-table">
-              <DataTable layout="stack" numbered actions aria-label="Guardians" className="guardian-table">
+            {display === "GRID" ? <div className="person-grid">
+              {rows.map(r => person(r, true))}
+              {!loading && !rows.length && <p className="records-empty">No guardians match your filters.</p>}
+            </div> : <div className="guardian-table-wrap records-table">
+              <DataTable layout="stack" numbered actions aria-label="Guardians" className="guardian-table"
+                compact={rows.length > 0 && <div className="person-list">{rows.map(r => person(r))}</div>}>
                 <thead>
                   <tr>
                     <th>S/N</th>
@@ -389,7 +407,7 @@ export function GuardianDirectory() {
                   {!loading && !rows.length && (
                     <tr>
                       <td className="guardian-empty" colSpan={7}>
-                        {search || relationship ? (
+                        {search || relationship || active || childCount || hasPickup ? (
                           <>
                             <b>No guardians found</b>
                             <br />

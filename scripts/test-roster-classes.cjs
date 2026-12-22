@@ -54,6 +54,20 @@ for (const name of ['SundayGrid', 'SundayList', 'SundayCalendar']) {
   const empty = renderToStaticMarkup(React.createElement(viewModule.exports[name], { ...props, assignments: () => [] }));
   assert.ok(empty.includes('TribePetra Teens') && empty.includes('Unfilled'), `${name} must retain Teens even without assignments`);
 }
+// A filtered-out teacher must never turn into an assignable vacancy.
+const [first, second] = ['2026-10-11', '2026-10-18'];
+const filteredGrid = selectedSunday => renderToStaticMarkup(React.createElement(viewModule.exports.SundayGrid, {
+  columns, dates: [first, second], matchesOnly: true, selectedSunday, chooseSunday() {},
+  assignments: (date, column) => date === first && column === teens ? [assignment] : [],
+  onTeacher() {}, onAssign() {}, readOnly: false, loading: false,
+}));
+const selectedGrid = filteredGrid(first);
+assert.match(selectedGrid.split('<table')[0], /Sample teacher/);
+assert.doesNotMatch(selectedGrid, /assign-vacancy|Tribe A/);
+const nextGrid = filteredGrid(second);
+assert.match(nextGrid.split('<table')[0], /No matching assignments/);
+assert.doesNotMatch(nextGrid.split('<table')[0], /Sample teacher/);
+assert.match(nextGrid.split('<table')[1], /Sample teacher/);
 for (const view of ['SundayGrid', 'SundayList', 'SundayCalendar']) {
   assert.ok(new RegExp(`<${view}\\s+columns=\\{sundayColumns\\}`).test(roster), `${view} must use configured classes`);
 }

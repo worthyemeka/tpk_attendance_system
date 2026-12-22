@@ -1,5 +1,6 @@
 "use client";
 
+import { TitleFlower } from "@/components/person-record";
 import { FilterToggle } from "@/components/filter-toggle";
 import { DataTable } from "@/components/data-table";
 import { AppSelect } from "@/components/app-dropdown";
@@ -153,7 +154,14 @@ export default function RosterPage() {
   const [tab, setTab] = useState<"SUNDAY" | "NON_TEACHING">("SUNDAY");
   const [query, setQuery] = useState("");
   const [sundayFilter, setSundayFilter] = useState("");
-  const rosterDate=sundayFilter||sundayContext.selectedSundayDate||data?.sundays.at(-1)||"";
+  const [pickedSunday, setPickedSunday] = useState("");
+  const rosterDate = [sundayFilter, pickedSunday, sundayContext.selectedSundayDate].find(
+    date => date && data?.sundays.includes(date)
+  ) || data?.sundays[0] || "";
+  useEffect(() => {
+    setSundayFilter("");
+    setPickedSunday("");
+  }, [monthDate]);
   const rolesOnly=Boolean(data?.sessions.filter(service=>service.serviceDate===rosterDate).length===1);
   const sundayColumns=useMemo(()=>sundayRosterColumns(data?.classes||[],rolesOnly,Boolean(data?.assignments.some(item=>item.dutyCode==="FIRST_SERVICE_TEAM"))),[data?.classes,data?.assignments,rolesOnly]);
   const [dutyFilter, setDutyFilter] = useState("");
@@ -210,8 +218,6 @@ export default function RosterPage() {
     const saved = window.localStorage.getItem("tpk:roster-display");
     if (saved === "GRID" || saved === "LIST" || saved === "CALENDAR") {
       setDisplay(saved);
-    } else if (window.matchMedia("(max-width: 1024px)").matches) {
-      setDisplay("LIST");
     }
   }, []);
   const setRosterDisplay = (value: DataView) => {
@@ -241,7 +247,7 @@ export default function RosterPage() {
   }, [monthDate]);
   const openAssign = (preset?: Partial<ModalState>) => {
     if (readOnly) return;
-    const fresh = { ...stateFor(monthDate), date:data?.sundays[0] || stateFor(monthDate).date };
+    const fresh = { ...stateFor(monthDate), date:rosterDate || stateFor(monthDate).date };
     setModal({ ...fresh, ...preset, teacherIds: preset?.teacherIds || [] });
     setTeacherSearch("");
     setTeacherMenu(null);
@@ -554,11 +560,7 @@ export default function RosterPage() {
     <section className="roster-page">
       <header className="roster-heading">
         <div>
-          <p className="eyebrow">Ministry management</p>
-          <h1>Team &amp; Roster</h1>
-          <p className="intro">
-            Plan duties and see who’s serving this month.
-          </p>
+          <h1 className="illustrated-heading">Team &amp; Roster <TitleFlower colour="#bfaafa" /></h1>
         </div>
       </header>
       <section className="month-bar">
@@ -709,6 +711,10 @@ export default function RosterPage() {
         {tab === "SUNDAY" && display === "GRID" ? (
           <SundayGrid
             columns={sundayColumns}
+            selectedSunday={rosterDate}
+            chooseSunday={setPickedSunday}
+            filterDuty={dutyFilter}
+            matchesOnly={Boolean(query || statusFilter)}
             dates={(data?.sundays || []).filter(
               (date) => !sundayFilter || date === sundayFilter,
             )}
@@ -971,6 +977,7 @@ function Teachers({
   );
 }
 function SundayGrid({
+  selectedSunday, chooseSunday, filterDuty, matchesOnly,
   columns,
   dates,
   assignments,
@@ -979,6 +986,10 @@ function SundayGrid({
   loading,
   readOnly,
 }: {
+  selectedSunday?: string;
+  chooseSunday: (day: string) => void;
+  filterDuty?: string;
+  matchesOnly?: boolean;
   columns: SundayRosterColumn[];
   dates: string[];
   assignments: (date: string, column: SundayRosterColumn) => Assignment[];
@@ -987,24 +998,54 @@ function SundayGrid({
   loading: boolean;
   readOnly: boolean;
 }) {
-  if (!dates.length || !columns.length) {
+  const day = selectedSunday && dates.includes(selectedSunday) ? selectedSunday : dates[0];
+  const visibleColumns = columns.filter(column =>
+    (!filterDuty || column.code === filterDuty) &&
+    (!matchesOnly || dates.some(date => assignments(date, column).length))
+  );
+  if (!dates.length || !visibleColumns.length) {
     return <p className="list-empty" role="status">{loading ? "Loading monthly duties…" : "No Sunday duties match these filters."}</p>;
   }
+  const duties = visibleColumns.filter(column => !matchesOnly || assignments(day, column).length);
+  const schedule = (
+    <section className="day-plan" aria-label="Sunday assignments">
+      <div className="day-picker" role="group" aria-label="Choose a Sunday">
+        {dates.map(date => (
+          <button type="button" key={date} aria-pressed={date === day} onClick={() => chooseSunday(date)}>
+            <span>Sun</span> {formatDate(date)}
+          </button>
+        ))}
+      </div>
+      <div className="day-sheet" key={day}>
+        {!duties.length && <p className="list-empty">No matching assignments on {formatDate(day)}.</p>}
+        {duties.map(column => {
+          const items = assignments(day, column);
+          return (
+            <div className="day-duty" key={column.code + ":" + (column.classId ?? "")}>
+              <div><strong>{column.label}</strong>{column.sub && <small>{column.sub}</small>}</div>
+              {items.length ? <Teachers items={items} onTeacher={onTeacher} /> :
+                <DutyVacancy readOnly={readOnly} date={day} label={column.label} onAssign={() => onAssign(day, column)} />}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
   return (
-    <DataTable aria-label="Sunday duties by date" layout="stack" className="duty-matrix">
+    <DataTable aria-label="Sunday duties by date" compact={schedule} className="duty-matrix">
       <thead><tr>
         <th scope="col">Duty</th>
         {dates.map(date => <th scope="col" key={date}>Sun, {formatDate(date)}</th>)}
       </tr></thead>
       <tbody>
-        {columns.map(column => (
+        {visibleColumns.map(column => (
           <tr key={column.code + ":" + (column.classId ?? "")}>
             <th scope="row">{column.label}{column.sub && <small>{column.sub}</small>}</th>
             {dates.map(date => {
               const items = assignments(date, column);
               return <td key={date} data-label={formatDate(date)}>
                 {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
-                  <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
+                  matchesOnly ? "—" : <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
               </td>;
             })}
           </tr>
