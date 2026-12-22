@@ -3,18 +3,21 @@ import type { Metadata } from "next";
 export const SITE_NAME = "TribePetra Kids";
 // Canonicals always use the public site, not a temporary deployment or query token.
 export const SITE_URL = new URL(process.env.SITE_URL || "https://tribepetra-kids.vercel.app").origin;
+const shareOrigin = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+  ? "https://" + process.env.VERCEL_URL
+  : SITE_URL;
 const brandKeywords = ["TribePetra Kids", "TPK", "Petra Church", "Mabushi Regional Campus", "children's ministry", "Abuja"];
 type PageSeo = { title: string; description: string; keywords: string[]; public?: boolean };
 export const PAGE_SEO: Record<string, PageSeo> = {
-  "/families/add-child": { title: "Add a Sibling", description: "Add another child to your registered family before Sunday check-in.", keywords: ["Add a Sibling"] },
-  "/account/discussions/classrooms": { title: "Classroom Discussions", description: "Share classroom reflections and prepare for next Sunday.", keywords: ["Classroom Discussions"] },
-  "/account/discussions/assembly": { title: "Assembly Discussions", description: "Review Sunday assembly and share notes with the team.", keywords: ["Assembly Discussions"] },
-  "/account/discussions/head-of-service": { title: "Head of Service Reviews", description: "Record Sunday service highlights and improvements.", keywords: ["Head of Service Reviews"] },
-  "/account/discussions/attendance": { title: "Door & Attendance Reviews", description: "Review arrivals, attendance and the welcome at the door.", keywords: ["Door & Attendance Reviews"] },
-  "/account/event-volunteer": { title: "Event Volunteers", description: "Find your event schedule and volunteer assignments.", keywords: ["Event Volunteers"] },
-  "/event-volunteer/setup": { title: "Volunteer Setup", description: "Set up your TribePetra Kids volunteer access.", keywords: ["Volunteer Setup"] },
-  "/account/messages": { title: "Family Follow-Up", description: "View your family follow-up assignments.", keywords: ["Family Follow-Up"] },
-  "/account/discussions": { title: "Sunday Discussions", description: "Share your Sunday review with the team.", keywords: ["Sunday Discussions"] },
+  "/families/add-child": { title: "Add a Sibling", description: "Add another child to your registered family before Sunday check-in.", keywords: ["Add a Sibling", "sibling registration"] },
+  "/account/discussions/classrooms": { title: "Classroom Discussions", description: "Share classroom reflections with the teaching team and prepare for next Sunday.", keywords: ["Classroom Discussions", "class reviews"] },
+  "/account/discussions/assembly": { title: "Assembly Discussions", description: "Discuss Sunday assembly and share helpful ideas with the assembly team.", keywords: ["Assembly Discussions", "assembly notes"] },
+  "/account/discussions/head-of-service": { title: "Head of Service Reviews", description: "Record Sunday service highlights and discuss what the team can improve next week.", keywords: ["Head of Service Reviews", "service leadership"] },
+  "/account/discussions/attendance": { title: "Door & Attendance Reviews", description: "Review arrivals, attendance and how the team welcomed families at the door.", keywords: ["Door & Attendance Reviews", "attendance team"] },
+  "/account/event-volunteer": { title: "Event Volunteers", description: "Find your event schedule, volunteer assignments and teaching resources in one place.", keywords: ["Event Volunteers", "volunteer schedule"] },
+  "/event-volunteer/setup": { title: "Volunteer Setup", description: "Set up your TribePetra Kids volunteer account to view your event assignments.", keywords: ["Volunteer Setup", "volunteer registration"] },
+  "/account/messages": { title: "Family Follow-Up", description: "View your family follow-up assignments and keep track of who needs a call.", keywords: ["Family Follow-Up", "family care"] },
+  "/account/discussions": { title: "Sunday Discussions", description: "Choose a discussion to review Sunday with the teaching and service teams.", keywords: ["Sunday Discussions", "team reviews"] },
   "/account/friendship": { title: "Friendship Sunday", description: "Spin to reveal your private Friendship Sunday gift recipient and celebrate the TPK teaching team.", keywords: ["Friendship Sunday", "teacher gift exchange", "Denim and Friends"] },
   "/account/children/register": { title: "Register Children", description: "Register children and their guardian details without recording a service check-in or generating a pickup ticket.", keywords: ["child registration", "guardian details", "age-based classes"] },
   "/account/classes": { title: "Classes & Curriculum", description: "Browse lesson notes, videos and games by class, year, month and week, with authorised teaching resource management.", keywords: ["curriculum resources", "lesson notes", "class materials"] },
@@ -59,7 +62,7 @@ export function shareCardName(route: string) {
 export function pageMetadata(path: string): Metadata {
   const route = Object.hasOwn(PAGE_SEO, path) ? path : "/account";
   const page = PAGE_SEO[route];
-  const image = { url: new URL("/share/" + shareCardName(route), SITE_URL).href, width: 1200, height: 630,
+  const image = { url: new URL("/share/" + shareCardName(route), shareOrigin).href, width: 1200, height: 630,
     type: "image/png", alt: path === "/" ? page.title : page.title + " | TribePetra Kids" };
   const index = page.public === true && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
   const teacherAccess = path === "/teacher/sign-up" || path === "/teacher/login";

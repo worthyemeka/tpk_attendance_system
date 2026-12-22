@@ -37,7 +37,7 @@ body .sidebar .sidebar-footer-wrap { border:0; background:none; border-top:1px s
 body .sidebar .sidebar-footer { background:transparent; min-height:60px; padding:6px; border:0 }
 body .sidebar .sidebar-footer .avatar { background:#ffdbc6; color:#8a351d; width:37px; height:37px }
 body .sidebar .sidebar-account-copy b { font-size:13px }
-body .sidebar .sidebar-account-copy em { display:none }
+body .sidebar .sidebar-account-copy em { font-size:11px; margin-top:3px }
 @media(min-width:961px){
   body aside.sidebar { width:var(--rail); padding:24px 16px 16px }
   body main.content { margin-left:var(--rail); padding:0 var(--gutter) 42px; width:auto; max-width:none }
@@ -158,8 +158,8 @@ body .universal-open i { width:7px; height:7px; box-shadow:none }
 body .content .overview-header,.overview-retry {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 body .content .overview-header .solid-button {padding-inline:16px;min-height:44px}
 body .overview .dashboard-grid {grid-template-columns:minmax(0,1.75fr) minmax(310px,1fr);gap:18px;align-items:start}
-body .overview :is(.left-column,.right-column){display:grid;gap:18px;min-width:0}
-body .overview :is(.left-column,.right-column)>.panel{margin:0;padding:21px 22px}
+body .overview :is(.left-column,.right-column){display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+body .overview :is(.left-column,.right-column)>.panel{min-width:0;margin:0;padding:21px 22px}
 body main.content .overview .panel-heading .outline-button {color:var(--link);border:none;background:none;min-height:30px;height:auto;padding:0;gap:3px;font-size:13px}
 body main.content .overview .panel-heading .outline-button:hover{text-decoration:underline}
 body .overview .team-people-list,body .overview .action-list {gap:0}
@@ -202,6 +202,12 @@ body .overview .relation-numbers>b {padding:12px 7px;font-size:23px;border:0;bac
   body .content .overview .panel-heading h2{font-size:18px!important}
   body .overview .dashboard-grid,body .overview :is(.left-column,.right-column){gap:14px}
   body .content .overview .metrics{margin-bottom:14px}
+  body main.content :is(.metrics,.child-summary,.guardian-summary,.team-cards,.cw-metrics,.family-summary,.teacher-attendance-stats,.pickup-metrics,.curriculum-stats,.report-cards,.event-stats):has(>.tpk-stat-card) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important
+  }
+  body .content .tpk-stat-card:last-child:nth-child(odd) {grid-column:1/-1}
+  body .overview .panel-heading .outline-button {flex-shrink:0}
+  body .overview .team-person small {line-height:1.4}
   body .class-pair{min-width:55px;font-size:11px}
   .class-bars{gap:4px;margin-top:19px;background-size:100% 135px}
   .class-columns{height:135px}

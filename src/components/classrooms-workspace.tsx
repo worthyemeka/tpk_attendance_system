@@ -301,7 +301,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
       `}</style>
       <header className="cw-heading">
         <div>
-          <p className="eyebrow">Petra Mabushi (Regional)</p>
+          <p className="eyebrow">Sunday</p>
           <h1>{viewTitle}</h1>
           <p>{view === "classrooms" ? "See attendance, children and teachers across TPK classrooms." : "Share how service went, celebrate wins and help the team prepare for next Sunday."}</p>
           {serviceDate && selectedService && <small className="cw-context-line">Viewing Sunday, {formatDate(serviceDate)} · {selectedService.name}</small>}

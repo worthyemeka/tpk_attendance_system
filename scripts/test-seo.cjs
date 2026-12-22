@@ -12,11 +12,14 @@ function load(file, environment = {}) {
 }
 const seo = load('src/lib/seo.ts', { VERCEL_ENV: 'production' });
 const routes = [];
+const cards = new Set();
+const preview = load('src/lib/seo.ts', { VERCEL_ENV: 'preview', VERCEL_URL: 'preview.example.org' });
 function walk(dir) { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) walk(file); else if (entry.name === 'page.tsx') routes.push('/' + path.relative(path.join(root, 'src/app'), dir).replaceAll(path.sep, '/')); } }
 walk(path.join(root, 'src/app'));
 for (const route of routes) {
   const dir = path.join(root, 'src/app', route);
-  const metadataFile = route === '/' ? path.join(dir, 'page.tsx') : path.join(dir, 'layout.tsx');
+  const page = path.join(dir, 'page.tsx');
+  const metadataFile = /export (?:const metadata|(?:async )?function generateMetadata)\b/.test(fs.readFileSync(page, 'utf8')) ? page : path.join(dir, 'layout.tsx');
   assert.ok(fs.existsSync(metadataFile), `Metadata missing for ${route}`);
   assert.match(fs.readFileSync(metadataFile, 'utf8'), /(?:metadata|generateMetadata)\s*(?:=|\()/, route);
   if (route === '/[section]' || route === '/account/[section]') continue;
@@ -25,6 +28,16 @@ for (const route of routes) {
   assert.ok(meta.description.length >= 60 && meta.description.length < 200, `Description length: ${route}`);
   assert.ok(meta.keywords.length >= 8, route);
   assert.ok(meta.title.absolute.length && meta.openGraph.images.length && meta.twitter.images.length, route);
+  const image = meta.openGraph.images[0];
+  assert.equal(meta.twitter.images[0].url, image.url);
+  assert.equal(meta.twitter.card, 'summary_large_image');
+  assert.equal(image.width, 1200);
+  assert.equal(image.height, 630);
+  assert.match(new URL(image.url).pathname, /^\/share\/[a-zA-Z0-9-]+\.png$/);
+  assert.equal(new URL(image.url).origin, seo.SITE_URL);
+  assert.equal(new URL(preview.pageMetadata(route).openGraph.images[0].url).origin, 'https://preview.example.org');
+  assert.ok(!cards.has(image.url), 'Duplicate share image for ' + route);
+  cards.add(image.url);
   assert.equal(meta.robots.index, route === '/', `Indexing policy: ${route}`);
   if (route !== '/') { assert.equal(meta.robots.follow, false); assert.equal(meta.robots.nosnippet, true); }
   if (route.includes('[')) assert.equal(meta.alternates, null);
@@ -68,6 +81,6 @@ if (process.argv[2]) (async () => {
   assert.doesNotMatch((await ticket.text()).match(/<head>[\s\S]*?<\/head>/)?.[0] || '', /seo-test-not-a-real-token/);
   assert.match(await (await fetch(new URL('/robots.txt', base))).text(), /Sitemap:/);
   const xml = await (await fetch(new URL('/sitemap.xml', base))).text();
-  assert.match(xml, /<loc>https:\/\/tpk-checkin.vercel.app\/<\/loc>/); assert.doesNotMatch(xml, /account|teacher|token/);
+  assert.ok(xml.includes('<loc>' + seo.SITE_URL + '/</loc>')); assert.doesNotMatch(xml, /account|teacher|token/);
   console.log('PASS: Rendered titles, keywords, descriptions, sharing tags, noindex headers and token-free canonicals on every page.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

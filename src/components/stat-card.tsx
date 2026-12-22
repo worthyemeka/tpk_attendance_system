@@ -13,5 +13,5 @@ export function StatCard({ icon, value, title, description, tone = "orange", onC
       {description && <small>{description}</small>}
     </span>
   );
-  return <article className={`tpk-stat-card tpk-stat-card--${tone} ${className}`}>{onClick ? <button type="button" data-theme-control="surface" onClick={onClick}>{content}</button> : content}</article>;
+  return <article className={`tpk-stat-card tpk-stat-card--${tone} ${className}`}>{onClick ? <button data-theme-control="surface" type="button" onClick={onClick}>{content}</button> : content}</article>;
 }

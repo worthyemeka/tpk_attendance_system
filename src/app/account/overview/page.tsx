@@ -220,14 +220,14 @@ export default function AccountOverview() {
                   </div>;
                 })}
               </div>
-            </figure> : <p className="account-empty">{loadState === "ready" ? "No classes are available for this assignment." : "Attendance will appear when the service loads."}</p>}
+            </figure> : <p className="account-empty">{loadState === "ready" ? "No classes are available for this assignment." : loadState === "failed" ? "Attendance is unavailable." : "Attendance will appear when the service loads."}</p>}
           </section>
-          <>
+          {loadState === "ready" && <>
               <section className="panel team-summary">
                 <div className="panel-heading">
                   <div>
-                    <h2>{viewingToday ? "Today’s Team" : "Service team"}</h2>
-                    <p>{viewingToday ? "See who is assigned and available for service." : "See who was assigned for this service."}</p>
+                    <h2>{viewingToday ? "Today’s team" : "Service team"}</h2>
+                    <p>{viewingToday ? "See who is assigned and available for service." : "Teachers assigned to this service."}</p>
                   </div>
                   <Link href="/account/roster" className="outline-button">
                     {superAdmin ? "Manage roster" : "My roster"} <FiChevronRight />
@@ -251,7 +251,7 @@ export default function AccountOverview() {
                           <b>{item.teacherName}</b>
                           <small>
                             {item.dutyName} ·{" "}
-                            {item.serviceType.replaceAll("_", " ")}
+                            {item.serviceType.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}
                           </small>
                         </span>
                         <em
@@ -297,7 +297,7 @@ export default function AccountOverview() {
                   </p>
                 )}
               </section>}
-          </>
+          </>}
         </div>
         <aside className="right-column">
           <QuickActions />
@@ -366,35 +366,6 @@ export default function AccountOverview() {
           color: #243655;
           font-size: 13px;
         }
-        .summary-list {
-          display: grid;
-          gap: 10px;
-        }
-        .summary-list > div {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 10px 0;
-          border-top: 1px solid var(--line);
-          font-size: 12px;
-        }
-        .summary-list span {
-          color: var(--muted);
-          text-align: right;
-        }
-        .attention-item {
-          color: inherit;
-          text-decoration: none;
-        }
-        .attention-item span {
-          display: grid;
-          gap: 3px;
-        }
-        .attention-item small {
-          color: var(--orange);
-          font-size: 10px;
-          font-weight: 800;
-        }
         .relation-numbers {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -415,38 +386,11 @@ export default function AccountOverview() {
           color: #687184;
           font-size: 12px;
         }
-        .overview-header {
-          padding-top: 0;
-        }
-        .live-status {
-          display: inline-block;
-          margin-left: 8px;
-          border-radius: 999px;
-          padding: 3px 7px;
-          background: #e4f7ed;
-          color: #08734e;
-          font-size: 10px;
-          font-weight: 800;
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-        }
-        .context-indicator {
-          margin: 8px 0 0;
-          color: #7b8494;
-          font-size: 11px;
-          font-weight: 700;
-        }
         @media (max-width: 590px) {
           .assignment-card {
             align-items: flex-start;
             gap: 12px;
             flex-direction: column;
-          }
-          .summary-list > div {
-            display: grid;
-          }
-          .summary-list span {
-            text-align: left;
           }
         }
       `}</style>

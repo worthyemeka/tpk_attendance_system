@@ -312,7 +312,7 @@ export function ReportsWorkspace() {
   return (
     <section className="reports-workspace">
       <header>
-        <p className="eyebrow">Petra Mabushi (Regional)</p>
+        <p className="eyebrow">Ministry</p>
         <h1>Reports</h1>
         <p>
           Review ministry records, download monthly reports and access

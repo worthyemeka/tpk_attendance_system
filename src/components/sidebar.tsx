@@ -44,7 +44,7 @@ const superSunday: readonly Item[] = [
   ["Overview", "/account/overview", FiGrid],
   ["Check-In", "/account/check-in", FiCheckSquare],
   ["Pick-Up", "/account/pick-up", FiLogOut],
-  ["Classrooms", "/account/classrooms", FiUsers],
+  ["Classrooms", "/account/classrooms", LuSchool],
 ];
 const superPeople: readonly Item[] = [
   ["Children", "/account/children", FiUser],
@@ -64,7 +64,7 @@ const adminSunday: readonly Item[] = [
   ["Overview", "/account/overview", FiGrid],
   ["Check-In", "/account/check-in", FiCheckSquare],
   ["Pick-Up", "/account/pick-up", FiLogOut],
-  ["Classrooms", "/account/classrooms", FiUsers],
+  ["Classrooms", "/account/classrooms", LuSchool],
 ];
 const adminPeople: readonly Item[] = [["Team", "/account/team", FiUsers]];
 const serviceLeadPeople: readonly Item[] = [
