@@ -45,15 +45,17 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 export function pageMetadata(path: string): Metadata {
   const page = PAGE_SEO[path] || { title: "Staff Portal", description: "Authorised TribePetra Kids ministry tools for Mabushi Regional Campus.", keywords: ["staff portal", "ministry tools"] };
   const index = page.public === true && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
-  const title = `${page.title} | ${SITE_NAME}`;
+  const teacherAccess = path === "/teacher/sign-up" || path === "/teacher/login";
+  const siteName = teacherAccess ? "TribePetra Kids" : SITE_NAME;
+  const title = `${page.title} | ${siteName}`;
   // Never fetch names, contacts, medical details or pickup tokens for metadata.
   return {
     title: { absolute: path === "/" ? `${page.title} | Petra Church` : title },
     description: page.description,
-    keywords: [...brandKeywords, ...page.keywords],
+    keywords: [...brandKeywords, ...(teacherAccess ? ["Lekki", "Lagos"] : []), ...page.keywords],
     alternates: path.includes("[") || !PAGE_SEO[path] ? null : { canonical: new URL(path, SITE_URL).href },
     robots: index ? { index: true, follow: true } : { index: false, follow: false, noarchive: true, nosnippet: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true, nosnippet: true } },
-    openGraph: { type: "website", locale: "en_NG", siteName: SITE_NAME, title: page.title, description: page.description, images: [{ url: `${SITE_URL}/brand/tpk-logo.png`, alt: "TribePetra Kids" }], ...(index ? { url: new URL(path, SITE_URL).href } : {}) },
+    openGraph: { type: "website", locale: "en_NG", siteName, title: page.title, description: page.description, images: [{ url: `${SITE_URL}/brand/tpk-logo.png`, alt: "TribePetra Kids" }], ...(index ? { url: new URL(path, SITE_URL).href } : {}) },
     twitter: { card: "summary", title: page.title, description: page.description, images: [`${SITE_URL}/brand/tpk-logo.png`] },
   };
 }
