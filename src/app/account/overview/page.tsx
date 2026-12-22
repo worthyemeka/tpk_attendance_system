@@ -8,10 +8,11 @@ import { SundayAttendanceCard } from "@/components/sunday-attendance-card";
 import { overviewRolesHeading } from "@/lib/overview-attendance";
 import { useEffect, useState } from "react";
 import {
-  FiCheckCircle,
+  FiCheckSquare,
+  FiUserCheck,
+  FiBookOpen,
   FiCalendar,
   FiChevronRight,
-  FiClock,
   FiUsers,
 } from "react-icons/fi";
 import { QuickActions } from "@/components/quick-actions";
@@ -108,7 +109,8 @@ export default function AccountOverview() {
   const session = readTeacherSession();
   const sundayContext = useSundayContext();
   const [dashboard, setDashboard] = useState<Dashboard>(empty);
-  const [live, setLive] = useState(false);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
   const [quickTeacher, setQuickTeacher] = useState<TeacherQuickTarget | null>(null);
   const [today, setToday] = useState("");
   const [serviceSessionId, setServiceSessionId] = useState<
@@ -126,26 +128,27 @@ export default function AccountOverview() {
     [],
   );
   useEffect(() => {
+    setLoadState("loading");
+    setDashboard(empty);
     if (!session || !serviceSessionId) return;
-    setLive(false);
-    fetch(
-      `${apiBase}/api/v1/dashboard/overview?serviceSessionId=${serviceSessionId}`,
-      { headers: authHeaders(session) },
-    )
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((response) => {
-        if (response.success) {
-          setDashboard(response.data);
-          setLive(true);
-        }
-      })
-      .catch(() => setLive(false));
-  }, [serviceSessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const controller = new AbortController();
+    fetch(`${apiBase}/api/v1/dashboard/overview?serviceSessionId=${serviceSessionId}`, {
+      headers: authHeaders(session), signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (!result.success || !result.data) throw new Error();
+      if (controller.signal.aborted) return;
+      setDashboard(result.data);
+      setLoadState("ready");
+    }).catch(() => { if (!controller.signal.aborted) setLoadState("failed"); });
+    return () => controller.abort();
+  }, [serviceSessionId, session?.sessionToken, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
   const superAdmin = session?.accessLevel === "TPK_SUPER_ADMIN";
-  const todayInLagos = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
-  const viewingToday = sundayContext.selectedSundayDate === todayInLagos;
-  const viewingHistorical = Boolean(sundayContext.selectedSundayDate && !viewingToday);
+  const viewingToday = sundayContext.selectedSundayDate === today;
+  const count = (value: number) => loadState === "ready" ? String(value) : "—";
   const { metrics, classes } = dashboard;
+  const peak = Math.max(1, ...classes.flatMap(c => [c.total, c.checkedIn]));
   const upcomingSundays = dashboard.upcomingRoster.filter(item => new Date(`${item.assignmentDate}T12:00:00Z`).getUTCDay() === 0);
   const personalAssignments = dashboard.personalAssignments?.length
     ? dashboard.personalAssignments
@@ -156,17 +159,12 @@ export default function AccountOverview() {
     <div className="overview">
       <header className="overview-header">
         <div>
-          <p className="eyebrow">
-            {session?.campusCode === "PETRA-LEKKI" ? "TPK Lekki" : "Petra Mabushi (Regional)"} {live && <span className="live-status">Live</span>}
-          </p>
-          <UserGreeting />
-          <p className="intro">
-            {superAdmin
-              ? "Here’s what’s happening across TribePetra Kids."
-              : "Here’s what you’re responsible for at TribePetra Kids."}
-          </p>
-          {sundayContext.selectedSundayDate && sundayContext.selectedService && <p className="context-indicator">Viewing Sunday, {new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${sundayContext.selectedSundayDate}T12:00:00Z`))} · {sundayContext.selectedService.name}</p>}
+          <h1>Ministry overview</h1>
+          <p className="intro"><UserGreeting /> {sundayContext.selectedSundayDate && sundayContext.selectedService
+            ? <>Viewing {new Intl.DateTimeFormat("en-NG", {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(sundayContext.selectedSundayDate + "T12:00:00Z"))} · {sundayContext.selectedService.name}</>
+            : sundayContext.loading ? "Loading services…" : "Choose a Sunday and service to view attendance."}</p>
         </div>
+        <Link className="solid-button" href="/account/roster"><FiCalendar />{superAdmin ? "Manage roster" : "My roster"}</Link>
       </header>
       <EventHighlights />
       <SundayAttendanceCard />
@@ -189,96 +187,50 @@ export default function AccountOverview() {
             </div>
           </div>
           <Link className="outline-button" href="/account/roster">
-            View My Roster <FiChevronRight />
+            My roster <FiChevronRight />
           </Link>
         </section>
       )}
-      <section className="metrics">
-        <Metric
-          icon={<FiUsers />}
-          value={String(metrics.checkedIn)}
-          title="Checked In"
-          sub={
-            dashboard.serviceSession
-              ? "Children checked in this service"
-              : "No service is currently open"
-          }
-          tone="orange"
-        />
-        <Metric
-          icon={<FiCheckCircle />}
-          value={String(metrics.pickedUp)}
-          title="Picked Up"
-          sub="Children safely collected"
-          tone="green"
-        />
-        <Metric
-          icon={<FiClock />}
-          value={String(viewingHistorical ? metrics.pickedUp : metrics.stillPresent)}
-          title={viewingHistorical ? "Completed Pickups" : "Still Present"}
-          sub={viewingHistorical ? "Children safely collected" : dashboard.serviceSession ? "Children currently in class" : "Shown when a service is open"}
-          tone="yellow"
-        />
-        <Metric
-          icon={<FiUsers />}
-          value={String(metrics.activeClasses)}
-          title="Active Classes"
-          sub="Configured classes"
-          tone="dark"
-        />
+      {loadState === "failed" && <div className="panel overview-retry" role="alert">We couldn’t load this service. <button className="outline-button" onClick={() => setAttempt(n => n+1)}>Try again</button></div>}
+      <section className="metrics" aria-label="Service totals">
+        <StatCard icon={<FiCheckSquare />} value={count(metrics.checkedIn)} title="Children checked in" description="Selected service" />
+        <StatCard icon={<FiUserCheck />} value={count(metrics.pickedUp)} title="Picked up" description="Collected by guardians" tone="green" />
+        <StatCard icon={<FiUsers />} value={count(metrics.stillPresent)} title="Still present" description="Awaiting pickup" tone="purple" />
+        <StatCard icon={<FiBookOpen />} value={count(metrics.activeClasses)} title="Active classes" description="Across age groups" tone="blue" />
       </section>
       <section className="dashboard-grid">
         <div className="left-column">
           <section className="panel attendance-panel">
             <div className="panel-heading">
               <div>
-                <h2>Attendance by Class</h2>
-                <p>
-                  {dashboard.serviceSession
-                    ? "Children checked in for the current service."
-                    : "Registered children by class."}
-                </p>
+                <h2>Attendance by class</h2>
               </div>
-              <Link href="/account/classrooms" className="outline-button">
-                View All Classrooms <FiChevronRight />
-              </Link>
+              <Link href="/account/classrooms" className="outline-button">Classrooms <FiChevronRight /></Link>
             </div>
-            <div className="attendance-list">
-              {classes.length ? (
-                classes.map((item) => (
-                  <div className="attendance-row" key={item.id}>
-                    <div>
-                      <b>{item.name}</b>
-                      <span>{item.ageLabel}</span>
+            {classes.length ? <figure className="class-plot">
+              <figcaption><span>Checked in</span><span>Registered</span></figcaption>
+              <div className="class-bars">
+                {classes.map(item => {
+                  return <div key={item.id} className="class-pair">
+                    <div className="class-columns">
+                      <div style={{height: item.checkedIn / peak * 100 + "%"}}><b aria-label={item.checkedIn + " checked in"}>{item.checkedIn}</b></div>
+                      <div style={{height: item.total / peak * 100 + "%"}}><b aria-label={item.total + " registered"}>{item.total}</b></div>
                     </div>
-                    <div className="progress">
-                      <i
-                        style={{
-                          width: `${item.total ? (item.checkedIn / item.total) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <strong>
-                      {item.checkedIn}/{item.total}
-                    </strong>
-                  </div>
-                ))
-              ) : (
-                <p className="account-empty">
-                  No classes are available for your current assignment.
-                </p>
-              )}
-            </div>
+                    <b>{item.name}</b><small>{item.ageLabel}</small>
+                  </div>;
+                })}
+              </div>
+            </figure> : <p className="account-empty">{loadState === "ready" ? "No classes are available for this assignment." : "Attendance will appear when the service loads."}</p>}
           </section>
           <>
               <section className="panel team-summary">
                 <div className="panel-heading">
                   <div>
-                    <h2>{viewingToday ? "Today’s Team" : "Service Team"}</h2>
+                    <h2>{viewingToday ? "Today’s Team" : "Service team"}</h2>
                     <p>{viewingToday ? "See who is assigned and available for service." : "See who was assigned for this service."}</p>
                   </div>
                   <Link href="/account/roster" className="outline-button">
-                    {superAdmin ? "Manage Roster" : "View My Roster"} <FiChevronRight />
+                    {superAdmin ? "Manage roster" : "My roster"} <FiChevronRight />
                   </Link>
                 </div>
                 {dashboard.todayTeam.length ? (
@@ -322,11 +274,11 @@ export default function AccountOverview() {
               {superAdmin && <section className="panel roster-summary">
                 <div className="panel-heading">
                   <div>
-                    <h2>Upcoming Sunday</h2>
+                    <h2>Next Sunday</h2>
                     <p>Staffing for the next scheduled roster.</p>
                   </div>
                   <Link href="/account/roster" className="outline-button">
-                    Manage Roster <FiChevronRight />
+                    Manage roster <FiChevronRight />
                   </Link>
                 </div>
                 {upcomingSundays.length ? (
@@ -349,7 +301,7 @@ export default function AccountOverview() {
         </div>
         <aside className="right-column">
           <QuickActions />
-          <AttentionPanel items={dashboard.needsAttention} />
+          {loadState === "ready" && <AttentionPanel items={dashboard.needsAttention} />}
           {superAdmin && (
             <section className="panel relations-summary">
               <div className="panel-heading">
@@ -358,20 +310,20 @@ export default function AccountOverview() {
                   <p>A caring check-in for children we’ve missed.</p>
                 </div>
                 <Link href="/account/relations" className="outline-button">
-                  View Follow-Ups <FiChevronRight />
+                  Follow-ups <FiChevronRight />
                 </Link>
               </div>
               <div className="relation-numbers">
                 <b>
-                  {dashboard.childrenRelations.total || 0}
+                  {count(dashboard.childrenRelations.total)}
                   <small>need follow-up</small>
                 </b>
                 <b>
-                  {dashboard.childrenRelations.contacted || 0}
+                  {count(dashboard.childrenRelations.contacted)}
                   <small>families contacted</small>
                 </b>
                 <b>
-                  {dashboard.childrenRelations.pending || 0}
+                  {count(dashboard.childrenRelations.pending)}
                   <small>awaiting contact</small>
                 </b>
               </div>
@@ -500,19 +452,4 @@ export default function AccountOverview() {
       `}</style>
     </div>
   );
-}
-function Metric({
-  icon,
-  value,
-  title,
-  sub,
-  tone,
-}: {
-  icon: React.ReactNode;
-  value: string;
-  title: string;
-  sub: string;
-  tone: "orange" | "green" | "yellow" | "dark";
-}) {
-  return <StatCard icon={icon} value={value} title={title} description={sub} tone={tone} />;
 }

@@ -12,7 +12,7 @@ import {
   FiCheckSquare,
   FiChevronRight,
   FiClock,
-  FiHome,
+  FiGrid,
   FiGift,
   FiLogOut,
   FiMenu,
@@ -39,9 +39,9 @@ import { LuDoorOpen, LuPresentation, LuSchool, LuShieldCheck } from "react-icons
 
 const campusFont = localFont({ src: "../../public/fonts/dm-serif-display.ttf", weight: "400", display: "swap", variable: "--font-campus" });
 
-type Item = readonly [string, string, typeof FiHome];
+type Item = readonly [string, string, typeof FiGrid];
 const superSunday: readonly Item[] = [
-  ["Overview", "/account/overview", FiHome],
+  ["Overview", "/account/overview", FiGrid],
   ["Check-In", "/account/check-in", FiCheckSquare],
   ["Pick-Up", "/account/pick-up", FiLogOut],
   ["Classrooms", "/account/classrooms", FiUsers],
@@ -61,7 +61,7 @@ const superMinistry: readonly Item[] = [
   ["Reports", "/account/reports", FiBarChart2],
 ];
 const adminSunday: readonly Item[] = [
-  ["Overview", "/account/overview", FiHome],
+  ["Overview", "/account/overview", FiGrid],
   ["Check-In", "/account/check-in", FiCheckSquare],
   ["Pick-Up", "/account/pick-up", FiLogOut],
   ["Classrooms", "/account/classrooms", FiUsers],
@@ -117,7 +117,9 @@ function Group({
           key={label}
           href={href}
           onClick={onNavigate}
-          className={pathname === href ? "active" : ""}
+          className={pathname === href || pathname.startsWith(href + "/") ? "active" : ""}
+          aria-current={pathname === href ? "page" : undefined}
+          title={label}
         >
           <i className="side-icon">
             <Icon />
@@ -186,7 +188,7 @@ export function Sidebar() {
   }, [open]);
   useEffect(() => {
     if (!mobileNavOpen) return;
-    const resize = () => { if (!window.matchMedia("(max-width: 590px)").matches) setMobileNavOpen(false); };
+    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) setMobileNavOpen(false); };
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, [mobileNavOpen]);
@@ -216,6 +218,7 @@ export function Sidebar() {
             height={27}
             priority
           />
+          TribePetra Kids
         </Link>
         <div className="mobile-nav-actions">
           <NotificationBell serviceSessionId={activeService?.id} />
@@ -268,7 +271,7 @@ export function Sidebar() {
                 priority
               />
             </span>
-            <span className="brand-copy"><small>{session.campusCode === "PETRA-LEKKI" ? "TPK Lekki" : "Mabushi (Regional) Campus"}</small></span>
+            <span className="brand-copy"><small>TribePetra Kids</small></span>
           </Link>
           <nav aria-label="Dashboard navigation">
             <Group
@@ -309,7 +312,7 @@ export function Sidebar() {
               <Group title="Discussions" items={discussionPages} onNavigate={closeMobileNav} />
             </>}
             <section className="side-group settings-link">
-              <Link href="/account/settings" onClick={closeMobileNav}>
+              <Link href="/account/settings" title="Settings" className={pathname.startsWith("/account/settings") ? "active" : ""} onClick={closeMobileNav}>
                 <i className="side-icon">
                   <FiSettings />
                 </i>
@@ -437,7 +440,7 @@ export function Sidebar() {
               margin-left: 68px;
             }
           }
-          @media (max-width: 590px) {
+          @media (max-width: 960px) {
             .mobile-nav-bar {
               position: fixed;
               z-index: 104;

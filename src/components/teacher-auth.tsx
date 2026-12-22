@@ -191,7 +191,7 @@ export function TeacherAuth({ mode }: Props) {
   return <main className="teacher-auth-page"><ParentPhotoSlider audience="teacher" /><section className="teacher-auth-main">
     <header className="teacher-auth-top"><Link href="/"><FiArrowLeft /> Back</Link><span>Teacher access</span></header>
     {signup && <nav className="teacher-auth-progress" aria-label="Teacher registration progress">{steps.map((label, index) => <span className={index < step ? "done" : index === step ? "active" : ""} key={label}><i>{index < step ? <FiCheck /> : index + 1}</i>{label}</span>)}</nav>}
-    <section className="teacher-auth-card"><p className="teacher-auth-eyebrow">TribePetra Kids</p><h1>{signup ? "Join the TPK Team Portal" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? "Create your account to access your TribePetra Kids assignments and tools." : "Sign in with your email address or WhatsApp number."}</p>
+    <section className="teacher-auth-card"><p className="teacher-auth-eyebrow">TribePetra Kids</p><h1>{signup ? "Join the TPK team" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? ["Choose your campus and enter your details.", "Add your contact details.", "Set a password for your teacher account."][step] : "Sign in with your email address or WhatsApp number."}</p>
       <form className="teacher-auth-form" onSubmit={submit} ref={signup ? signupFormRef : undefined}>{signup ? <>
         {step === 0 && <><div className="teacher-photo-row"><ProfilePhotoEditor value={values.profilePhoto} onChange={(profilePhoto) => update("profilePhoto", profilePhoto)} /></div><div className="teacher-field-label">
           <span>Campus</span>

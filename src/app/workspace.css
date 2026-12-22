@@ -1,0 +1,211 @@
+/* Main staff workspace. Leave the event palette in charge of theme colours. */
+:root {
+  --surface-shadow: 0 3px 8px #38251304;
+  --gutter: clamp(22px, 3vw, 46px);
+  --rail: 239px;
+  --link: #c33919;
+  --rule: #ede9e3;
+  --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-body);
+}
+html:not([data-event-appearance="event"]) {
+  --ink: #191919;
+  --cream: #fcf9f4;
+  --muted: #636c79;
+  --line: #e9e3db;
+  --paper: #fff;
+  --orange: #ed4825;
+}
+body { -webkit-font-smoothing: antialiased }
+body :is(.content, .parent-shell, .volunteer-shell) :is(button,a,input,textarea,select):focus-visible {
+  outline: 3px solid #e88342; outline-offset: 3px;
+}
+body .sidebar:not(.mobile-open) { box-shadow:none }
+body .sidebar .brand { gap:9px; padding:0 10px 20px; margin:0 0 20px; border-bottom:1px solid #ffffff1c }
+body .sidebar .brand:after,body .sidebar-tagline { display:none }
+body .sidebar .brand small { font:400 22px/1.25 var(--font-campus),Georgia,serif; letter-spacing:-.03em }
+body .sidebar .brand-logos img { width:50px; height:50px; box-shadow:none }
+body .sidebar .side-label { margin:0 12px 10px; font-size:10px; letter-spacing:.16em; color:#b4b4b1 }
+body .sidebar .side-group { gap:3px; padding:0; margin-bottom:24px; border:0 }
+body .sidebar .side-group a { font-size:13px; min-height:43px; gap:12px; font-weight:600; border-radius:10px; padding-inline:12px }
+body .sidebar .side-group a .side-icon { width:18px; height:18px; border:0; background:none; color:#c2c2bf }
+body .sidebar .side-icon svg { font-size:18px }
+html:not([data-event-appearance="event"]) .sidebar { background:radial-gradient(ellipse 120% 30% at 0 0,#30302c,transparent),#151615 }
+html:not([data-event-appearance="event"]) .sidebar .side-group a.active { color:#ff896b; background:#2e2e2b; box-shadow:inset 3px 0 #ff5d34 }
+html:not([data-event-appearance="event"]) .sidebar .side-group a.active .side-icon { color:inherit }
+body .sidebar .sidebar-footer-wrap { border:0; background:none; border-top:1px solid #ffffff23; border-radius:0; padding:10px 0 0; box-shadow:none }
+body .sidebar .sidebar-footer { background:transparent; min-height:60px; padding:6px; border:0 }
+body .sidebar .sidebar-footer .avatar { background:#ffdbc6; color:#8a351d; width:37px; height:37px }
+body .sidebar .sidebar-account-copy b { font-size:13px }
+body .sidebar .sidebar-account-copy em { display:none }
+@media(min-width:961px){
+  body aside.sidebar { width:var(--rail); padding:24px 16px 16px }
+  body main.content { margin-left:var(--rail); padding:0 var(--gutter) 42px; width:auto; max-width:none }
+}
+@media(min-width:961px) and (max-width:1150px){
+  :root { --rail:214px; --gutter:22px }
+  body aside.sidebar { padding-inline:12px }
+  body .sidebar .side-group a { font-size:12px; gap:10px; padding-inline:9px }
+}
+body .content { min-width:0 }
+body .content > :not(.universal-service-bar,style,script,[role="dialog"],.modal-backdrop) { min-width:0 }
+body .universal-service-bar { gap:18px; margin:0 0 26px }
+body .universal-meta { margin:0 calc(-1 * var(--gutter)); padding:12px var(--gutter); background:#fffdf9; border-bottom:1px solid var(--line); min-height:64px; gap:18px }
+body .universal-meta time { font-size:12px; font-weight:500; color:#505661 }
+body .universal-meta time svg { color:var(--muted); font-size:16px }
+.workspace-campus { margin-right:auto; display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; white-space:nowrap }
+.workspace-campus svg { width:17px; height:17px; color:var(--orange) }
+body .universal-meta .notification-button { width:38px; height:38px; border-radius:10px; background:var(--paper); box-shadow:none }
+body .universal-actions { gap:12px }
+body .universal-context-controls { grid-template-columns:minmax(132px,.78fr) minmax(130px,.8fr) minmax(180px,1.45fr); flex:1 1 454px; max-width:735px }
+body .universal-service-bar :is(.service-menu-trigger,.universal-qr,.universal-assist,.service-menu-options button) { font-size:12px; font-weight:600; border-radius:10px; padding-inline:12px }
+body .universal-service-bar :is(.service-menu-trigger,.service-menu-options,.universal-assist) { background:var(--paper) }
+body .universal-service-bar .service-menu-trigger[aria-expanded=true] { border-color:var(--orange) }
+body .service-menu-options button span { margin:0 }
+body .universal-operation-controls .universal-open { min-height:30px; padding:6px 11px; font-size:11px; border-radius:20px }
+body .universal-open i { width:7px; height:7px; box-shadow:none }
+@media(max-width:960px) {
+  :root { --gutter:20px }
+  body main.content { padding:66px var(--gutter) 32px!important; margin-left:0!important }
+  body .mobile-nav-bar, body .mobile-nav-bar.is-scrolled { background:#fffdf9; border-bottom:1px solid var(--line); box-shadow:none }
+  body .mobile-nav-bar .mobile-tpk-mark { text-decoration:none; color:var(--ink); font-size:16px; font-weight:700; letter-spacing:-.03em; gap:9px }
+  body .mobile-nav-bar .mobile-tpk-mark img { width:42px; height:42px }
+  body .universal-meta { min-height:0; border:0; background:none; padding:10px 0 0; margin:0; gap:6px; justify-content:space-between }
+  body .universal-meta .notification-wrap { display:none }
+  body .universal-service-bar { gap:12px; margin-bottom:21px }
+  body .sidebar:not(.mobile-open) { visibility:hidden; pointer-events:none }
+  body .sidebar.mobile-open { visibility:visible; pointer-events:auto; top:0!important; height:100dvh!important; min-height:0!important }
+  body .sidebar-backdrop { top:0 }
+  body .sidebar.mobile-open .sidebar-menu-close { display:grid; place-items:center; position:absolute; z-index:2; top:20px; right:17px; height:40px; width:40px; border-radius:10px; color:#fff; background:#ffffff14; border:1px solid #fff2 }
+  body .sidebar.mobile-open .sidebar-footer {display:flex}
+  body .sidebar.mobile-open .sidebar-footer .sidebar-account-copy {display:block}
+  body .universal-context-controls { max-width:none; flex-basis:100% }
+}
+@media(max-width:760px){
+  :root { --gutter:15px }
+  body .universal-context-controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .universal-operation-controls { gap:8px; display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) }
+  body .universal-operation-controls:empty {display:none}
+  body .universal-operation-controls .universal-open { grid-column:1/-1; width:fit-content; min-height:24px; padding:4px 9px }
+  body .universal-service-bar :is(.service-menu-trigger,.universal-qr,.universal-assist){ padding-inline:9px; font-size:12px }
+  body .universal-meta time {font-size:11px}
+  .workspace-campus{font-size:12px;gap:4px}
+}
+@media(max-width:365px){
+  body .universal-service-bar :is(.service-menu-trigger,.universal-qr,.universal-assist){font-size:11px}
+  .workspace-campus svg,body .universal-meta time svg{display:none}
+}
+
+/* Shared rhythm for services, directories, resources, settings and reports. */
+@media screen {
+  body :is(main.content,.volunteer-shell) h1 {
+    margin:0!important; font:700 clamp(32px,3vw,42px)/1.16 var(--font-display)!important;
+    letter-spacing:-.05em!important; overflow-wrap:anywhere;
+  }
+  body main.content :is(header,.panel-heading,.section-heading,.card-title) h2,
+  body main.content :is(.panel,.records-card,.event-card,.class-card,.curriculum-class-card,.classroom-discussions,.event-appearance-setting,.notification-settings)>h2 {
+    font-size:20px!important; font-weight:700; line-height:1.25; letter-spacing:-.035em; margin:0;
+  }
+  html:not([data-event-appearance="event"]) body :is(main.content,.volunteer-shell) :is(h1,h2,h3) {color:var(--ink)}
+  body main.content :is(header,.events-heading,.teacher-attendance-heading,.curriculum-heading) h1+p,
+  body main.content .intro {
+    margin:7px 0 0!important; font:400 14px/1.5 var(--font-body)!important; letter-spacing:normal!important; color:var(--muted);
+  }
+  body main.content :is(.eyebrow,.section-kicker){font-size:10px;line-height:1.4;font-weight:700;letter-spacing:.14em}
+  body main.content :is(.overview-header,.guardian-header,.team-heading,.child-header,.cw-heading,.events-heading,.curriculum-heading,.roster-heading,.teacher-attendance-heading,.friendship-heading) {margin:0 0 23px;padding-top:0;gap:14px;flex-wrap:wrap}
+  body main.content :is(.metrics,.child-summary,.team-cards,.family-summary,.guardian-summary,.cw-metrics,.report-cards,.pickup-metrics,.teacher-attendance-stats,.event-stats,.curriculum-stats,.followup .cards,.checkin-stats) {
+    gap:16px; margin:0 0 20px; min-width:0;align-items:stretch;
+  }
+  body main.content :is(.panel,.records-card,.class-card,.event-card,.event-panel,.curriculum-class-card,.roster-panel,.friendship-stage,.notification-settings,.event-appearance-setting,.profile-panel .summary,.followup-card,.registration-section,.request-card) {
+    border-color:var(--line); border-radius:16px; background:var(--paper); box-shadow:var(--surface-shadow);
+  }
+  body .content .panel .panel-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+  body .content .panel-heading p {font:400 13px/1.45 var(--font-body);color:var(--muted);margin:4px 0 0}
+  body .content :is(.solid-button,.outline-button,.add-child,.export-button,.approve-button,.records-view-action,.notification-settings-save,.universal-qr,.universal-assist){
+    border-radius:10px;font-size:13px;font-weight:600;min-height:40px;line-height:1.3;gap:8px;box-shadow:none;text-decoration:none;
+  }
+  body .content :is(.solid-button,.universal-qr,.approve-button,.add-child){background:var(--orange);border-color:var(--orange);color:#fff}
+  body .content :is(.solid-button,.universal-qr,.approve-button,.add-child):hover{background:#d5401e}
+  body .content .outline-button {background:var(--paper);border:1px solid #dedbd5;color:var(--ink)}
+  body .content :is(.outline-button,.service-menu-trigger,.universal-assist):hover{border-color:#c9c1b7}
+  body main.content :is(.child-search,.guardian-search,.family-tools .search,.toolbar .search,.roster-tools .search,.curriculum-search,.checkin-toolbar .search,.queue-filters .search,.app-dropdown-trigger,.month-picker-trigger,.event-search){
+    background:var(--paper);border-color:#ddd9d3;border-radius:10px;color:#2a3039;font-size:13px;box-shadow:none;
+  }
+  body main.content :is(.child-search,.guardian-search,.toolbar .search,.roster-tools .search,.curriculum-search,.checkin-toolbar .search,.queue-filters .search):focus-within{border-color:#f37250;box-shadow:0 0 0 3px #ff603313}
+  body main.content :is(.table-wrap,.operations-table-frame,.children-table,.guardian-table-wrap,.family-table-wrap,.roster-table,.records-table-wrap,.followup .table,.report-table) {border-color:var(--line);border-radius:14px}
+  body main.content :is(.operations-table,.records-table,.children-table,.family-table-wrap,.guardian-table,.team-directory,.followup .table,.report-table,.roster-panel,.event-panel) th {
+    background:#f8f6f2;border-color:var(--rule);color:#545d69;font:650 11px/1.4 var(--font-body);letter-spacing:.025em;
+  }
+  body main.content :is(.operations-table,.records-table,.children-table,.family-table-wrap,.guardian-table,.team-directory,.followup .table,.report-table,.event-panel) td {font-size:13px;border-color:var(--rule);line-height:1.45}
+  body main.content :is(.team-tabs,.discussion-class-tabs,.report-tabs,.teacher-attendance-tabs,.curriculum-tabs,.event-tabs,.followup .tabs,.registration-kind-tabs,.friendship-tabs,.queue-tabs) {
+    background:transparent;border:0;border-bottom:1px solid #e4ded6;border-radius:0;box-shadow:none;max-width:100%;gap:6px;padding:0;
+  }
+  body main.content :is(.team-tabs,.discussion-class-tabs,.report-tabs,.teacher-attendance-tabs,.curriculum-tabs,.event-tabs,.followup .tabs,.registration-kind-tabs,.friendship-tabs,.queue-tabs)>button {
+    background:transparent; color:var(--muted); border:0;box-shadow:none;border-bottom:3px solid transparent;border-radius:0;font-size:13px;min-height:44px;line-height:1.35;
+  }
+  body main.content :is(.team-tabs,.discussion-class-tabs,.report-tabs,.teacher-attendance-tabs,.curriculum-tabs,.event-tabs,.followup .tabs,.registration-kind-tabs,.friendship-tabs,.queue-tabs)>button:is(.active,.selected,[aria-selected="true"],[aria-current="page"],[aria-pressed="true"]){
+    color:var(--link);border-bottom-color:var(--orange);
+  }
+  body main.content .roster-tabs button {border-radius:12px 12px 0 0;background:#f5f1eb;border-color:var(--line);color:var(--muted)}
+  body main.content .roster-tabs button.active {background:var(--paper);color:var(--link);box-shadow:inset 0 3px var(--orange)}
+  body main.content .settings-grid {gap:16px}
+  body main.content .settings-grid .panel {padding:22px;min-height:0;gap:14px}
+  body main.content .settings-grid .setting-icon{width:38px;height:38px;border-radius:10px;font-size:19px}
+  body main.content .settings-grid .panel p {margin:6px 0;font-size:13px;line-height:1.5}
+  body .content .settings-page .panel :is(a,button){font-size:13px;color:var(--link)}
+  body main.content .settings-page :is(.event-appearance-setting,.notification-settings){max-width:none;width:100%}
+}
+body .content .overview-header,.overview-retry {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+body .content .overview-header .solid-button {padding-inline:16px;min-height:44px}
+body .overview .dashboard-grid {grid-template-columns:minmax(0,1.75fr) minmax(310px,1fr);gap:18px;align-items:start}
+body .overview :is(.left-column,.right-column){display:grid;gap:18px;min-width:0}
+body .overview :is(.left-column,.right-column)>.panel{margin:0;padding:21px 22px}
+body main.content .overview .panel-heading .outline-button {color:var(--link);border:none;background:none;min-height:30px;height:auto;padding:0;gap:3px;font-size:13px}
+body main.content .overview .panel-heading .outline-button:hover{text-decoration:underline}
+body .overview .team-people-list,body .overview .action-list {gap:0}
+body .overview .action-list>:is(a,button),body .overview .team-person {background:none;border:0;border-radius:0;border-bottom:1px solid var(--rule);min-height:48px;gap:12px;padding:10px 0}
+body .overview .action-list>:last-child,body .overview .team-person:last-child{border-bottom:0}
+body .overview .action-list>:is(a,button):hover,body .overview .team-person:hover {background:#fff9f5}
+body .overview .action-list>:is(a,button)>svg:first-child{color:var(--orange);width:31px;height:31px;padding:7px;background:#fff1e9;border-radius:9px}
+body .overview .action-list>:is(a,button)>svg:last-child {color:var(--muted);margin-left:auto;width:16px}
+body .overview .action-list b,body .overview .team-person b {font-size:13px;font-weight:650}
+body .overview .action-hint {display:none}
+body .overview .team-person :is(i,img){width:36px;height:36px}
+body .overview .team-person i{background:#ffe6d9;color:#a93616}
+body .overview .team-person:nth-child(even) i{background:#e3effd;color:#315c9a}
+body .overview .team-person small {font-size:12px;text-transform:none}
+body .overview .team-person em {font-size:11px}
+body .overview .upcoming-service-list>div{background:none;border-color:var(--line);padding:12px}
+body .overview .relation-numbers>b {padding:12px 7px;font-size:23px;border:0;background:#f8f6f2}
+.class-plot{margin:0}
+.class-plot figcaption,.class-plot figcaption span{display:flex;align-items:center;gap:7px}
+.class-plot figcaption{gap:18px;font-size:12px;color:var(--muted)}
+.class-plot figcaption span::before{content:"";width:9px;height:9px;border-radius:3px;background:#fa643f}
+.class-plot figcaption span+span::before{background:#487abf}
+.class-bars{display:flex;gap:8px;margin-top:36px;overflow-x:auto;padding-top:22px;background:repeating-linear-gradient(to bottom,transparent 0 44px,var(--rule) 44px 45px) 0 22px/100% 180px no-repeat}
+.class-pair{min-width:82px;flex:1;display:flex;flex-direction:column;text-align:center;gap:4px;font-size:12px}
+.class-pair small{font-size:11px;color:var(--muted)}
+.class-columns{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:180px;margin-bottom:8px}
+.class-columns div{position:relative;width:25%;max-width:31px;background:#fa643f;border-radius:5px 5px 0 0}
+.class-columns div+div{background:#487abf}
+.class-columns b{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:600 11px var(--font-body);color:var(--muted)}
+@media(max-width:1150px){body .overview .dashboard-grid{grid-template-columns:minmax(0,1.45fr) minmax(278px,1fr)}}
+@media(max-width:800px){
+  body .overview .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+  body .content :is(.family-summary,.teacher-attendance-stats,.pickup-metrics,.curriculum-stats,.report-cards,.event-stats){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  body .content .settings-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  body main.content .overview-header{margin-bottom:17px}
+  body main.content .overview-header .solid-button{min-height:40px}
+  body .overview :is(.left-column,.right-column)>.panel,body main.content .settings-grid .panel{padding:16px}
+  body .content .overview .panel-heading h2{font-size:18px!important}
+  body .overview .dashboard-grid,body .overview :is(.left-column,.right-column){gap:14px}
+  body .content .overview .metrics{margin-bottom:14px}
+  body .class-pair{min-width:55px;font-size:11px}
+  .class-bars{gap:4px;margin-top:19px;background-size:100% 135px}
+  .class-columns{height:135px}
+  body .content :is(.team-tabs,.report-tabs,.discussion-class-tabs,.event-tabs,.teacher-attendance-tabs,.curriculum-tabs){overflow-x:auto;scrollbar-width:thin}
+  body .content :is(.team-tabs,.report-tabs,.discussion-class-tabs,.event-tabs,.teacher-attendance-tabs,.curriculum-tabs)>button{flex:none;white-space:nowrap}
+  body main.content :is(.team-tabs,.report-tabs,.discussion-class-tabs,.event-tabs,.teacher-attendance-tabs,.curriculum-tabs)>button {padding-inline:11px}
+}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FiCheck, FiChevronDown, FiClock, FiCopy, FiGrid, FiX } from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiCalendar, FiMapPin, FiCopy, FiGrid, FiX } from "react-icons/fi";
 import { NotificationBell } from "@/components/notification-bell";
 import { apiBase, authHeaders, readTeacherSession } from "@/lib/session";
 import { useSundayContext, serviceDisplayLabel, type ServiceSessionContext } from "@/lib/sunday-context";
@@ -21,8 +21,8 @@ function serviceState(service: ServiceSessionContext | null): "UPCOMING" | "LIVE
 
 function dateTime(now: Date) {
   return new Intl.DateTimeFormat("en-NG", {
-    timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", year: "numeric",
-    hour: "numeric", minute: "2-digit", second: "2-digit",
+    timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", year: "numeric",
+    hour: "numeric", minute: "2-digit", hour12: true,
   }).format(now);
 }
 
@@ -40,7 +40,7 @@ export function AdminTopbar() {
   useEffect(() => {
     const updateClock = () => setNow(new Date());
     updateClock();
-    const id = window.setInterval(updateClock, 1000);
+    const id = window.setInterval(updateClock, 15000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -67,7 +67,7 @@ export function AdminTopbar() {
   }, [context.selectedServiceSessionId, session?.staffUserId, session?.sessionToken]);
 
   const state = serviceState(context.selectedService);
-  const stateLabel = state === "LIVE" ? "Check-in open" : state === "COMPLETED" ? "Service completed" : state === "UPCOMING" ? "Check-in opens Sunday · 6:00 AM" : "No service configured";
+  const stateLabel = state === "LIVE" ? "Check-in open" : state === "COMPLETED" ? "Completed" : state === "UPCOMING" ? "Opens Sun · 6 AM" : "No service configured";
   const link = typeof window === "undefined" ? "/check-in/parent" : `${window.location.origin}/check-in/parent`;
   const isPickupPage = pathname === "/account/pick-up";
   const selectedMonthKey = context.selectedYear && context.selectedMonth ? `${context.selectedYear}-${String(context.selectedMonth).padStart(2, "0")}` : "";
@@ -75,7 +75,8 @@ export function AdminTopbar() {
 
   return <section className="universal-service-bar">
     <div className="universal-meta">
-      <time dateTime={now?.toISOString()}><FiClock />{now ? dateTime(now) : "Loading current time…"}</time>
+      <span className="workspace-campus"><FiMapPin />{session?.campusCode === "PETRA-LEKKI" ? "TPK Lekki" : "TPK Abuja"}</span>
+      <time dateTime={now?.toISOString()}><FiCalendar />{now ? dateTime(now) : "Loading current time…"}</time>
       <NotificationBell serviceSessionId={context.selectedServiceSessionId || undefined} />
     </div>
     <div className="universal-actions">
@@ -113,12 +114,12 @@ export function AdminTopbar() {
       </div>
       <div className="universal-operation-controls">
         {canViewCheckIn && <span className={`universal-open ${state === "LIVE" ? "" : "closed"}`} title={stateLabel}><i /><span className="status-full">{stateLabel}</span><span className="status-compact">{state === "LIVE" ? "Open" : state === "COMPLETED" ? "Done" : "Closed"}</span></span>}
-        {canViewCheckIn && <button className="universal-qr" onClick={() => setQr(true)} title="View Check-In QR"><FiGrid /><span>View Check-In QR</span></button>}
-        {canAssistedCheckIn && <Link className="universal-assist" href={isPickupPage ? "/account/pick-up#assisted" : "/account/check-in/assisted"}><span className="assist-full">{isPickupPage ? "Start Assisted Pick-Up" : "Assisted Check-In"}</span><span className="assist-compact">Assisted</span></Link>}
+        {canViewCheckIn && <button className="universal-qr" onClick={() => setQr(true)} title="View Check-In QR"><FiGrid /><span>Check-in QR</span></button>}
+        {canAssistedCheckIn && <Link className="universal-assist" href={isPickupPage ? "/account/pick-up#assisted" : "/account/check-in/assisted"}><span className="assist-full">{isPickupPage ? "Assisted Pick-Up" : "Assisted Check-In"}</span><span className="assist-compact">Assisted</span></Link>}
       </div>
     </div>
     {canViewCheckIn && qr && <div className="modal-backdrop"><div className="qr-modal">
-      <button className="close-modal" onClick={() => setQr(false)}><FiX /></button>
+      <button className="close-modal" aria-label="Close QR code" onClick={() => setQr(false)}><FiX /></button>
       <p className="eyebrow">Parent Check-In</p><h2>Scan to check in</h2>
       <p>Place this QR on the entrance poster. It opens the public, password-free form.</p>
       <img className="qr-image" src="/brand/TribePetra_Kids_CheckIn_QR.png" alt="TribePetra Kids parent check-in QR code" /><code>{link}</code>

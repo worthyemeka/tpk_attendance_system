@@ -8,6 +8,8 @@ import "./teacher-layout.css";
 import "./loading.css";
 import "../components/admin-topbar-responsive.css";
 import "./mobile-dashboard.css";
+import "./workspace.css";
+import "./public-journeys.css";
 import { AppShell } from "@/components/app-shell";
 import { GlobalDropdowns } from "@/components/app-dropdown";
 import { DisplayTypography } from "@/components/display-typography";

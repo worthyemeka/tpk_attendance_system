@@ -1,0 +1,66 @@
+/* Public pages share the workspace typography and card hierarchy. */
+.welcome-page {display:grid;grid-template-columns:44% minmax(0,1fr);min-height:100dvh}
+.welcome-page .parent-photo-slider {position:fixed;inset:0 auto 0 0;width:44%;background:#151615;overflow:hidden}
+.welcome-body {grid-column:2;display:grid;place-items:center;padding:50px clamp(28px,5vw,94px)}
+.welcome-inner {width:min(100%,570px);min-width:0}
+.welcome-inner .eyebrow{margin:0;color:var(--link);font-size:11px;letter-spacing:.18em}
+.welcome-inner h1{margin:12px 0 8px;font:700 clamp(36px,3.5vw,52px)/1.12 var(--font-display);letter-spacing:-.055em}
+.welcome-inner h1+p {margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
+.welcome-inner nav {display:grid;gap:13px;margin:30px 0}
+.welcome-inner a {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:21px;text-decoration:none;color:var(--ink);background:white;border:1px solid var(--line);box-shadow:var(--surface-shadow);border-radius:16px;transition:border-color .15s,box-shadow .15s}
+.welcome-inner a:hover {border-color:#ee967f;box-shadow:0 4px 14px #79452a0e}
+.welcome-inner a>svg {color:var(--link);font-size:19px}
+.welcome-inner strong {font-size:17px;letter-spacing:-.025em}
+.welcome-inner small {display:block;color:var(--muted);font-size:13px;line-height:1.48;margin-top:4px}
+.journey-icon {display:grid;place-items:center;width:44px;height:44px;border-radius:12px;font-size:21px;background:#fff0e9;color:#d84b20}
+.welcome-inner a:nth-child(2) .journey-icon {background:#e5f8ef;color:#087e53}
+.welcome-inner a:nth-child(3) .journey-icon {background:#e7f1ff;color:#316bbe}
+.welcome-help {display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.5;color:var(--muted)}
+.welcome-help svg {flex:none;font-size:18px}
+body .parent-shell :is(.teacher-auth-page,.pc-page,.new-reg-page,.parent-page,.public-sibling-page){background:var(--cream)!important;color:var(--ink)!important}
+body .parent-shell :is(.teacher-auth-card,.pc-card,.new-reg-card,.parent-card,.public-sibling-page,.public-event,.event-public,.card,.page-header) h1 {
+  font:700 clamp(30px,3vw,41px)/1.14 var(--font-display)!important;letter-spacing:-.05em!important;color:var(--ink)!important;
+}
+body .parent-shell :is(.teacher-auth-intro,.pc-subtitle,.parent-copy,.new-reg-card h1+p,.sibling-registration h1+p){
+  font:400 14px/1.55 var(--font-body)!important;color:var(--muted)!important;margin:8px 0 20px!important;
+}
+body .parent-shell :is(.pc-card,.new-reg-card,.parent-card,.sibling-registration,.event-panel,.card){
+  background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--surface-shadow);
+}
+body .parent-shell .teacher-auth-page .teacher-auth-card {width:min(100%,610px)!important;margin-top:26px!important}
+body .parent-shell .teacher-auth-page .teacher-auth-eyebrow {color:var(--link)!important;letter-spacing:.16em!important;font-size:11px!important}
+body .parent-shell .teacher-auth-page .teacher-auth-form {background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,26px);box-shadow:var(--surface-shadow)}
+body .parent-shell .teacher-auth-page .teacher-auth-progress {width:min(100%,610px)!important;margin-inline:auto}
+body .parent-shell .teacher-auth-page .teacher-auth-form .avatar-picker {background:#faf9f7;border-color:var(--line)}
+body .parent-shell :is(.teacher-auth-page,.new-reg-card,.pc-card,.parent-card,.public-sibling-page,.event-form) :is(input:not([type=radio],[type=checkbox],[type=file],[type=range]),textarea,.app-dropdown-trigger){
+  border-color:#dedbd5!important;border-radius:10px;color:var(--ink);font-family:var(--font-body)!important;
+}
+body .parent-shell .teacher-auth-form .teacher-wa-consent input[type=checkbox]{width:17px!important;height:17px!important;min-height:0!important;padding:0!important}
+body .parent-shell :is(.teacher-auth-page,.new-reg-card,.pc-card,.parent-card,.public-sibling-page) :is(.pc-primary,.new-next,.solid-button,.teacher-auth-submit,.teacher-auth-secondary,.parent-primary){
+  min-height:46px;height:auto!important;padding-block:13px!important;font:650 14px/1.4 var(--font-body)!important;border-radius:10px!important;
+}
+body .parent-shell .public-sibling-page {max-width:800px;margin:auto;padding:32px 20px}
+body .public-sibling-page .sibling-registration {padding:clamp(18px,3vw,32px)}
+body .sibling-registration h2 {font-size:20px;letter-spacing:-.025em}
+body .sibling-registration aside {background:#fff6ef;border-radius:0 10px 10px 0}
+@media(max-width:920px){
+  .welcome-page{display:block;padding:10px;min-height:100dvh}
+  .welcome-page .parent-photo-slider{position:relative;height:clamp(185px,31vw,255px);width:100%;border-radius:16px}
+  .welcome-body{padding:30px 10px}
+  .welcome-inner nav{margin:22px 0;gap:11px}
+  .welcome-inner a{gap:12px;padding:16px}
+  .welcome-inner h1+p{font-size:14px}
+  body .parent-shell .public-sibling-page{padding:22px 14px}
+}
+@media(max-width:600px){
+  .welcome-inner a{padding:15px 12px;gap:10px}
+  .journey-icon{width:36px;height:36px;border-radius:10px;font-size:18px}
+  .welcome-inner strong{font-size:15px}
+  .welcome-inner small{font-size:12px}
+  .welcome-body{padding:24px 5px}
+  body .parent-shell .teacher-auth-page .teacher-auth-form{padding:14px;gap:14px!important}
+  body .parent-shell .teacher-auth-page .teacher-auth-form :is(input:not([type=radio],[type=checkbox],[type=file]),textarea),
+  body .parent-shell :is(.new-reg-card,.pc-card,.sibling-registration,.event-form) :is(input,textarea){font-size:16px!important;min-width:0}
+  body .parent-shell .teacher-auth-form .teacher-auth-grid{grid-template-columns:minmax(0,1fr)!important}
+  body .parent-shell .sibling-fields {grid-template-columns:minmax(0,1fr)}
+}
