@@ -1,0 +1,214 @@
+/* Staff workspace, with the event theme left in charge during programmes. */
+html:not([data-event-appearance="event"]) body {
+  --sun:#ffc93c;
+  --lilac:#e4dbff;
+  --edge:#231f4b;
+  --divider:#e4e2ec;
+  --lift:2px 3px 0 var(--edge);
+  & aside.sidebar {box-shadow:none;border:0}
+  & .sidebar .side-label {letter-spacing:.025em;font-size:11px;margin-bottom:5px}
+  & .sidebar .side-group {margin-bottom:16px;gap:2px}
+  & .sidebar .side-group a {min-height:38px;font-weight:500;font-size:14px}
+  & .sidebar .side-group a.active {font-weight:700}
+  & .sidebar .side-group a.active .side-icon {background:none}
+  & .sidebar .brand {margin-bottom:14px;padding-bottom:14px}
+  & .sidebar .brand-logos img {width:42px;height:42px}
+  & .tpk-dock {background:#fff;border:1.5px solid var(--edge);box-shadow:var(--lift)}
+  & .tpk-dock :is(.current-section,[aria-current="page"]) {background:var(--sun);color:var(--edge)}
+  & main.content {
+    --field-height:42px;
+    --control-radius:14px;
+    --field-size:14px;
+    --forest:#514195;
+    --link:#41377a;
+    & .universal-meta {min-height:50px;background:transparent;border-color:#dfd9cf}
+    & .universal-actions {margin-block:12px 18px}
+    & .universal-service-bar {margin-bottom:0;gap:0}
+    & :is(.universal-qr,.universal-assist,.add-child,.events-heading .solid-button,.assign-main) {
+      border:1.5px solid var(--edge);background:var(--sun);color:var(--edge);
+      font:650 14px/1.2 var(--font-body);box-shadow:1px 2px 0 var(--edge);min-height:39px;
+    }
+    & .universal-service-bar .universal-assist {background:#fff}
+    & :is(.universal-qr,.universal-assist,.add-child,.events-heading .solid-button,.assign-main):hover {background:#ffedb8}
+    & :is(.cw-page,.children-directory,.guardian-directory,.family-directory,.team-page,.roster-page,.events-workspace,.settings-page) {
+      width:100%;max-width:none;min-width:0;padding-top:0;margin-inline:0;
+      & > header:first-child {margin:0 0 16px;padding:0}
+      & > header h1 {font-size:clamp(28px,2.4vw,36px)!important;font-weight:750!important;letter-spacing:-.025em!important}
+      & > header h1+p {margin-top:4px!important;color:var(--muted)}
+      & > header .eyebrow {display:none}
+      & > header .cw-context-line {margin-top:3px;color:var(--muted)}
+    }
+    & :is(.child-summary,.guardian-summary,.team-cards,.cw-metrics,.family-summary,.metrics) {gap:12px;margin:0 0 16px}
+    & :is(.guardian-tools,.family-tools,.child-tools,.team-directory .toolbar,.cw-tools,.roster-tools,.event-list-filters) {
+      display:grid;align-items:end;gap:10px;margin:0 0 12px;padding:0;
+      & > * {min-width:0;max-width:100%;grid-area:auto}
+      & > label:has(>input) {height:var(--field-height);width:100%}
+      & > :is(.directory-filter,.directory-select) {display:grid;gap:4px;height:auto}
+      & .app-select {width:100%;min-width:0}
+      & :is(.guardian-export,.family-export,.child-export,.export-wrap) > button {
+        min-height:var(--field-height);height:auto;width:100%;padding:0 14px;gap:7px;border-radius:14px;
+        font-size:13px;font-weight:600;color:var(--ink);border:1px solid #b9b4cd;background:#fff
+      }
+    }
+    & :is(.guardian-tools,.family-tools) {grid-template-columns:minmax(220px,2fr) repeat(4,minmax(0,1fr)) auto}
+    & :is(.family-directory .family-tools,.guardian-directory .guardian-tools)>:is(label,div) {grid-area:auto}
+    & .cw-tools {grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) repeat(3,minmax(0,1fr))}
+    & .child-tools {grid-template-columns:1fr 180px 170px auto}
+    & .team-directory .toolbar {grid-template-columns:1fr minmax(180px,25%) auto}
+    & :is(.records-summary,.directory-results-heading) {margin:12px 0;gap:8px;align-items:center}
+    & :is(.records-summary,.directory-results-heading)>div:first-child>:is(small,.directory-results-note) {display:none}
+    & :is(.directory-count,.guardian-count,.family-count,.children-count) {margin:0;font-size:16px;font-weight:650;color:var(--ink)}
+    & :is(.directory-view-controls,.records-view-controls) {gap:10px;align-items:center}
+    & :is(.directory-view-controls,.records-view-controls) label {display:flex;align-items:center;gap:6px}
+    & :is(.directory-view-controls,.records-view-controls) label>span:not(.app-select) {max-width:none;white-space:nowrap;color:var(--muted);font-size:12px}
+    & :is(.directory-view-controls,.records-view-controls) .app-select {width:158px}
+    & .children-records-list .record-sort {font:600 13px var(--font-body);color:var(--ink)}
+    & .data-view-toggle {display:inline-flex;align-items:stretch;background:white;padding:3px;gap:2px;border:1px solid #ccc8db;border-radius:13px;width:max-content;max-width:100%;min-height:40px}
+    & .data-view-toggle button {min-height:32px;padding:0 11px;color:var(--muted);border-radius:10px;font-size:13px;font-weight:600}
+    & .data-view-toggle button.active {background:var(--lilac);color:var(--ink)}
+    & .team-tabs {width:max-content;max-width:100%;margin:0 0 14px;border:0;display:flex;gap:4px}
+    & .team-tabs button {white-space:nowrap;flex:none;width:auto;padding:6px 14px;min-height:38px;border:1px solid transparent;border-radius:24px;font-weight:600}
+    & .team-tabs button.active {border-color:var(--edge);color:var(--ink);background:#fff;box-shadow:1px 2px var(--edge)}
+    & :is(.team-directory,.roster-panel) {padding:0;border:0;background:none;box-shadow:none}
+    & :is(.records-table,.guardian-table-wrap,.family-table-wrap,.children-records-list,.team-directory .table-wrap,.roster-table) {
+      background:white;border:1.5px solid var(--edge);border-radius:18px;overflow:auto;
+      & table {border-spacing:0;width:100%}
+      & th {background:#eee9ff;color:var(--ink);font-size:13px;font-weight:650;text-transform:none;letter-spacing:0;padding:12px}
+      & td {padding:10px 12px;line-height:1.4;color:var(--muted);font-size:14px;border-color:var(--divider)}
+      & tr:nth-child(even) {background:#fcfbff}
+      & tbody tr:hover {background:#fff6e5}
+      & :is(.guardian-identity,.family-name,.teacher) {min-width:0;gap:9px}
+      & :is(.guardian-identity,.family-name,.teacher) b {font-size:14px;font-weight:600;color:var(--ink)}
+      & :is(.guardian-identity,.family-name)>i {background:#cfecff;border:0;color:var(--ink);width:34px;height:34px}
+      & :is(.records-view-action,.record-profile-action) {min-height:34px;border:0;background:none;font:600 13px var(--font-body);padding:4px 8px;color:var(--link)}
+      & .name-link {font-size:12px;padding:3px 8px;font-weight:500}
+    }
+    & :is(.children-records-grid,.team-member-grid,.records-grid) {display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr))}
+    & :is(.child-directory-card,.records-card,.team-member-grid>article,.class-card,.roster-grid-card,.programme-group .event-card) {
+      padding:16px;min-width:0;border:1.5px solid var(--edge);border-radius:20px 20px 20px 7px;box-shadow:1px 2px var(--edge);background:#fff
+    }
+    & .child-directory-card {
+      & .record-child-facts {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:0;border:0}
+      & .record-child-facts>div {display:flex;padding:0;border:0;gap:6px;align-items:center;background:none}
+      & .record-child-facts dt {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+      & .record-guardian {margin:0;padding:10px 0;border:0;border-top:1px solid var(--divider);border-radius:0;background:transparent}
+      & .record-guardian-contact {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+      & .record-guardian-contact :is(small,span,a) {font-size:13px}
+      & footer {padding-top:9px;align-items:center;gap:6px}
+      & .record-profile-action {background:none;border:none;color:var(--link);min-height:36px;font-size:13px;padding:0}
+      & .record-child-avatar {background:#ffedb8;color:var(--ink);border:none}
+      &:nth-child(3n+2) .record-child-avatar {background:#cbf5e5}
+      &:nth-child(3n) .record-child-avatar {background:#ffd6cf}
+    }
+    & .class-grid {gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .cw-list-heading {margin:16px 0 10px}
+    & .class-card {
+      display:flex;flex-direction:column;gap:0;
+      & .teacher-heading {margin:14px 0 6px;font-size:12px;color:var(--muted);font-weight:500}
+      & .teacher-strip {display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
+      & .teacher-strip>span {border:none;background:none;padding:0;gap:8px;min-width:0}
+      & .teacher-strip b {font-size:13px;font-weight:600}
+      & .class-numbers {margin:auto 0 8px;padding:12px 0 0}
+      & .class-numbers b {font-size:23px;line-height:1.1}
+      & .class-numbers small {font-size:12px;margin-top:4px;font-weight:500}
+      & .attendance-progress {margin:6px 0 12px}
+      & footer {padding-top:10px;margin:0}
+      & footer a {border:0;min-height:34px;padding:4px 0;color:var(--link);font:600 14px var(--font-body)}
+    }
+  }
+}
+
+html:not([data-event-appearance="event"]) body main.content {
+  & .month-bar {margin:10px 0 16px;gap:12px}
+  & .roster-tabs {display:flex;gap:6px;background:none;border:0;margin-bottom:14px}
+  & .roster-tabs button {border:1.5px solid var(--edge);border-radius:22px;background:white;flex:initial;width:auto;min-height:42px;gap:8px;padding:8px 16px;color:var(--ink);box-shadow:none}
+  & .roster-tabs button.active {background:var(--sun);box-shadow:1px 2px var(--edge)}
+  & .roster-tabs button :is(b,strong,span) {color:inherit;font:600 14px var(--font-body)}
+  & .roster-tabs button svg {color:inherit;font-size:18px}
+  & .roster-tabs button small {display:none}
+  & .roster-tools {grid-template-columns:minmax(190px,1fr) repeat(3,minmax(135px,.55fr)) auto auto}
+  & .roster-card-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+  & .roster-card-grid .roster-grid-card {padding:0;overflow:hidden}
+  & .roster-grid-card>header {padding:11px 14px;background:#cfecff;border-bottom:1px solid var(--edge)}
+  & .roster-grid-card:nth-child(2n)>header {background:#cbf5e5}
+  & .roster-grid-card:nth-child(3n)>header {background:#ffedb8}
+  & .roster-grid-card:nth-child(4n)>header {background:#e4dbff}
+  & .roster-grid-card>header i {color:var(--ink);background:none}
+  & .roster-grid-roles>section {grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;padding:10px 12px;min-height:54px}
+  & .roster-grid-roles>section :is(b,button) {font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+  & .module-settings {padding:18px;margin:14px 0 22px;background:white;border:1.5px solid var(--edge);border-radius:18px;box-shadow:var(--lift)}
+  & .module-settings>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+  & .module-settings h2 {margin:0}
+  & .module-settings p {margin:6px 0 14px;color:var(--muted);font-size:14px}
+  & .module-settings h3 {background:#eee9ff;padding:8px 12px;border-radius:10px;margin:0;font-size:15px}
+  & .module-settings button[role=switch] {display:flex;align-items:center;gap:6px;width:100%;padding:10px 4px;background:none;text-align:left;border:0;border-bottom:1px solid var(--divider);font:550 14px var(--font-body);color:var(--ink)}
+  & .module-settings button[role=switch] small {margin-left:auto;color:var(--muted)}
+  & .module-settings button[role=switch] i {padding:3px;width:38px;flex:none;border-radius:20px;background:#dddbe7}
+  & .module-settings button[role=switch] i:before {content:"";display:block;width:16px;height:16px;background:var(--edge);border-radius:50%}
+  & .module-settings button[aria-checked=true] i {background:#3ecf9e}
+  & .module-settings button[aria-checked=true] i:before {margin-left:auto}
+  & .module-settings a {display:inline-block;padding:10px 18px 0 0;text-decoration:underline}
+  @media(max-width:1390px) {
+    & .roster-tools {grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,.65fr))}
+    & .roster-tools .data-view-toggle {grid-column:2/-1;justify-self:end}
+    & .roster-tools .export-wrap {width:max-content}
+    & :is(.guardian-tools,.family-tools) {grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+    & :is(.family-directory .family-tools,.guardian-directory .guardian-tools)>label:first-child {grid-column:1/-1}
+  }
+  @media(max-width:1150px) {
+    & .cw-tools {grid-template-columns:repeat(4,minmax(0,1fr))}
+    & .cw-tools>label:first-child {grid-column:1/-1}
+  }
+  @media(max-width:760px) {
+    --field-height:44px;
+    --field-size:16px;
+    & .class-grid {grid-template-columns:1fr}
+    & :is(.child-summary,.team-cards,.family-summary,.cw-metrics:not(.detail-metrics)) {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+    & :is(.guardian-summary,.team-cards--compact) {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    & :is(.guardian-summary,.team-cards--compact) article.tpk-stat-card {--stat-pad:10px}
+    & :is(.guardian-summary,.team-cards--compact) article.tpk-stat-card .tpk-stat-card__icon {display:none}
+    & :is(.guardian-summary,.team-cards--compact) article.tpk-stat-card .tpk-stat-card__label {font-size:12px}
+    & :is(.guardian-tools,.family-tools,.child-tools,.team-directory .toolbar,.cw-tools,.roster-tools) {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    & :is(.guardian-tools,.family-tools,.child-tools,.team-directory .toolbar,.roster-tools) > label:first-child {grid-column:1/-1}
+    & :is(.guardian-directory .guardian-tools,.family-directory .family-tools) > :is(.guardian-export,.family-export), & .child-tools>.child-export {grid-column:2;grid-row:1;justify-self:end}
+    & :is(.guardian-directory .guardian-tools,.family-directory .family-tools,.child-tools) {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    & :is(.guardian-directory .guardian-tools,.family-directory .family-tools,.child-tools)>label:first-child {grid-column:1/-1;grid-row:1;width:calc(100% - 112px)}
+    & :is(.guardian-tools,.family-tools,.child-tools,.team-directory .toolbar,.cw-tools,.roster-tools) .app-dropdown-trigger {font-size:14px!important;padding-inline:11px!important}
+    & :is(.records-summary,.directory-results-heading) {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:8px}
+    & :is(.records-view-controls,.directory-view-controls) {display:flex;flex-wrap:wrap;width:100%;justify-content:space-between;gap:6px}
+    & :is(.records-view-controls,.directory-view-controls) label {flex:1 1 118px;min-width:0}
+    & :is(.records-view-controls,.directory-view-controls) label>span:not(.app-select) {display:none}
+    & :is(.records-view-controls,.directory-view-controls) label .app-select {width:100%}
+    & .team-tabs {width:100%;gap:0}
+    & .team-tabs button {white-space:normal;padding-inline:7px;flex:1;font-size:12px}
+    & .roster-tools .data-view-toggle {grid-column:1/-1;width:100%}
+    & .roster-tools .data-view-toggle button {flex:1;justify-content:center}
+    & .roster-tools .data-view-toggle button span {display:inline}
+    & .roster-tools .export-wrap {width:100%}
+    & .roster-tabs button {justify-content:center}
+    & .roster-tabs button {padding:8px;flex:1;min-width:0}
+    & .roster-tabs button svg {display:none}
+  }
+}
+@media(min-width:1151px) {
+  body main.content .universal-context-controls {grid-template-columns:minmax(150px,1fr) minmax(145px,1fr) minmax(170px,1.55fr)}
+}
+@media(max-width:960px) {
+  html:not([data-event-appearance="event"]) body main.content .universal-meta {min-height:0}
+}
+@media(max-width:760px) {
+  html:not([data-event-appearance="event"]) body main.content {
+    & .team-tabs button {white-space:normal}
+    & :is(.family-summary,.child-summary,.guardian-summary,.cw-metrics,.team-cards) {grid-auto-rows:auto}
+    & :is(.family-summary,.child-summary,.guardian-summary,.cw-metrics,.team-cards) .tpk-stat-card__content {min-height:0;padding:10px}
+    & .tpk-stat-card .tpk-stat-card__content strong {font-size:25px}
+    & :is(.guardian-tools,.family-tools,.child-tools) label:first-child {width:calc(100% - 120px)!important}
+  }
+}
+@media(max-width:760px) {
+  html:not([data-event-appearance="event"]) body main.content .guardian-directory .guardian-summary {
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    & article.tpk-stat-card {grid-column:auto}
+  }
+  body main.content :is(.guardian-table-wrap,.family-table-wrap,.team-directory .table-wrap,.children-records-list) td::before {letter-spacing:0;text-transform:none;font-size:12px}
+}

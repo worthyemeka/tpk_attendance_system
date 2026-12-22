@@ -490,8 +490,7 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
             <input
               value={query}
               onChange={(e) => reset(() => setQuery(e.target.value))}
-              aria-label="Search children"
-              placeholder="Search by child, guardian or phone…"
+              aria-label="Search by child, guardian or phone" placeholder="Name or phone"
             />
           </label>
           <span className="app-dropdown-host">

@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS campus_module_visibility (
+    campus_id BIGINT UNSIGNED NOT NULL,
+    module_key VARCHAR(64) NOT NULL,
+    visible TINYINT(1) NOT NULL,
+    updated_by BIGINT UNSIGNED NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (campus_id, module_key)
+) ENGINE=InnoDB;

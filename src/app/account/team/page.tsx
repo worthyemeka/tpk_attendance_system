@@ -392,7 +392,7 @@ export default function TeamPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search teacher by name, phone or email…"
+              aria-label="Search teacher by name, phone or email" placeholder="Name or phone"
             />
           </label>
           <label className="directory-select"><span>Filter by role</span><AppSelect

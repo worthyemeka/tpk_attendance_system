@@ -32,7 +32,6 @@
 
 @media (max-width: 430px) {
   .metrics,.child-summary,.guardian-summary,.cards,.team-cards,.cw-metrics{grid-template-columns:1fr!important}
-  .tpk-stat-card{min-height:102px!important}
   .overview-header,.child-header,.guardian-header{margin-bottom:16px!important}
   .content{padding-right:14px!important;padding-left:14px!important}
 }

@@ -22,6 +22,7 @@ import "./public-journeys.css";
 import "./welcome.css";
 import "./navigation.css";
 import "./fields.css";
+import "./directories.css";
 export const metadata = rootMetadata;
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body><AppShell>{children}</AppShell><GlobalDropdowns /><DisplayTypography /></body></html>;

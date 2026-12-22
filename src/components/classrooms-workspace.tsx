@@ -37,7 +37,6 @@ import { VideoTrimmer } from "./video-trimmer";
 import { TOTAL_UPLOAD_BYTES, VIDEO_UPLOAD_BYTES } from "@/lib/video-trim";
 import {
   useSundayContext,
-  serviceDisplayLabel,
 } from "@/lib/sunday-context";
 
 type Teacher = {
@@ -282,7 +281,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
   );
   const classroomGroups = data.groups?.length ? data.groups : [{ serviceSession: data.serviceSession || selectedService, summary: data.summary, items: classes }];
   const serviceOptions = [
-    ...(selectedService ? [{ value: "THIS", label: `This Service · ${serviceDisplayLabel(selectedService)}` }] : []),
+    ...(selectedService ? [{ value: "THIS", label: "Current service" }] : []),
     ...(context.services.some((item) => item.serviceType === "FIRST_SERVICE") ? [{ value: "FIRST_SERVICE", label: "First Service" }] : []),
     ...(context.services.some((item) => item.serviceType === "SECOND_SERVICE") ? [{ value: "SECOND_SERVICE", label: "Second Service" }] : []),
     ...(isSuperAdmin ? [{ value: "ALL", label: "All Services" }] : []),
@@ -338,7 +337,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search classroom, child or teacher..."
+            placeholder="Search class, child or teacher"
           />
         </label>
         <AppSelect aria-label="Classroom service filter" value={localScope} onChange={(event) => setLocalScope(event.target.value)} disabled={!serviceOptions.length}>

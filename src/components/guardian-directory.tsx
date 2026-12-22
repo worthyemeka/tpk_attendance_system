@@ -265,11 +265,11 @@ export function GuardianDirectory() {
             <input
               value={search}
               onChange={(e) => reset(() => setSearch(e.target.value))}
-              placeholder="Search guardian, child or phone number…"
+              aria-label="Search guardian, child or phone number" placeholder="Name or phone"
             />
           </label>
-          <span className="app-dropdown-host">
-            <AppSelect
+          <label className="directory-filter"><span>Relationship</span>
+            <AppSelect aria-label="Relationship"
               value={relationship}
               onChange={(e) => reset(() => setRelationship(e.target.value))}
             >
@@ -278,7 +278,7 @@ export function GuardianDirectory() {
                 <option key={x}>{x}</option>
               ))}
             </AppSelect>
-          </span>
+          </label>
 
           <label className="directory-filter"><span>Status</span><AppSelect aria-label="Guardian status" value={active} onChange={e=>reset(()=>setActive(e.target.value))}><option value="">All statuses</option><option value="1">Active</option><option value="0">Inactive</option></AppSelect></label>
           <label className="directory-filter"><span>Linked children</span><AppSelect aria-label="Linked children" value={childCount} onChange={e=>reset(()=>setChildCount(e.target.value))}><option value="">Any number</option><option value="2">2 or more</option><option value="3">3 or more</option></AppSelect></label>

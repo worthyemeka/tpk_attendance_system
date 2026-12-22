@@ -1,15 +1,15 @@
 /* Main staff workspace. Leave the event palette in charge of theme colours. */
 :root {
   --surface-shadow: 0 3px 8px #38251304;
-  --gutter: clamp(22px, 3vw, 46px);
+  --gutter: clamp(18px, 1.7vw, 30px);
   --rail: 239px;
   --link: #a73e1f;
   --rule: #e8e4dc;
 }
 html:not([data-event-appearance="event"]) {
-  --ink: #180c3d;
-  --cream: #fffbf4;
-  --muted: #585363;
+  --ink: #231f4b;
+  --cream: #fff6e5;
+  --muted: #5a5678;
   --line: #e9e3db;
   --paper: #fff;
   --orange: #c54c29;
@@ -22,13 +22,13 @@ body .sidebar .brand { gap:9px; padding:0 10px 20px; margin:0 0 20px; border-bot
 body .sidebar .brand:after,body .sidebar-tagline { display:none }
 body .sidebar .brand small { font:700 21px/1.25 var(--font-body); letter-spacing:-.03em }
 body .sidebar .brand-logos img { width:50px; height:50px; box-shadow:none }
-body .sidebar .side-label { margin:0 12px 10px; font-size:10px; letter-spacing:.055em; color:#c2d5c6 }
+body .sidebar .side-label { margin:0 12px 10px; font-size:10px; letter-spacing:.055em; color:#c9c6e6 }
 body .sidebar .side-group { gap:3px; padding:0; margin-bottom:24px; border:0 }
 body .sidebar .side-group a { font-size:13px; min-height:43px; gap:12px; font-weight:600; border-radius:22px; padding-inline:12px }
-body .sidebar .side-group a .side-icon { width:18px; height:18px; border:0; background:none; color:#dde9d9 }
+body .sidebar .side-group a .side-icon { width:18px; height:18px; border:0; background:none; color:#e4dbff }
 body .sidebar .side-icon svg { font-size:18px }
-html:not([data-event-appearance="event"]) .sidebar { background:#284d35 }
-html:not([data-event-appearance="event"]) .sidebar .side-group a.active { color:var(--ink); background:#f0f5c6; box-shadow:none }
+html:not([data-event-appearance="event"]) .sidebar { background:#231f4b }
+html:not([data-event-appearance="event"]) .sidebar .side-group a.active { color:var(--ink); background:#ffc93c; box-shadow:none }
 html:not([data-event-appearance="event"]) .sidebar .side-group a.active .side-icon { color:inherit }
 body .sidebar .sidebar-footer-wrap { border:0; background:none; border-top:1px solid #ffffff23; border-radius:0; padding:10px 0 0; box-shadow:none }
 body .sidebar .sidebar-footer { background:transparent; min-height:60px; padding:6px; border:0 }

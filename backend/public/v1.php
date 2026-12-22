@@ -1121,6 +1121,10 @@ try { $db=api_db();$path=api_path();$method=api_method();
     if($method==='POST'&&$path==='/api/v1/public/check-in/lookup')api_public_lookup($db);
     if($method==='POST'&&$path==='/api/v1/public/families/verify')api_parent_family_access($db);
     if($method==='POST'&&$path==='/api/v1/public/families/children')api_parent_add_sibling($db);
+    if ($path === '/api/v1/system/modules' && in_array($method, ['GET', 'PATCH'], true)) {
+        require_once __DIR__.'/module-visibility.php';
+        api_module_visibility($db, $method);
+    }
     if($method==='GET'&&$path==='/api/v1/system/status')api_system_status($db);
     if($method==='GET'&&$path==='/api/v1/me/people-access')api_people_permissions($db);
     if(in_array($method,['GET','POST'],true)&&$path==='/api/v1/webhooks/meta/whatsapp')tpk_notification_webhook($db);
