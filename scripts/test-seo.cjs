@@ -7,10 +7,17 @@ const root = path.resolve(__dirname, '..');
 function load(file, environment = {}) {
   const exports = {};
   const code = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(code, { exports, URL, process: { env: environment }, require: name => { if (name === '@/lib/seo') return load('src/lib/seo.ts', environment); throw Error(`Unexpected import ${name}`); } });
+  vm.runInNewContext(code, { exports, URL, process: { env: environment }, require: name => { if (name === './teacher-campuses') return load('src/lib/teacher-campuses.ts'); if (name === '@/lib/seo') return load('src/lib/seo.ts', environment); throw Error(`Unexpected import ${name}`); } });
   return exports;
 }
 const seo = load('src/lib/seo.ts', { VERCEL_ENV: 'production' });
+const campuses = load('src/lib/teacher-campuses.ts');
+assert.equal(campuses.teacherCampusName('PETRA-LEKKI'), 'TPK Global');
+assert.equal(campuses.teacherCampusName('PETRA-MABUSHI'), 'TPK Abuja');
+for (const route of ['/teacher/login', '/teacher/sign-up']) {
+  const keywords = seo.pageMetadata(route).keywords;
+  assert.ok(keywords.includes('TPK Global') && keywords.includes('TPK Abuja'));
+}
 const routes = [];
 const cards = new Set();
 const preview = load('src/lib/seo.ts', { VERCEL_ENV: 'preview', VERCEL_URL: 'preview.example.org' });

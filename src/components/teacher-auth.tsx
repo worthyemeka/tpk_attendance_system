@@ -1,5 +1,7 @@
 "use client";
 
+import { teacherCampuses } from "@/lib/teacher-campuses";
+
 import { AppSelect } from "@/components/app-dropdown";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -197,8 +199,9 @@ export function TeacherAuth({ mode }: Props) {
           <span>Campus</span>
           <AppSelect aria-label="Campus" name="campusCode" required value={values.campusCode} onChange={event=>update("campusCode", event.target.value)}>
             <option value="" disabled>Choose your campus</option>
-            <option value="PETRA-LEKKI">TPK Lekki</option>
-            <option value="PETRA-MABUSHI">TPK Abuja</option>
+            {Object.entries(teacherCampuses).map(([code, label]) => (
+              <option key={code} value={code}>{label}</option>
+            ))}
           </AppSelect>
         </div><div className="teacher-field-label"><span>Gender</span><AppSelect aria-label="Gender" name="gender" required value={values.gender} onChange={event => update("gender", event.target.value as Values["gender"])}><option value="" disabled>Select gender</option><option value="FEMALE">Female</option><option value="MALE">Male</option></AppSelect></div><div className="teacher-auth-grid">{field("firstName", "First name", "text", "given-name")}{field("lastName", "Last name", "text", "family-name")}</div><div className="teacher-birth-date-row"><BirthDateField value={values.birthDate} onChange={(birthDate) => update("birthDate", birthDate)} /></div></>}
         {step === 1 && <>{phoneField("whatsappNumber", "WhatsApp Number", "Enter the 10 Nigerian digits after +234.")}<label className="teacher-wa-consent"><input type="checkbox" checked={values.whatsappConsent} onChange={(event) => update("whatsappConsent", event.currentTarget.checked)} /><span>I agree to receive ministry-related WhatsApp messages from TribePetra Kids. I can change this in Settings at any time.</span></label>{phoneField("mobileNumber", "Mobile Number", "Leave blank if same as WhatsApp number.")}{field("email", "Email Address", "email", "email")}<label htmlFor="teacher-residentialAddress">House Address<textarea autoComplete="street-address" id="teacher-residentialAddress" name="street-address" required value={values.residentialAddress} onChange={(event) => update("residentialAddress", event.currentTarget.value)} onInput={(event) => update("residentialAddress", event.currentTarget.value)} placeholder="House number, street, area, city" /><small>Your saved browser address can be autofilled here.</small></label></>}

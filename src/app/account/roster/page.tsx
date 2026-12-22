@@ -1031,33 +1031,50 @@ function SundayGrid({
       </div>
     </section>
   );
+  const groups = [
+    { label: "Classrooms", duties: visibleColumns.filter(column => column.classId != null) },
+    { label: "Service roles", duties: visibleColumns.filter(column => column.classId == null) },
+  ];
   return (
-    <DataTable aria-label="Sunday duties by date" compact={schedule} className="duty-matrix">
-      <thead><tr>
-        <th scope="col">Duty</th>
-        {dates.map(date => <th scope="col" key={date}>Sun, {formatDate(date)}</th>)}
-      </tr></thead>
-      <tbody>
-        {visibleColumns.map(column => (
-          <tr key={column.code + ":" + (column.classId ?? "")}>
-            <th scope="row">{column.label}{column.sub && <small>{column.sub}</small>}</th>
-            {dates.map(date => {
-              const items = assignments(date, column);
-              return <td key={date} data-label={formatDate(date)}>
-                {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
-                  matchesOnly ? "—" : <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
-              </td>;
-            })}
+    <DataTable aria-label="Sunday duties by date" compact={schedule} className="duty-matrix sunday-plan">
+      <thead>
+        <tr>
+          <th scope="col">Duty</th>
+          {dates.map(date => (
+            <th scope="col" key={date} className={date === day ? "chosen-day" : undefined}>
+              <time dateTime={date}><span>Sun</span> {formatDate(date)}</time>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      {groups.map(group => group.duties.length > 0 && (
+        <tbody key={group.label}>
+          <tr className="duty-group">
+            <th scope="rowgroup" colSpan={dates.length + 1}>{group.label}</th>
           </tr>
-        ))}
-      </tbody>
+          {group.duties.map(column => (
+            <tr key={column.code + ":" + (column.classId ?? "")}>
+              <th scope="row">{column.label}{column.sub && <small>{column.sub}</small>}</th>
+              {dates.map(date => {
+                const items = assignments(date, column);
+                return (
+                  <td key={date} className={date === day ? "chosen-day" : undefined}>
+                    {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
+                      matchesOnly ? "—" : <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </DataTable>
   );
 }
 
 function DutyVacancy({readOnly,date,label,onAssign}: {readOnly:boolean;date:string;label:string;onAssign:()=>void}) {
   return readOnly ? <span className="vacant">Unfilled</span> :
-    <button className="assign-vacancy" aria-label={`Assign ${label} on ${formatDate(date)}`} onClick={onAssign}><FiPlus/> Assign</button>;
+    <button className="assign-vacancy" aria-label={`Assign ${label} on ${formatDate(date)}`} title={`Assign ${label} on ${formatDate(date)}`} onClick={onAssign}><FiPlus/><span>Assign</span></button>;
 }
 
 function SundayCalendar({

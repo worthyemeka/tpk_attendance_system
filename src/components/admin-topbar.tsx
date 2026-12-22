@@ -1,5 +1,7 @@
 "use client";
 
+import { teacherCampusName } from "@/lib/teacher-campuses";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -79,7 +81,7 @@ export function AdminTopbar() {
 
   return <section className="universal-service-bar">
     <div className="universal-meta">
-      <span className="workspace-campus"><FiMapPin />{session?.campusCode === "PETRA-LEKKI" ? "TPK Lekki" : "TPK Abuja"}</span>
+      <span className="workspace-campus"><FiMapPin />{teacherCampusName(session?.campusCode)}</span>
       {compact && <button type="button" className="service-tools" aria-expanded={toolsOpen} aria-controls="service-tools"
         onClick={()=>{setToolsOpen(!toolsOpen);setMenu(null);}}>
         <FiCalendar/> Sunday tools <FiChevronDown/>

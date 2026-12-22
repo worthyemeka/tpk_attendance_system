@@ -29,7 +29,7 @@ if ($method === 'GET' && $path === '/api/teachers/register') json_response(['end
 if ($method === 'POST' && $path === '/api/teachers/register') {
     $v = teacher_input();
     $code = $v['campusCode'] ?? null;
-    if (!in_array($code, TPK_TEACHER_CAMPUSES, true)) json_response(['error'=>'Choose TPK Lekki or TPK Abuja to register.'],422);
+    if (!in_array($code, TPK_TEACHER_CAMPUSES, true)) json_response(['error'=>'Choose TPK Global or TPK Abuja to register.'],422);
     $lookup = $db->prepare('SELECT id FROM campuses WHERE code=?');
     $lookup->execute([$code]);
     $campusId = (int)$lookup->fetchColumn();

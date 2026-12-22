@@ -1,3 +1,4 @@
+import { teacherCampusNames } from "./teacher-campuses";
 import type { Metadata } from "next";
 
 export const SITE_NAME = "TribePetra Kids";
@@ -72,7 +73,7 @@ export function pageMetadata(path: string): Metadata {
   return {
     title: { absolute: path === "/" ? `${page.title} | Petra Church` : title },
     description: page.description,
-    keywords: [...brandKeywords, ...(teacherAccess ? ["Lekki", "Lagos"] : []), ...page.keywords],
+    keywords: [...brandKeywords, ...(teacherAccess ? teacherCampusNames : []), ...page.keywords],
     alternates: path.includes("[") || !PAGE_SEO[path] ? null : { canonical: new URL(path, SITE_URL).href },
     robots: index ? { index: true, follow: true } : { index: false, follow: false, noarchive: true, nosnippet: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true, nosnippet: true } },
     openGraph: { type: "website", locale: "en_NG", siteName, title: page.title, description: page.description, images: [image], ...(index ? { url: new URL(path, SITE_URL).href } : {}) },
