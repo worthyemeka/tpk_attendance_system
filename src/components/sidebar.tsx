@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import localFont from "next/font/local";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +14,8 @@ import {
   FiGrid,
   FiGift,
   FiLogOut,
-  FiMenu,
+  FiMoreHorizontal,
+  FiHome,
   FiSettings,
   FiUser,
   FiUserCheck,
@@ -37,16 +37,16 @@ import { useProfileDialog } from "@/components/use-profile-dialog";
 import "./sidebar-refinement.css";
 import { LuDoorOpen, LuPresentation, LuSchool, LuShieldCheck } from "react-icons/lu";
 
-const campusFont = localFont({ src: "../../public/fonts/dm-serif-display.ttf", weight: "400", display: "swap", variable: "--font-campus" });
+
 
 type Item = readonly [string, string, typeof FiGrid];
-const superSunday: readonly Item[] = [
+const sundayLinks: readonly Item[] = [
   ["Overview", "/account/overview", FiGrid],
   ["Check-In", "/account/check-in", FiCheckSquare],
   ["Pick-Up", "/account/pick-up", FiLogOut],
   ["Classrooms", "/account/classrooms", LuSchool],
 ];
-const superPeople: readonly Item[] = [
+const peopleLinks: readonly Item[] = [
   ["Children", "/account/children", FiUser],
   ["Guardians", "/account/guardians", FiUserCheck],
   ["Families", "/account/families", FiUsers],
@@ -60,27 +60,7 @@ const superMinistry: readonly Item[] = [
   ["Classes & Curriculum", "/account/classes", FiBookOpen],
   ["Reports", "/account/reports", FiBarChart2],
 ];
-const adminSunday: readonly Item[] = [
-  ["Overview", "/account/overview", FiGrid],
-  ["Check-In", "/account/check-in", FiCheckSquare],
-  ["Pick-Up", "/account/pick-up", FiLogOut],
-  ["Classrooms", "/account/classrooms", LuSchool],
-];
-const adminPeople: readonly Item[] = [["Team", "/account/team", FiUsers]];
-const serviceLeadPeople: readonly Item[] = [
-  ["Children", "/account/children", FiUser],
-  ["Guardians", "/account/guardians", FiUserCheck],
-  ["Families", "/account/families", FiUsers],
-  ["Team", "/account/team", FiUsers],
-];
 const adminMinistry: readonly Item[] = [
-  ["Friendship Sunday", "/account/friendship", FiGift],
-  ["Events & Conferences", "/account/events", FiCalendar],
-  ["Teacher Check-In", "/account/teacher-check-in", FiCheckSquare],
-  ["My Roster", "/account/roster", FiClock],
-  ["Classes & Curriculum", "/account/classes", FiBookOpen],
-];
-const followUpLeadMinistry: readonly Item[] = [
   ["Friendship Sunday", "/account/friendship", FiGift],
   ["Events & Conferences", "/account/events", FiCalendar],
   ["Teacher Check-In", "/account/teacher-check-in", FiCheckSquare],
@@ -111,7 +91,7 @@ function Group({
   const pathname = usePathname();
   return (
     <section className="side-group">
-      <p className="side-label">{title}</p>
+      {title && <p className="side-label">{title}</p>}
       {items.map(([label, href, Icon]) => (
         <Link
           key={label}
@@ -138,12 +118,12 @@ export function Sidebar() {
   const [open, setOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [section, setSection] = useState<string | null>(null);
   const [mobileNavScrolled, setMobileNavScrolled] = useState(false);
   const [activeService, setActiveService] = useState<ActiveService | null>(null);
-  const peopleDirectoryVisible = !!session && session.accessLevel !== "EVENT_VOLUNTEER";
+
   const [profileImageFailed, setProfileImageFailed] = useState(false);
-  useProfileDialog(() => setMobileNavOpen(false), ".sidebar.mobile-open", mobileNavOpen);
+  useProfileDialog(() => setSection(null), ".tpk-sheet", section !== null);
   useEffect(() => {
     const refreshSession = () => { setSession(readTeacherSession()); setProfileImageFailed(false); };
     const onStorage = (event: StorageEvent) => { if (event.key === "tpk-teacher" || event.key === null) refreshSession(); };
@@ -163,7 +143,7 @@ export function Sidebar() {
     return () => window.removeEventListener("scroll", update);
   }, []);
   useEffect(() => {
-    setMobileNavOpen(false);
+    setSection(null);
     setOpen(false);
   }, [pathname]);
   useEffect(() => {
@@ -187,11 +167,11 @@ export function Sidebar() {
     };
   }, [open]);
   useEffect(() => {
-    if (!mobileNavOpen) return;
-    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) setMobileNavOpen(false); };
+    if (!section) return;
+    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) setSection(null); };
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [mobileNavOpen]);
+  }, [section]);
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
   const followUpLead = session.accessLevel === "TPK_FOLLOW_UP_ADMIN";
@@ -206,53 +186,52 @@ export function Sidebar() {
       router.replace("/teacher/login");
     }
   }
-  const closeMobileNav = () => setMobileNavOpen(false);
+  const followUp: Item = [superAdmin || followUpLead ? "Relations & Follow-Up" : "My Follow-Ups", "/account/relations", FiUserCheck];
+  const account: Item[] = [["My profile", "/account/profile", FiUser], ["Settings", "/account/settings", FiSettings]];
+  const ministry = superAdmin ? superMinistry : adminMinistry;
+  const sections = [
+    { name:"Sunday", Icon:FiCalendar, links:sundayLinks.slice(1) },
+    { name:"People", Icon:FiUsers, links:[...peopleLinks, followUp] },
+    { name:"Ministry", Icon:FiBookOpen, links:ministry },
+    { name:"More", Icon:FiMoreHorizontal, links:account },
+  ];
+  const current = sections.find(group => group.name === section);
+  const discussions = pathname.startsWith("/account/discussions");
+  const matches = ([, href]: Item) => pathname === href || pathname.startsWith(href + "/");
+  const closeMobileNav = () => setSection(null);
   return (
     <>
-      {!mobileNavOpen && <div className={`mobile-nav-bar${mobileNavScrolled ? " is-scrolled" : ""}`}>
+      <div className={`mobile-nav-bar${mobileNavScrolled ? " is-scrolled" : ""}`}>
         <Link className="mobile-tpk-mark" href="/account/overview">
-          <Image
-            src="/brand/tpk-logo.png"
-            alt="TribePetra Kids"
-            width={118}
-            height={27}
-            priority
-          />
+          <Image src="/brand/tpk-logo.png" alt="" width={42} height={42} priority />
           TribePetra Kids
         </Link>
         <div className="mobile-nav-actions">
           <NotificationBell serviceSessionId={activeService?.id} />
-          <button
-            className="mobile-nav-toggle"
-            type="button"
-            onClick={() => setMobileNavOpen((value) => !value)}
-            aria-expanded={mobileNavOpen}
-            aria-controls="dashboard-navigation"
-            aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
-            title={mobileNavOpen ? "Close navigation" : "Open navigation"}
-          >
-            {mobileNavOpen ? <FiX /> : <FiMenu />}
-          </button>
+          <Link className="dock-profile" href="/account/profile" aria-label="My profile">{initials(session)}</Link>
+        </div>
+      </div>
+      <nav className="tpk-dock" aria-label="Dashboard sections">
+        <Link href="/account/overview" aria-current={pathname === "/account/overview" ? "page" : undefined}><FiHome/>Home</Link>
+        {sections.map(({name, Icon, links}) => (
+          <button key={name} type="button" aria-haspopup="dialog" aria-expanded={section === name}
+            className={links.some(matches) || (name === "More" && discussions) ? "current-section" : ""}
+            onClick={() => setSection(name)}><Icon/>{name}</button>
+        ))}
+      </nav>
+      {current && <div className="tpk-sheet-bg" onClick={e => {if (e.target === e.currentTarget) closeMobileNav();}}>
+        <div className="tpk-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
+          <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={closeMobileNav}><FiX/></button></header>
+          <nav aria-label={current.name}>
+            {current.name === "More" && <Group title="Discussions" items={discussionPages} onNavigate={closeMobileNav} />}
+            <Group title={current.name === "More" ? "Account" : ""} items={current.links} onNavigate={closeMobileNav} />
+          </nav>
+          {current.name === "More" && <button className="sheet-exit" type="button" onClick={signOut}><FiLogOut/> Sign out</button>}
         </div>
       </div>}
-      {mobileNavOpen && (
-        <button
-          className="sidebar-backdrop"
-          type="button"
-          aria-label="Close navigation"
-          onClick={closeMobileNav}
-        />
-      )}
-      <aside
-        className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`}
-        id="dashboard-navigation"
-        role={mobileNavOpen ? "dialog" : undefined}
-        aria-modal={mobileNavOpen || undefined}
-        aria-label={mobileNavOpen ? "Navigation" : undefined}
-      >
-        {mobileNavOpen && <button className="sidebar-menu-close" type="button" aria-label="Close navigation" onClick={closeMobileNav}><FiX /></button>}
+      <aside className="sidebar" id="dashboard-navigation">
         <div className="sidebar-scroll">
-          <Link className={`brand ${campusFont.variable}`} href="/account/overview">
+          <Link className="brand" href="/account/overview">
             <span className="brand-logos">
             <Image
               src="/brand/petra-logo.jpg"
@@ -274,43 +253,11 @@ export function Sidebar() {
             <span className="brand-copy"><small>TribePetra Kids</small></span>
           </Link>
           <nav aria-label="Dashboard navigation">
-            <Group
-              title="Sunday"
-              items={superAdmin ? superSunday : adminSunday}
-              onNavigate={closeMobileNav}
-            />
-            {superAdmin && (
-              <>
-                <Group
-                  title="People"
-                  items={superPeople}
-                  onNavigate={closeMobileNav}
-                />
-                <Group
-                  title="Ministry"
-                  items={superMinistry}
-                  onNavigate={closeMobileNav}
-                />
-              </>
-            )}
-            {!superAdmin && (
-              <>
-                <Group
-                  title="People"
-                  items={peopleDirectoryVisible ? serviceLeadPeople : adminPeople}
-                  onNavigate={closeMobileNav}
-                />
-                <Group
-                  title="My Ministry"
-                  items={followUpLead ? followUpLeadMinistry : adminMinistry}
-                  onNavigate={closeMobileNav}
-                />
-              </>
-            )}
-            {peopleDirectoryVisible && <>
-              <Group title="Follow-up" items={[[superAdmin || followUpLead ? "Relations & Follow-Up" : "My Follow-Ups", "/account/relations", FiUserCheck]]} onNavigate={closeMobileNav} />
-              <Group title="Discussions" items={discussionPages} onNavigate={closeMobileNav} />
-            </>}
+            <Group title="Sunday" items={sundayLinks} />
+            <Group title="People" items={peopleLinks} />
+            <Group title={superAdmin ? "Ministry" : "My Ministry"} items={ministry} />
+            <Group title="Follow-up" items={[followUp]} />
+            <Group title="Discussions" items={discussionPages} />
             <section className="side-group settings-link">
               <Link href="/account/settings" title="Settings" className={pathname.startsWith("/account/settings") ? "active" : ""} onClick={closeMobileNav}>
                 <i className="side-icon">
@@ -394,7 +341,7 @@ export function Sidebar() {
             overflow-y: auto;
             overflow-x: hidden;
             scrollbar-width: thin;
-            scrollbar-color: #555 #171817;
+            scrollbar-color: #ffffff40 transparent;
           }
           .sidebar-bottom {
             flex: none;
@@ -404,163 +351,13 @@ export function Sidebar() {
           }
         `}</style>
         <style jsx global>{`
-          .mobile-tpk-mark,
-          .mobile-nav-toggle,
-          .mobile-nav-bar,
-          .sidebar-backdrop {
-            display: none;
-          }
-          .sidebar {
-            width: 290px;
-            height: 100dvh;
-            min-height: 0;
-            overflow: hidden;
-            padding: 20px 18px 14px;
-          }
-          .content {
-            margin-left: 290px;
-            max-width: none;
-            padding: 28px 36px 36px;
-          }
-          @media (max-width: 1100px) {
-            .sidebar {
-              width: 224px;
-            }
-            .content {
-              margin-left: 224px;
-              padding: 24px;
-            }
-          }
-          @media (max-width: 780px) {
-            .sidebar {
-              width: 68px;
-              padding: 18px 8px;
-            }
-            .content {
-              margin-left: 68px;
-            }
-          }
-          @media (max-width: 960px) {
-            .mobile-nav-bar {
-              position: fixed;
-              z-index: 104;
-              top: 0;
-              left: 0;
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              width: 100%;
-              height: 64px;
-              padding: 0 17px;
-              background: transparent;
-              border-bottom: 1px solid transparent;
-              transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
-            }
-            .mobile-nav-bar.is-scrolled {
-              background: #fff5eb;
-              border-bottom-color: #eadfd4;
-              box-shadow: 0 4px 16px #5a2b1712;
-            }
-            .mobile-tpk-mark {
-              display: flex;
-              align-items: center;
-              height: 42px;
-            }
-            .mobile-nav-actions {
-              display: flex;
-              align-items: center;
-              gap: 8px;
-            }
-            .mobile-tpk-mark img {
-              width: 76px;
-              height: 42px;
-              object-fit: contain;
-              object-position: left center;
-            }
-            .mobile-nav-toggle {
-              position: static;
-              height: 40px;
-              display: inline-flex;
-              align-items: center;
-              border: 1px solid #e0d9cf;
-              border-radius: 8px;
-              background: #fffdfa;
-              color: #172641;
-              width: 40px;
-              justify-content: center;
-              padding: 0;
-              box-shadow: none;
-              cursor: pointer;
-            }
-            .mobile-nav-actions .notification-wrap {
-              position: relative;
-              display: block;
-            }
-            .mobile-nav-actions .notification-button {
-              width: 40px;
-              height: 40px;
-              background: #fffdfa;
-              box-shadow: none;
-            }
-            .mobile-nav-actions .notification-popover {
-              top: 48px;
-              right: 0;
-            }
-            .mobile-nav-toggle svg {
-              font-size: 18px;
-            }
-            .sidebar-backdrop {
-              display: block;
-              position: fixed;
-              z-index: 102;
-              inset: 0;
-              border: 0;
-              background: #0b172f70;
-            }
-            .sidebar {
-              position: fixed !important;
-              z-index: 103 !important;
-              inset: 0 0 0 auto !important;
-              width: min(330px, 88vw) !important;
-              height: 100dvh !important;
-              min-height: 100dvh !important;
-              overflow: hidden !important;
-              display: flex !important;
-              flex-direction: column !important;
-              padding: 20px 18px 14px !important;
-              transform: translateX(105%);
-              transition: transform 0.22s ease;
-              box-shadow: -18px 0 42px #07132d45;
-            }
-            .sidebar.mobile-open {
-              transform: translateX(0);
-            }
-            .sidebar-scroll {
-              overflow-y: auto !important;
-            }
-            .sidebar-bottom {
-              display: block !important;
-            }
-            .sidebar .side-group {
-              display: grid !important;
-            }
-            .sidebar .side-group a {
-              padding: 0 10px !important;
-              justify-content: flex-start !important;
-              gap: 11px !important;
-            }
-            .sidebar .side-group a span,
-            .sidebar .side-label,
-            .sidebar .brand-copy {
-              display: block !important;
-            }
-            .sidebar .brand {
-              display: flex !important;
-            }
-            .content {
-              margin-left: 0 !important;
-              padding: 75px 17px 20px !important;
-            }
+          .mobile-nav-bar { display:none }
+          .sidebar { height:100dvh; min-height:0; overflow:hidden }
+          @media (max-width:960px) {
+            .mobile-nav-bar { display:flex; position:fixed; z-index:70; inset:0 0 auto; justify-content:space-between; align-items:center; height:62px; padding:0 var(--gutter) }
+            .mobile-tpk-mark,.mobile-nav-actions { display:flex; align-items:center; gap:10px }
+            .mobile-nav-actions .notification-wrap { display:block }
+            .mobile-tpk-mark img { object-fit:contain }
           }
         `}</style>
       </aside>

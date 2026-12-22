@@ -1,34 +1,55 @@
+import Image from "next/image";
 import Link from "next/link";
-import { FiChevronRight, FiFilePlus, FiHelpCircle, FiUserPlus, FiUsers } from "react-icons/fi";
-import { ParentPhotoSlider } from "@/components/parent-photo-slider";
+import { FiArrowUpRight, FiCheckCircle, FiHome, FiPlusCircle, FiUser, FiUserPlus } from "react-icons/fi";
 
-const journeys = [
-  { href: "/check-in/parent", icon: FiUsers, title: "Check in my children", hint: "Find your family with your registered phone number." },
-  { href: "/check-in/parent?flow=new", icon: FiFilePlus, title: "Register a new family", hint: "First visit? Add your family details and check in." },
-  { href: "/families/add-child", icon: FiUserPlus, title: "Add a sibling", hint: "Register another child in your existing family." },
+const familyLinks = [
+  { href: "/check-in/parent", icon: FiCheckCircle, short: "Check-in", title: "Check in my children", hint: "Use your registered phone number to choose who’s here today.", photo: 10 },
+  { href: "/check-in/parent?flow=new", icon: FiPlusCircle, short: "Register", title: "Register my family", hint: "First time here? Add your family details and check in for service.", photo: 4 },
+  { href: "/families/add-child", icon: FiUserPlus, short: "Sibling", title: "Add a sibling", hint: "Add another child to your family using the same guardian details.", photo: 5 },
 ];
 
 export function PublicHome() {
   return (
-    <div className="welcome-page">
-      <ParentPhotoSlider />
-      <section className="welcome-body">
-        <div className="welcome-inner">
-          <p className="eyebrow">TribePetra Kids</p>
-          <h1>Family check-in</h1>
-          <p>Welcome to Petra Mabushi. How can we help today?</p>
+    <div className="welcome-page" id="home">
+      <div className="welcome-note">New to TribePetra Kids? <Link href={familyLinks[1].href}>Register your family</Link></div>
+      <section className="welcome-hero">
+        <Image src="/parent/slides/slide-9.jpeg" alt="" priority fill sizes="100vw" />
+        <header>
+          <Link className="welcome-brand" href="/"><Image src="/brand/tpk-logo.png" alt="" width={66} height={66} priority />TribePetra Kids</Link>
           <nav aria-label="Family services">
-            {journeys.map(({ href, icon: Icon, title, hint }) => (
-              <Link key={href} href={href}>
-                <span className="journey-icon"><Icon /></span>
-                <span><strong>{title}</strong><small>{hint}</small></span>
-                <FiChevronRight />
-              </Link>
-            ))}
+            <a href="#family">Family services</a>
+            <Link href={familyLinks[2].href}>Add a sibling</Link>
           </nav>
-          <div className="welcome-help"><FiHelpCircle />Need help? Ask a volunteer at the check-in desk.</div>
+          <Link className="welcome-button" href="/teacher/login"><FiUser/>Teacher sign in</Link>
+        </header>
+        <div className="welcome-intro">
+          <span>Petra Church · Mabushi</span>
+          <h1>A place to grow<br/>and belong.</h1>
+          <p>Welcome to TribePetra Kids. Check your children in for Sunday or register your family for the first time.</p>
+          <div>
+            <Link className="welcome-button" href={familyLinks[0].href}>Check in my children <FiArrowUpRight/></Link>
+            <Link className="welcome-button welcome-secondary" href={familyLinks[1].href}>Register my family</Link>
+          </div>
         </div>
       </section>
+      <section className="welcome-family" id="family">
+        <h2>How can we help your family?</h2>
+        <div>
+          {familyLinks.map(({ href, title, hint, photo }) => (
+            <Link key={href} href={href}>
+              <Image src={`/parent/slides/slide-${photo}.jpeg`} width={560} height={340} sizes="(max-width:760px) 92px, 32vw" alt=""/>
+              <span><strong>{title}</strong><small>{hint}</small></span>
+              <FiArrowUpRight/>
+            </Link>
+          ))}
+        </div>
+      </section>
+      <footer>Need help? Ask a volunteer at the check-in desk.</footer>
+      <nav className="tpk-dock" aria-label="Family navigation">
+        <a href="#home"><FiHome/>Home</a>
+        {familyLinks.map(({href,icon:Icon,short})=><Link key={href} href={href}><Icon/>{short}</Link>)}
+        <Link href="/teacher/login"><FiUser/>Teachers</Link>
+      </nav>
     </div>
   );
 }

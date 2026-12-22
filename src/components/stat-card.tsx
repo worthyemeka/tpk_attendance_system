@@ -8,8 +8,9 @@ export type StatCardTone = "orange" | "green" | "yellow" | "dark" | "blue" | "pu
 export function StatCard({ icon, value, title, description, tone = "orange", onClick, className = "" }: { icon: ReactNode; value: ReactNode; title: string; description: string; tone?: StatCardTone; onClick?: () => void; className?: string }) {
   const content = (
     <span className="tpk-stat-card__content">
-      <b className="tpk-stat-card__label"><span className="tpk-stat-card__icon" aria-hidden>{icon}</span>{title}</b>
       <strong>{value}</strong>
+      <span className="tpk-stat-card__icon" aria-hidden>{icon}</span>
+      <b className="tpk-stat-card__label">{title}</b>
       {description && <small>{description}</small>}
     </span>
   );

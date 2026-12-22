@@ -1,0 +1,65 @@
+/* Use the same control surfaces in public forms, staff tools and portal dialogs.
+   A compound control owns the outline for its icon, prefix and text together. */
+html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[role="dialog"],.volunteer-shell,.teacher-auth-page) {
+  --field-height:46px;
+  --field-size:14px;
+
+  & :is(.teacher-auth-form,.pc-card,.new-reg-card,.sibling-registration,.parent-card,.event-form) {
+    --field-height:54px;
+    --field-size:16px;
+  }
+  & :is(input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="file"],[type="range"],[type="submit"],[type="reset"],[type="color"],[type="button"],[type="image"]),textarea,.app-dropdown-trigger,.service-menu-trigger) {
+    box-sizing:border-box;
+    min-width:0;
+    max-width:100%;
+    min-height:var(--field-height)!important;
+    padding:10px 16px!important;
+    border:1px solid #dcd8d1!important;
+    border-radius:40px!important;
+    background-color:white!important;
+    color:var(--ink)!important;
+    font:450 var(--field-size)/1.45 var(--font-body)!important;
+    box-shadow:none!important;
+    transition:border-color .15s,box-shadow .15s;
+    &:is(:focus-visible,[aria-expanded=true]) {
+      outline:none;
+      border-color:var(--forest)!important;
+      box-shadow:0 0 0 3px #39654022!important;
+    }
+    &[aria-invalid=true]{border-color:#ba3c19!important}
+    &:disabled{background-color:#eeeae3!important;color:#66616d!important;opacity:1}
+  }
+  & :is(textarea,input)::placeholder{font-weight:400;color:#76717c;opacity:1}
+  & textarea {border-radius:19px!important;min-height:112px!important;padding:14px 16px!important;resize:vertical}
+  & input:is([type="checkbox"],[type="radio"]){accent-color:var(--forest)}
+  & .teacher-auth-form :is(input:not([type="checkbox"],[type="file"],[type="range"]),.app-select,.app-dropdown-trigger){width:100%}
+  & .teacher-password-field input{padding-right:54px!important}
+  & .teacher-date-fields input{padding-inline:5px!important}
+  & .teacher-phone-control .app-dropdown-trigger{padding-inline:10px!important}
+  & :is(.pc-card,.new-reg-card,.sibling-registration,.event-form) label {line-height:1.5;color:var(--ink);font-weight:550}
+  & :is(.pc-phone,.guardian-search,.teacher-search,.child-search,.event-search,.curriculum-search,.quick-search,.search-row,.search-field,.search,.friendship-pairing-search,.code-card form:first-of-type>label,label:has(>svg+input[placeholder*="search" i])):has(>input) {
+    min-width:0;
+    min-height:var(--field-height)!important;
+    border:1px solid #dcd8d1!important;
+    border-radius:40px!important;
+    background:white!important;
+    color:#615b6c!important;
+    padding:0 15px!important;
+    display:flex;
+    gap:9px;
+    align-items:center;
+    &:focus-within{border-color:var(--forest)!important;box-shadow:0 0 0 3px #39654022!important}
+    & > svg{flex:none;color:inherit;position:static;transform:none}
+    & > input{
+      min-height:0!important;min-width:0;height:auto!important;flex:1 1 auto;
+      background:transparent!important;border:0!important;border-radius:0!important;
+      padding:0!important;box-shadow:none!important;outline:none!important;
+    }
+  }
+  & .pc-phone:has(>input){padding-left:0!important;overflow:hidden}
+  & .service-menu-trigger {min-height:42px!important;font-size:13px!important;padding-inline:14px!important}
+  @media(max-width:760px) {
+    --field-size:16px;
+    & .app-dropdown-trigger {font-size:14px!important;padding-inline:12px!important}
+  }
+}

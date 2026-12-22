@@ -159,9 +159,10 @@ export default function AccountOverview() {
     <div className="overview">
       <header className="overview-header">
         <div>
-          <h1>Ministry overview</h1>
-          <p className="intro"><UserGreeting /> {sundayContext.selectedSundayDate && sundayContext.selectedService
-            ? <>Viewing {new Intl.DateTimeFormat("en-NG", {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(sundayContext.selectedSundayDate + "T12:00:00Z"))} · {sundayContext.selectedService.name}</>
+          <p className="eyebrow">Ministry overview</p>
+          <h1><UserGreeting /></h1>
+          <p className="intro">{sundayContext.selectedSundayDate && sundayContext.selectedService
+            ? <>{new Intl.DateTimeFormat("en-NG", {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(sundayContext.selectedSundayDate + "T12:00:00Z"))} · {sundayContext.selectedService.name}</>
             : sundayContext.loading ? "Loading services…" : "Choose a Sunday and service to view attendance."}</p>
         </div>
         <Link className="solid-button" href="/account/roster"><FiCalendar />{superAdmin ? "Manage roster" : "My roster"}</Link>
@@ -193,7 +194,7 @@ export default function AccountOverview() {
       )}
       {loadState === "failed" && <div className="panel overview-retry" role="alert">We couldn’t load this service. <button className="outline-button" onClick={() => setAttempt(n => n+1)}>Try again</button></div>}
       <section className="metrics" aria-label="Service totals">
-        <StatCard icon={<FiCheckSquare />} value={count(metrics.checkedIn)} title="Children checked in" description="Selected service" />
+        <StatCard icon={<FiCheckSquare />} value={count(metrics.checkedIn)} title="Checked in" description="Children this service" />
         <StatCard icon={<FiUserCheck />} value={count(metrics.pickedUp)} title="Picked up" description="Collected by guardians" tone="green" />
         <StatCard icon={<FiUsers />} value={count(metrics.stillPresent)} title="Still present" description="Awaiting pickup" tone="purple" />
         <StatCard icon={<FiBookOpen />} value={count(metrics.activeClasses)} title="Active classes" description="Across age groups" tone="blue" />

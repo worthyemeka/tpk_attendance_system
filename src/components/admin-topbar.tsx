@@ -30,6 +30,7 @@ export function AdminTopbar() {
   const pathname = usePathname();
   const context = useSundayContext();
   const [now, setNow] = useState<Date | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState<ContextMenu>(null);
   const [qr, setQr] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -80,7 +81,12 @@ export function AdminTopbar() {
       <NotificationBell serviceSessionId={context.selectedServiceSessionId || undefined} />
     </div>
     <div className="universal-actions">
-      <div className="universal-context-controls" aria-label="Sunday service context">
+      <button type="button" className="mobile-service-toggle" aria-controls="sunday-selectors" aria-expanded={showFilters}
+        onClick={() => { setMenu(null); setShowFilters(!showFilters); }}>
+        <FiCalendar /><span>{context.loading ? "Loading services…" : context.error ? "Service unavailable · open filters" :
+          [selectedSunday?.label, context.selectedService?.name].filter(Boolean).join(" · ") || "Choose Sunday and service"}</span><FiChevronDown />
+      </button>
+      <div id="sunday-selectors" className="universal-context-controls" aria-label="Sunday service context">
         <div className="service-menu context-select">
           <button className="service-menu-trigger" onClick={() => setMenu(menu === "month" ? null : "month")} aria-expanded={menu === "month"} disabled={context.loading || !context.months.length}>
             <span className="service-menu-label">{context.loading ? "Loading month…" : context.months.find((item) => item.key === selectedMonthKey)?.label || "Choose month"}</span><FiChevronDown />
