@@ -15,7 +15,7 @@ html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[r
     min-height:var(--field-height)!important;
     padding:10px 16px!important;
     border:1px solid #dcd8d1!important;
-    border-radius:40px!important;
+    border-radius:var(--control-radius,40px)!important;
     background-color:white!important;
     color:var(--ink)!important;
     font:450 var(--field-size)/1.45 var(--font-body)!important;
@@ -30,7 +30,7 @@ html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[r
     &:disabled{background-color:#eeeae3!important;color:#66616d!important;opacity:1}
   }
   & :is(textarea,input)::placeholder{font-weight:400;color:#76717c;opacity:1}
-  & textarea {border-radius:19px!important;min-height:112px!important;padding:14px 16px!important;resize:vertical}
+  & textarea {border-radius:var(--control-radius,19px)!important;min-height:112px!important;padding:14px 16px!important;resize:vertical}
   & input:is([type="checkbox"],[type="radio"]){accent-color:var(--forest)}
   & .teacher-auth-form :is(input:not([type="checkbox"],[type="file"],[type="range"]),.app-select,.app-dropdown-trigger){width:100%}
   & .teacher-password-field input{padding-right:54px!important}
@@ -46,7 +46,7 @@ html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[r
     min-width:0;
     min-height:var(--field-height)!important;
     border:1px solid #dcd8d1!important;
-    border-radius:40px!important;
+    border-radius:var(--control-radius,40px)!important;
     background:white!important;
     color:#615b6c!important;
     padding:0 15px!important;
@@ -61,7 +61,8 @@ html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[r
       padding:0!important;box-shadow:none!important;outline:none!important;
     }
   }
-  & .pc-phone:has(>input){padding-left:0!important;overflow:hidden}
+  & :is(.pc-card,.new-reg-card,.sibling-registration){--control-radius:12px;--field-height:50px}
+  & .pc-phone:has(>input){gap:12px;overflow:hidden}
   & .service-menu-trigger {min-height:42px!important;font-size:13px!important;padding-inline:14px!important}
   @media(max-width:760px) {
     --field-size:16px;

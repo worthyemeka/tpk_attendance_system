@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="180" viewBox="0 0 430 180" fill="none">
+  <circle cx="325" cy="92" r="49" fill="#ffdb83"/>
+  <g stroke="#ffdb83" stroke-width="3" stroke-linecap="round">
+    <path d="M325 30V17m-31 20-6-12m-17 34-11-8m4 32-14-2m106-44 6-11m14 30 12-9m-1 33 15-3"/>
+  </g>
+  <path d="M26 180Q140 45 263 103T465 114V180" fill="#508465"/>
+  <path d="M84 180Q204 153 308 112T465 89V180" fill="#aaca83"/>
+  <path d="M0 180Q84 109 215 134T430 166V180" fill="#39674f"/>
+  <path d="M195 180Q292 108 446 131V180" fill="#75a375"/>
+  <path d="M380 159V88m-5 47-16-23m24 7 9-15" stroke="#264a38" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="376" cy="87" rx="17" ry="33" fill="#274c36" transform="rotate(-9 376 87)"/>
+  <ellipse cx="359" cy="111" rx="9" ry="20" fill="#274c36" transform="rotate(-30 359 111)"/>
+  <ellipse cx="394" cy="99" rx="11" ry="24" fill="#274c36" transform="rotate(20 394 99)"/>
+  <path d="M262 180Q367 123 442 158V180" fill="#4c805b"/>
+  <path d="M175 46q8-2 13 6 4-9 13-10m12 24q6-1 10 4 3-6 8-7" stroke="#fff6d5" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

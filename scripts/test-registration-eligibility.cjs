@@ -22,6 +22,7 @@ assert.equal(helpers.registrationEligibility('2024-02-29','2027-03-01'),'ELIGIBL
 assert.equal(helpers.campusToday(new Date('2026-10-04T23:30:00Z')),today,'Use Lagos day, not browser timezone.');
 const { ReviewStep } = load('src/components/new-child-registration.tsx', name => {
   if (name === '@/lib/registration-eligibility') return helpers;
+  if (name === '@/lib/public-registration') return load('src/lib/public-registration.ts', dep => dep === '@/lib/session' ? {} : require(dep));
   if (name.endsWith('.css')) return {};
   if (name.startsWith('@/components/')) return {};
   if (name === '@/lib/session') return {};

@@ -148,7 +148,6 @@ export default function AccountOverview() {
   const viewingToday = sundayContext.selectedSundayDate === today;
   const count = (value: number) => loadState === "ready" ? String(value) : "—";
   const { metrics, classes } = dashboard;
-  const peak = Math.max(1, ...classes.flatMap(c => [c.total, c.checkedIn]));
   const upcomingSundays = dashboard.upcomingRoster.filter(item => new Date(`${item.assignmentDate}T12:00:00Z`).getUTCDay() === 0);
   const personalAssignments = dashboard.personalAssignments?.length
     ? dashboard.personalAssignments
@@ -159,7 +158,6 @@ export default function AccountOverview() {
     <div className="overview">
       <header className="overview-header">
         <div>
-          <p className="eyebrow">Ministry overview</p>
           <h1><UserGreeting /></h1>
           <p className="intro">{sundayContext.selectedSundayDate && sundayContext.selectedService
             ? <>{new Intl.DateTimeFormat("en-NG", {weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(sundayContext.selectedSundayDate + "T12:00:00Z"))} · {sundayContext.selectedService.name}</>
@@ -172,11 +170,6 @@ export default function AccountOverview() {
       {personalAssignments.length > 0 && (
         <section className="panel assignment-card">
           <div>
-            <p className="eyebrow">
-              {today && personalAssignments.some((assignment) => assignment.assignmentDate === today)
-                ? "You’re Serving Today"
-                : "Your Assignment"}
-            </p>
             <h2>{overviewRolesHeading(personalAssignments.map(assignment => assignment.assignmentDate), today)}</h2>
             <div className="assignment-list">
               {personalAssignments.map((assignment, index) => (
@@ -187,9 +180,6 @@ export default function AccountOverview() {
               ))}
             </div>
           </div>
-          <Link className="outline-button" href="/account/roster">
-            My roster <FiChevronRight />
-          </Link>
         </section>
       )}
       {loadState === "failed" && <div className="panel overview-retry" role="alert">We couldn’t load this service. <button className="outline-button" onClick={() => setAttempt(n => n+1)}>Try again</button></div>}
@@ -208,19 +198,15 @@ export default function AccountOverview() {
               </div>
               <Link href="/account/classrooms" className="outline-button">Classrooms <FiChevronRight /></Link>
             </div>
-            {classes.length ? <figure className="class-plot">
-              <figcaption><span>Checked in</span><span>Registered</span></figcaption>
-              <div className="class-bars">
-                {classes.map(item => {
-                  return <div key={item.id} className="class-pair">
-                    <div className="class-columns">
-                      <div style={{height: item.checkedIn / peak * 100 + "%"}}><b aria-label={item.checkedIn + " checked in"}>{item.checkedIn}</b></div>
-                      <div style={{height: item.total / peak * 100 + "%"}}><b aria-label={item.total + " registered"}>{item.total}</b></div>
-                    </div>
-                    <b>{item.name}</b><small>{item.ageLabel}</small>
-                  </div>;
-                })}
-              </div>
+            {classes.length ? <figure className="class-attendance">
+              <figcaption>Checked in / Registered</figcaption>
+              {classes.map(item => (
+                <div key={item.id} className="class-attendance-row">
+                  <span><b>{item.name}</b> <small>{item.ageLabel}</small></span>
+                  <span><strong>{item.checkedIn}</strong> / {item.total}</span>
+                  <div aria-hidden="true"><i style={{ width: item.total > 0 ? Math.min(100, item.checkedIn / item.total * 100) + "%" : "0%" }} /></div>
+                </div>
+              ))}
             </figure> : <p className="account-empty">{loadState === "ready" ? "No classes are available for this assignment." : loadState === "failed" ? "Attendance is unavailable." : "Attendance will appear when the service loads."}</p>}
           </section>
           {loadState === "ready" && <>
@@ -317,15 +303,15 @@ export default function AccountOverview() {
               <div className="relation-numbers">
                 <b>
                   {count(dashboard.childrenRelations.total)}
-                  <small>need follow-up</small>
+                  <small>Total</small>
                 </b>
                 <b>
                   {count(dashboard.childrenRelations.contacted)}
-                  <small>families contacted</small>
+                  <small>Contacted</small>
                 </b>
                 <b>
                   {count(dashboard.childrenRelations.pending)}
-                  <small>awaiting contact</small>
+                  <small>Pending</small>
                 </b>
               </div>
             </section>
