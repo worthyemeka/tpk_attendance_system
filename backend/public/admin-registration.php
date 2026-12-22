@@ -1,16 +1,17 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/sibling-registration.php';
 
 /** Registration is a people-directory operation, never a service arrival. */
 function api_registration_family_lookup(PDO $db): never {
     $actor = api_actor($db, true);
-    $phone = api_phone($_GET['phone'] ?? null);
+    $phone = tpk_family_phone($_GET['phone'] ?? null);
     if (!$phone) api_error('VALIDATION_ERROR', 'Enter a complete Nigerian guardian phone number.', 422);
     $query = $db->prepare('SELECT g.id AS guardianId,g.family_id AS familyId,g.first_name AS firstName,g.last_name AS lastName,g.phone,g.secondary_phone,f.surname AS familyName FROM guardians g JOIN families f ON f.id=g.family_id WHERE f.campus_id=? AND f.is_active=1 ORDER BY g.is_primary DESC,g.id');
     $query->execute([$actor['campus_id']]);
     $matches = [];
     foreach ($query->fetchAll() as $row) {
-        if (api_phone($row['phone']) !== $phone && api_phone($row['secondary_phone'] ?? null) !== $phone) continue;
+        if (tpk_family_phone($row['phone']) !== $phone && tpk_family_phone($row['secondary_phone'] ?? null) !== $phone) continue;
         unset($row['phone'], $row['secondary_phone']);
         $matches[] = $row;
     }
@@ -96,7 +97,7 @@ function api_register_children(PDO $db): never {
             if ($duplicate->fetchColumn()) api_error('DUPLICATE_CHILD', "$childFirst $childLast is already registered in this family. No new children were saved.", 409);
             $db->prepare('INSERT INTO children(family_id,class_id,first_name,last_name,date_of_birth,gender,joined_at,is_active,is_first_visit,class_assignment_required,source_system,source_record_key) VALUES(?,?,?,?,?,?,CURDATE(),1,1,0,?,?)')->execute([$familyId,$classId,$childFirst,$childLast,$dob,$gender,'super-admin-registration',date('c').':'.$index]);
             $childId = (int)$db->lastInsertId();
-            $db->prepare('INSERT INTO child_guardians(child_id,guardian_id,relationship,is_primary,authorised_pickup) VALUES(?,?,?,?,?)')->execute([$childId,$guardianId,$relationship,1,1]);
+            tpk_link_family_guardians($db,$familyId,$childId);
             if ($care !== '') $db->prepare('INSERT INTO child_care_profiles(child_id,other_relevant_care_information) VALUES(?,?)')->execute([$childId,$care]);
             $registered[] = ['id'=>$childId,'firstName'=>$childFirst,'lastName'=>$childLast,'classId'=>$classId];
         }

@@ -7,9 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') json_response([]);
 $db = db();
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
-$campus = tpk_regular_campus($db);
-if (!$campus) json_response(['error' => 'The Petra Mabushi regional campus has not been configured.'], 503);
-$campusId = (int)$campus['id'];
+const TPK_TEACHER_CAMPUSES = ['PETRA-LEKKI', 'PETRA-MABUSHI'];
 
 function teacher_input(): array { return $_POST ?: body(); }
 function teacher_request_origin(): string {
@@ -18,7 +16,7 @@ function teacher_request_origin(): string {
 function teacher_response(array $teacher): array {
     // Access level is deliberately returned for server-authorised navigation,
     // but the teacher-facing label stays the same for every team member.
-    return ['staffUserId' => (int)$teacher['staff_user_id'], 'name' => trim($teacher['first_name'] . ' ' . $teacher['last_name']), 'firstName' => $teacher['first_name'], 'lastName' => $teacher['last_name'], 'title' => $teacher['title'] ?: (($teacher['gender'] ?? '') === 'FEMALE' ? 'Auntie' : (($teacher['gender'] ?? '') === 'MALE' ? 'Uncle' : '')), 'accessLevel' => $teacher['access_level'], 'teamStatus' => $teacher['team_status'], 'profileImageUrl' => $teacher['profile_image_url'] ?? null, 'role' => $teacher['access_level']==='EVENT_VOLUNTEER'?'Event Volunteer':'TPK Teacher'];
+    return ['campusCode' => $teacher['campus_code'], 'staffUserId' => (int)$teacher['staff_user_id'], 'name' => trim($teacher['first_name'] . ' ' . $teacher['last_name']), 'firstName' => $teacher['first_name'], 'lastName' => $teacher['last_name'], 'title' => $teacher['title'] ?: (($teacher['gender'] ?? '') === 'FEMALE' ? 'Auntie' : (($teacher['gender'] ?? '') === 'MALE' ? 'Uncle' : '')), 'accessLevel' => $teacher['access_level'], 'teamStatus' => $teacher['team_status'], 'profileImageUrl' => $teacher['profile_image_url'] ?? null, 'role' => $teacher['access_level']==='EVENT_VOLUNTEER'?'Event Volunteer':'TPK Teacher'];
 }
 function teacher_issue_session(PDO $db, int $staffId): string {
     $token = bin2hex(random_bytes(32));
@@ -30,6 +28,12 @@ if ($method === 'GET' && $path === '/api/teachers/register') json_response(['end
 
 if ($method === 'POST' && $path === '/api/teachers/register') {
     $v = teacher_input();
+    $code = $v['campusCode'] ?? null;
+    if (!in_array($code, TPK_TEACHER_CAMPUSES, true)) json_response(['error'=>'Choose TPK Lekki or TPK Abuja to register.'],422);
+    $lookup = $db->prepare('SELECT id FROM campuses WHERE code=?');
+    $lookup->execute([$code]);
+    $campusId = (int)$lookup->fetchColumn();
+    if (!$campusId) json_response(['error'=>'This campus is currently unavailable. Please contact the TPK team.'],503);
     foreach (['gender','firstName','lastName','birthDate','whatsappNumber','email','residentialAddress','password','confirmPassword'] as $key) if (empty(trim((string)($v[$key] ?? '')))) json_response(['error' => 'Please complete all required registration details.'], 422);
     $gender = strtoupper(trim((string)$v['gender']));
     if (!in_array($gender, ['FEMALE', 'MALE'], true)) json_response(['error' => 'Choose Female or Male.'], 422);
@@ -51,8 +55,8 @@ if ($method === 'POST' && $path === '/api/teachers/register') {
     if (!$whatsapp || !$mobile) json_response(['error' => 'Enter valid Nigerian WhatsApp and mobile numbers.'], 422);
     if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) json_response(['error' => 'Enter a valid email address.'], 422);
     $email = strtolower(trim($v['email']));
-    $existing = $db->prepare('SELECT s.email,p.whatsapp_number_normalized FROM staff_users s LEFT JOIN teacher_profiles p ON p.staff_user_id=s.id WHERE s.campus_id=? AND (LOWER(s.email)=? OR p.whatsapp_number_normalized=?) LIMIT 1');
-    $existing->execute([$campusId, $email, $whatsapp]);
+    $existing = $db->prepare('SELECT s.email,p.whatsapp_number_normalized FROM staff_users s LEFT JOIN teacher_profiles p ON p.staff_user_id=s.id WHERE LOWER(s.email)=? OR p.whatsapp_number_normalized=? LIMIT 1');
+    $existing->execute([$email, $whatsapp]);
     if ($duplicate = $existing->fetch()) {
         $field = strtolower((string)($duplicate['email'] ?? '')) === $email ? 'email address' : 'WhatsApp number';
         json_response(['error' => "An account already exists for this {$field}. Please sign in instead or ask a TPK Super Admin to help you recover access."], 409);
@@ -88,8 +92,8 @@ if ($method === 'POST' && $path === '/api/teachers/login') {
     $v = teacher_input(); $identifier = trim((string)($v['identifier'] ?? $v['email'] ?? ''));
     if ($identifier === '' || empty($v['password'])) json_response(['error' => 'Email or WhatsApp number and password are required.'], 422);
     $phone = tpk_normalize_nigerian_phone($identifier);
-    $s = $db->prepare("SELECT s.id AS staff_user_id,s.is_active,s.account_status,s.access_level,s.team_status,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,p.password_hash FROM staff_users s JOIN teacher_profiles p ON p.staff_user_id=s.id WHERE (s.campus_id=? OR s.access_level='EVENT_VOLUNTEER') AND (s.email=? OR p.whatsapp_number_normalized=?) LIMIT 1");
-    $s->execute([$campusId, strtolower($identifier), $phone ?: '']); $teacher = $s->fetch();
+    $s = $db->prepare("SELECT cp.code AS campus_code,s.id AS staff_user_id,s.is_active,s.account_status,s.access_level,s.team_status,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,p.password_hash FROM staff_users s JOIN teacher_profiles p ON p.staff_user_id=s.id JOIN campuses cp ON cp.id=s.campus_id WHERE (cp.code IN (?,?) OR s.access_level='EVENT_VOLUNTEER') AND (s.email=? OR p.whatsapp_number_normalized=?) LIMIT 1");
+    $s->execute([...TPK_TEACHER_CAMPUSES, strtolower($identifier), $phone]); $teacher = $s->fetch();
     if (!$teacher || !password_verify($v['password'], $teacher['password_hash'])) json_response(['error' => 'Incorrect email, WhatsApp number, or password.'], 401);
     if (!(bool)$teacher['is_active'] || $teacher['team_status'] === 'INACTIVE') json_response(['error' => 'This team account is inactive. Please speak with a TPK Super Admin.'], 403);
     if ($teacher['account_status'] !== 'VERIFIED') json_response(['error' => 'Please speak with a TPK Super Admin to verify your account.'], 403);

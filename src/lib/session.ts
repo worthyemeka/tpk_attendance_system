@@ -2,6 +2,7 @@ export type AccessLevel = "TPK_SUPER_ADMIN" | "TPK_FOLLOW_UP_ADMIN" | "TPK_ADMIN
 export type TeamStatus = "ACTIVE" | "PROBATION" | "INACTIVE";
 export type TeacherSession = {
   staffUserId: number;
+  campusCode?: string;
   name: string;
   firstName: string;
   lastName: string;
