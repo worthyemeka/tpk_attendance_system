@@ -16,6 +16,7 @@ import {
 } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { apiBase, authHeaders, readTeacherSession } from "@/lib/session";
+import { FilterToggle } from "./filter-toggle";
 import { StatCard, type StatCardTone } from "@/components/stat-card";
 import { DataViewToggle, type DataView } from "@/components/data-view-toggle";
 import { ClassBadge, RecordBadge } from "@/components/record-badge";
@@ -269,9 +270,9 @@ export function FollowupWorkspace() {
   };
   const years = useMemo(() => Array.from({ length: Math.max(1, new Date().getFullYear() - 2026 + 1) }, (_, index) => String(2026 + index)), []);
   const tabs = [
-    ["needs", `Needs Follow-Up (${summary.needFollowUp})`],
+    ["needs", `Pending (${summary.needFollowUp})`],
     ["contacted", `Contacted (${summary.contacted})`],
-    ["leadership", `Follow-Up Report Sent (${summary.needsLeadership})`],
+    ["leadership", `Reported (${summary.needsLeadership})`],
   ];
   const hasFilters = Boolean(query || classId || missed || month || year || ownerId || status);
   const clearFilters = () => { setQuery(""); setClassId(""); setMissed(""); setMonth(""); setYear(""); setOwnerId(""); setStatus(""); setPage(1); };
@@ -337,10 +338,11 @@ export function FollowupWorkspace() {
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search family, child or guardian…"
+              placeholder="Search families…"
               aria-label="Search family, child, guardian or phone"
             />
           </label>
+          <FilterToggle active={[classId,missed,month,year,ownerId,status].filter(Boolean).length}/>
           <span className="app-dropdown-host">
             <AppSelect
               aria-label="Filter by class"
@@ -381,7 +383,7 @@ export function FollowupWorkspace() {
           <div className="followup-loading" role="status" aria-label="Loading follow-up records">{Array.from({length:5},(_,index)=><div key={index} className="skeleton" />)}</div>
         ) : (
           display === "LIST" ? <div className="table">
-            <DataTable aria-label="Family follow-up cases">
+            <DataTable layout="stack" actions aria-label="Family follow-up cases">
               <thead>
                 <tr>
                   <th>Family / Children</th>
@@ -397,26 +399,26 @@ export function FollowupWorkspace() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} onClick={() => void open(row.id)}>
-                    <td>
+                    <td data-label="Family">
                       <div className="followup-family"><i aria-hidden="true">{row.familyName.slice(0,2).toUpperCase()}</i><div><b>{row.familyName} Family</b><small>{row.childrenCount} {Number(row.childrenCount) === 1 ? "child" : "children"} · {childNames(row.children)}</small></div></div>
                     </td>
-                    <td><div className="followup-class-badges">{row.classes.split(", ").map(name => <ClassBadge key={name} name={name === "—" ? undefined : name} />)}</div></td>
-                    <td>{date(row.lastAttended)}</td>
-                    <td>
+                    <td data-label="Classes"><div className="followup-class-badges">{row.classes.split(", ").map(name => <ClassBadge key={name} name={name === "—" ? undefined : name} />)}</div></td>
+                    <td data-label="Last attended">{date(row.lastAttended)}</td>
+                    <td data-label="Missed">
                       <RecordBadge tone="amber">
                         {row.missedSundays || 1} Sunday
                         {(row.missedSundays || 1) === 1 ? "" : "s"}
                       </RecordBadge>
                     </td>
-                    <td>
-                      <b>{row.guardianName || "Primary guardian"}</b>
-                      <small>{row.guardianPhone || "Phone unavailable"}</small>
+                    <td data-label="Contact">
+                      <div><b>{row.guardianName || "Primary guardian"}</b>
+                      <small>{row.guardianPhone || "Phone unavailable"}</small></div>
                     </td>
-                    <td><span className={row.ownerName === "Unassigned" ? "followup-unassigned" : "followup-assigned"}>{row.ownerName === "Unassigned" ? "Not assigned" : row.ownerName}</span></td>
-                    <td>
+                    <td data-label="Assigned to"><span className={row.ownerName === "Unassigned" ? "followup-unassigned" : "followup-assigned"}>{row.ownerName === "Unassigned" ? "Not assigned" : row.ownerName}</span></td>
+                    <td data-label="Progress">
                       <Badge status={row.status} />
                     </td>
-                    <td>
+                    <td data-label="Open">
                       <button className="followup-open" type="button" aria-label={`Open ${row.familyName} family follow-up`} onClick={event => { event.stopPropagation(); void open(row.id); }}>View <FiChevronRight /></button>
                     </td>
                   </tr>

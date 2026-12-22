@@ -35,43 +35,38 @@ const roster = fs.readFileSync('src/app/account/roster/page.tsx', 'utf8');
 // testing a helper that the UI might fail to use.
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const viewSource = `${fs.readFileSync('src/components/data-table.tsx','utf8').replace("export function DataTable","function DataTable")}
-import { useState } from 'react';
-import { FiCalendar, FiPlus, FiDownload } from 'react-icons/fi';
-const mediaUrl = value => value;
-const initials = name => name.slice(0, 2);
-const formatDate = value => value;
-${roster.slice(roster.indexOf('function Avatar('), roster.indexOf('function NonTeachingGrid('))}
-export { SundayGrid, SundayList, SundayCalendar };`;
-const viewModule = { exports: {} };
-const viewCode = ts.transpileModule(viewSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-new Function('require', 'module', 'exports', viewCode)(require, viewModule, viewModule.exports);
-for (const name of ['SundayGrid', 'SundayList', 'SundayCalendar']) {
-  const props = { columns, dates: ['2026-10-11'], assignments: (date, column) => matchesSundayRosterColumn(assignment, column) ? [assignment] : [], onTeacher() {}, onAssign() {}, onDownload() {}, readOnly: true, locked: false, loading: false, downloading: false };
-  const html = renderToStaticMarkup(React.createElement(viewModule.exports[name], props));
-  assert.ok(html.includes('TribePetra Teens') && html.includes('Sample teacher'), `${name} must render a Teens assignment`);
-  assert.ok(html.includes('Ages 12–19'));
-  const empty = renderToStaticMarkup(React.createElement(viewModule.exports[name], { ...props, assignments: () => [] }));
-  assert.ok(empty.includes('TribePetra Teens') && empty.includes('Unfilled'), `${name} must retain Teens even without assignments`);
-}
-// A filtered-out teacher must never turn into an assignable vacancy.
-const [first, second] = ['2026-10-11', '2026-10-18'];
-const filteredGrid = selectedSunday => renderToStaticMarkup(React.createElement(viewModule.exports.SundayGrid, {
-  columns, dates: [first, second], matchesOnly: true, selectedSunday, chooseSunday() {},
-  assignments: (date, column) => date === first && column === teens ? [assignment] : [],
-  onTeacher() {}, onAssign() {}, readOnly: false, loading: false,
+const { rosterPlan } = require('../src/lib/roster-plan.ts');
+require.extensions['.tsx'] = (module, file) => module._compile(ts.transpileModule(
+  fs.readFileSync(file,'utf8').replaceAll('@/', '../../..' + '/').replace(/import "[^"]+\.css";/g,''),
+  {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);
+const { RosterViews } = require('../src/app/account/roster/roster-views.tsx');
+const dates=['2026-10-11','2026-10-18','2026-10-25'];
+const sessions=dates.flatMap((serviceDate,i)=>['FIRST_SERVICE','SECOND_SERVICE','SERVICE_3'].slice(0,i+1)
+  .map((serviceType,j)=>({serviceDate,id:10*i+j+1,name:'Service '+(j+1),serviceType})));
+const people=[{...assignment,serviceSessionId:1},{...assignment,assignmentDate:dates[2],teacherName:'Third only',serviceSessionId:23}];
+const build=(items,matching=false)=>rosterPlan(dates,sessions,classes,items,true,'',matching);
+const plan=build(people);
+assert.deepEqual(dates.map(date=>plan.filter(s=>s.date===date).length),[1,2,3]);
+assert.ok(plan.every(block=>block.slots.length===classes.length+6));
+assert.deepEqual(plan.map(b=>b.slots.flatMap(slot=>slot.items.map(person=>person.teacherName))),
+  [['Sample teacher'],[],[],[],[],['Third only']]);
+assert.equal(rosterPlan(dates,[],classes,people,true,'',false).length,0);
+assert.equal(build([{...people[0],status:"CANCELLED"}],true).flatMap(b=>b.slots).length,0);
+const render=(display,sections,locked=true)=>renderToStaticMarkup(React.createElement(RosterViews,{
+  sections,planDays:dates,day:dates[0],display,locked,chooseDay(){},assign(){},download(){},renderPeople:items=>items.map(t=>t.teacherName).join(', ')
 }));
-const selectedGrid = filteredGrid(first);
-assert.match(selectedGrid.split('<table')[0], /Sample teacher/);
-assert.doesNotMatch(selectedGrid, /assign-vacancy|Tribe A/);
-const nextGrid = filteredGrid(second);
-assert.match(nextGrid.split('<table')[0], /No matching assignments/);
-assert.doesNotMatch(nextGrid.split('<table')[0], /Sample teacher/);
-assert.match(nextGrid.split('<table')[1], /Sample teacher/);
-for (const view of ['SundayGrid', 'SundayList', 'SundayCalendar']) {
-  assert.ok(new RegExp(`<${view}\\s+columns=\\{sundayColumns\\}`).test(roster), `${view} must use configured classes`);
+for(const view of ['GRID','LIST','CALENDAR']){
+  const html=render(view,plan);
+  assert.match(html,/TribePetra Teens/);
+  assert.match(html,/Sample teacher/);
+  assert.match(html,/Ages 12–19/);
+  assert.match(render(view,build([])),/Unfilled/);
+  assert.doesNotMatch(render(view,build([people[0]],true),false),/plan-add|Tribe A/);
 }
-assert.ok(roster.includes('sundayColumns.map((item) => ({'), 'Monthly exports must use configured columns');
+assert.match(render('GRID',plan).split('<table')[0],/Sample teacher/);
+assert.doesNotMatch(render('GRID',plan).split('<table')[0],/Third only/);
+assert.match(render('GRID',plan).split('<table').at(-1),/Third only/);
+assert.ok(roster.includes('sections.flatMap(section=>section.slots.map'), 'Exports follow the selected service and slots');
 assert.ok(!roster.includes('className: "Tribe A"'), 'No fixed classroom allowlist');
 const classrooms = fs.readFileSync('src/components/classrooms-workspace.tsx', 'utf8');
 assert.ok(classrooms.includes('fetch(`${apiBase}/api/v1/classes`'));

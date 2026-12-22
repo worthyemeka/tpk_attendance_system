@@ -210,7 +210,7 @@ html:not([data-event-appearance="event"]) body main.content :is(.family-tools,.c
   }
 }
 @media(max-width:760px) {
-  html:not([data-event-appearance="event"]) body main.content :is(.guardian-tools,.family-tools,.cw-tools,.roster-tools,.team-directory .toolbar):has(.filter-toggle) {
+  html:not([data-event-appearance="event"]) body main.content :is(.guardian-tools,.family-tools,.child-tools,.cw-tools,.roster-tools,.team-directory .toolbar):has(.filter-toggle) {
     & > button.filter-toggle {
       display:inline-flex;width:max-content;max-width:none;align-items:center;justify-content:center;gap:7px;
       grid-column:2;grid-row:1;justify-self:end;min-height:44px;
@@ -218,15 +218,15 @@ html:not([data-event-appearance="event"]) body main.content :is(.family-tools,.c
       color:var(--ink);background:#fff;font:550 14px var(--font-body);
     }
     & > .filter-toggle[aria-expanded=true] {background:var(--lilac)}
-    & > .filter-toggle[aria-expanded=false] ~ :is(.directory-filter,.app-select) {display:none!important}
+    & > .filter-toggle[aria-expanded=false] ~ :is(.directory-filter,.app-select,.app-dropdown-host) {display:none!important}
     & > label:first-child {grid-column:1/-1;grid-row:1;width:calc(100% - 118px)!important}
-    &:has(>.guardian-export,>.family-export,>.export-wrap) {
+    &:has(>.guardian-export,>.family-export,>.child-export,>.export-wrap) {
       & > label:first-child {width:calc(100% - var(--tool-space,156px))!important}
       & > button.filter-toggle {margin-right:50px;white-space:nowrap;padding-inline:8px}
-      & > :is(.guardian-export,.family-export,.export-wrap) {grid-column:2;grid-row:1;justify-self:end;width:44px;min-width:0}
-      & > :is(.guardian-export,.family-export,.export-wrap)>button {padding:0;gap:0;justify-content:center;width:44px;font-size:0;border-radius:10px;border-color:var(--divider)}
-      & > :is(.guardian-export,.family-export,.export-wrap)>button svg:first-child {font-size:17px}
-      & > :is(.guardian-export,.family-export,.export-wrap)>button svg:last-child {display:none}
+      & > :is(.guardian-export,.family-export,.child-export,.export-wrap) {grid-column:2;grid-row:1;justify-self:end;width:44px;min-width:0}
+      & > :is(.guardian-export,.family-export,.child-export,.export-wrap)>button {padding:0;gap:0;justify-content:center;width:44px;font-size:0;border-radius:10px;border-color:var(--divider)}
+      & > :is(.guardian-export,.family-export,.child-export,.export-wrap)>button svg:first-child {font-size:17px}
+      & > :is(.guardian-export,.family-export,.child-export,.export-wrap)>button svg:last-child {display:none}
     }
   }
 }

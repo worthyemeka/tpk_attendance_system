@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/roster-email.php';
 
 /* Shared notification policy, outbox and official Meta Cloud API adapter.
  * This file performs no network work while a ministry action is being saved.
@@ -87,8 +88,9 @@ function tpk_create_notification(PDO $db,array $notice): array {
     if(!$created)return ['id'=>$id,'created'=>false];
     tpk_notification_delivery_row($db,$id,$staffId,'IN_APP',null,'TPK','SENT');
     $person=$db->prepare("SELECT s.email,s.is_active,s.team_status,s.account_status,s.access_level,p.whatsapp_number_normalized AS whatsappNumber FROM staff_users s LEFT JOIN teacher_profiles p ON p.staff_user_id=s.id WHERE s.id=? AND s.campus_id=?");$person->execute([$staffId,$campusId]);$recipient=$person->fetch(PDO::FETCH_ASSOC)?:[];
+    $emailQueued=false;
     foreach(['WHATSAPP','PUSH','EMAIL'] as $channel){
-        $provider=$channel==='WHATSAPP'?'META':($channel==='EMAIL'?'TPK_MAIL':'TPK_PUSH');$enabled=$channel==='WHATSAPP'?tpk_notification_global_enabled('WHATSAPP_ENABLED'):($channel==='EMAIL'?tpk_notification_global_enabled('TPK_EMAIL_NOTIFICATIONS_ENABLED'):tpk_notification_global_enabled('TPK_PUSH_NOTIFICATIONS_ENABLED'));
+        $provider=$channel==='WHATSAPP'?'META':($channel==='EMAIL'?tpk_mail_provider():'TPK_PUSH');$enabled=$channel==='WHATSAPP'?tpk_notification_global_enabled('WHATSAPP_ENABLED'):($channel==='EMAIL'?tpk_notification_global_enabled('TPK_EMAIL_NOTIFICATIONS_ENABLED'):tpk_notification_global_enabled('TPK_PUSH_NOTIFICATIONS_ENABLED'));
         $contact=$channel==='WHATSAPP'?(string)($recipient['whatsappNumber']??''):($channel==='EMAIL'?(string)($recipient['email']??''):'');$status='SKIPPED';$reason='CHANNEL_DISABLED';
         if(!$enabled)$reason='CHANNEL_DISABLED';
         elseif(!$recipient || !(bool)$recipient['is_active'] || $recipient['team_status']==='INACTIVE' || $recipient['account_status']!=='VERIFIED')$reason='RECIPIENT_INACTIVE';
@@ -101,12 +103,13 @@ function tpk_create_notification(PDO $db,array $notice): array {
             else{$status='PENDING';$reason=null;$contact=$phone;}
         }elseif($channel==='EMAIL'){
             if(!filter_var($contact,FILTER_VALIDATE_EMAIL))$reason='EMAIL_ADDRESS_INVALID';
-            elseif(!trim((string)getenv('TPK_EMAIL_FROM')))$reason='EMAIL_PROVIDER_NOT_CONFIGURED';
+            elseif(!tpk_mail_ready())$reason='EMAIL_PROVIDER_NOT_CONFIGURED';
             else{$status='PENDING';$reason=null;}
         }else $reason='PUSH_PROVIDER_NOT_CONFIGURED';
+        if($channel==='EMAIL')$emailQueued=$status==='PENDING';
         tpk_notification_delivery_row($db,$id,$staffId,$channel,$contact?:null,$provider,$status,$reason);
     }
-    return ['id'=>$id,'created'=>true];
+    return ['id'=>$id,'created'=>true,'emailQueued'=>$emailQueued];
 }
 
 function tpk_create_notification_safe(PDO $db,array $notice): ?array {
@@ -201,19 +204,38 @@ function tpk_notification_send_whatsapp(PDO $db,array $delivery): string {
     return tpk_send_meta_template($to,$template['name'],$template['language'],$vars);
 }
 
-function tpk_notification_send_email(PDO $db,array $delivery): string {
+function tpk_notification_send_email(PDO $db,array $delivery,?callable $transport=null): string {
     $from=trim((string)getenv('TPK_EMAIL_FROM'));
     if(!filter_var($from,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Email delivery is not configured.');
-    $q=$db->prepare('SELECT d.recipient,n.title,n.body,n.target_path,n.metadata_json,staff.name FROM notification_deliveries d JOIN notifications n ON n.id=d.notification_id LEFT JOIN staff_users staff ON staff.id=d.staff_user_id WHERE d.id=? AND d.channel=\'EMAIL\'');
-    $q->execute([(int)$delivery['id']]);$row=$q->fetch(PDO::FETCH_ASSOC);
-    if(!$row||!filter_var((string)$row['recipient'],FILTER_VALIDATE_EMAIL))throw new DomainException('EMAIL_ADDRESS_INVALID');
-    $origin=rtrim((string)(getenv('TPK_FRONTEND_URL')?:getenv('FRONTEND_ORIGIN')?:''),'/');
-    $url=$origin.(string)$row['target_path'];
-    $subject='TribePetra Kids: '.mb_substr((string)$row['title'],0,140);
-    $message='Hello '.(string)($row['name']?:'there').",\n\n".(string)$row['body']."\n\nOpen your TPK dashboard: ".$url."\n\nTribePetra Kids";
-    $headers=['From: TribePetra Kids <'.$from.'>','Reply-To: '.$from,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8'];
-    if(!@mail((string)$row['recipient'],$subject,$message,implode("\r\n",$headers)))throw new RuntimeException('Email delivery failed.');
-    return 'accepted';
+    $q=$db->prepare("SELECT d.recipient,n.category,n.importance,n.title,n.type,n.body,n.target_path,n.metadata_json,
+        staff.name,staff.email,staff.campus_id FROM notification_deliveries d JOIN notifications n ON n.id=d.notification_id
+        JOIN staff_users staff ON staff.id=d.staff_user_id AND staff.id=n.staff_user_id AND staff.campus_id=n.campus_id
+        WHERE d.id=? AND d.channel='EMAIL' AND staff.is_active=1 AND staff.account_status='VERIFIED' AND staff.team_status<>'INACTIVE'");
+    $q->execute([(int)$delivery['id']]);
+    $row=$q->fetch(PDO::FETCH_ASSOC);
+    if(!$row || !filter_var($row['recipient'],FILTER_VALIDATE_EMAIL) || strcasecmp($row['recipient'],(string)$row['email'])!==0)
+        throw new DomainException('EMAIL_ADDRESS_CHANGED');
+    if(!tpk_notification_channel_allowed($db,(int)$delivery['staff_user_id'],$row['category'],'EMAIL',$row['importance']))
+        throw new DomainException('PREFERENCE_DISABLED');
+    $url=tpk_notification_url($row['target_path'] ?: '/account/overview');
+    $metadata=json_decode((string)$row['metadata_json'],true);
+    $name=$row['name'] ?: 'there';
+    $message="Hello {$name},\n\n".$row['body']."\n\nOpen your TPK dashboard: ".$url."\n\nTribePetra Kids";
+    if($row['type']==='ROSTER_PUBLISHED' && !empty($metadata['duties'])) {
+        // Recheck the publication after a queue delay or retry. Never email a
+        // withdrawn roster or a snapshot that no longer matches this teacher.
+        $date=$metadata['monthStart'];
+        $campus=(int)$row['campus_id'];
+        $teacherId=(int)$delivery['staff_user_id'];
+        $state=$db->prepare('SELECT status FROM roster_month_states WHERE campus_id=? AND roster_month=?');
+        $state->execute([$campus,$date]);
+        if ($state->fetchColumn()!=='PUBLISHED' ||
+            (tpk_roster_email_duties($db,$campus,$date,$teacherId)[$teacherId]??[])!=$metadata['duties'])
+            throw new DomainException('ROSTER_CHANGED');
+        $message=tpk_roster_email_text($name,$metadata['monthLabel'],$metadata['duties'],$url);
+    }
+    $transport??='tpk_email_transport';
+    return $transport($from,$row['recipient'],'TribePetra Kids: '.$row['title'],$message,(int)$delivery['id']);
 }
 
 function tpk_meta_signature_is_valid(string $raw,string $signature,string $secret): bool {
@@ -233,10 +255,16 @@ function tpk_notification_process_batch(PDO $db,int $limit=25): array {
         try{
             if($delivery['channel']==='WHATSAPP'&&!tpk_notification_global_enabled('WHATSAPP_ENABLED'))throw new DomainException('CHANNEL_DISABLED');
             if($delivery['channel']==='WHATSAPP'){$messageId=tpk_notification_send_whatsapp($db,$delivery);$db->prepare("UPDATE notification_deliveries SET status='SENT',provider='META',provider_message_id=?,sent_at=NOW(),locked_at=NULL,next_attempt_at=NULL,failure_reason=NULL WHERE id=?")->execute([$messageId,$id]);$result['sent']++;}
-            elseif($delivery['channel']==='EMAIL'){if(!tpk_notification_global_enabled('TPK_EMAIL_NOTIFICATIONS_ENABLED') || !tpk_notification_channel_allowed($db,(int)$delivery['staff_user_id'],'SYSTEM','EMAIL','OPTIONAL'))throw new DomainException('CHANNEL_DISABLED');$messageId=tpk_notification_send_email($db,$delivery);$db->prepare("UPDATE notification_deliveries SET status='SENT',provider='TPK_MAIL',provider_message_id=?,sent_at=NOW(),locked_at=NULL,next_attempt_at=NULL,failure_reason=NULL WHERE id=?")->execute([$messageId,$id]);$result['sent']++;}
+            elseif($delivery['channel']==='EMAIL'){
+                if(!tpk_notification_global_enabled('TPK_EMAIL_NOTIFICATIONS_ENABLED')) throw new DomainException('CHANNEL_DISABLED');
+                $messageId=tpk_notification_send_email($db,$delivery);
+                $db->prepare("UPDATE notification_deliveries SET status='SENT',provider=?,provider_message_id=?,sent_at=NOW(),locked_at=NULL,next_attempt_at=NULL,failure_reason=NULL WHERE id=?")
+                    ->execute([tpk_mail_provider(),$messageId,$id]);
+                $result['sent']++;
+            }
             else{$db->prepare("UPDATE notification_deliveries SET status='SKIPPED',locked_at=NULL,failure_reason='PUSH_ADAPTER_NOT_AVAILABLE' WHERE id=?")->execute([$id]);$result['skipped']++;}
         }catch(DomainException $e){$reason=preg_replace('/[^A-Z0-9_]/','',strtoupper($e->getMessage()));$db->prepare("UPDATE notification_deliveries SET status='SKIPPED',locked_at=NULL,next_attempt_at=NULL,failure_reason=? WHERE id=?")->execute([$reason?:'DELIVERY_NOT_ALLOWED',$id]);$result['skipped']++;}
-        catch(TpkWhatsappProviderException $e){$attempts=(int)$delivery['attempts'];if($e->retryable&&$attempts<5){$delay=min(3600,60*(2**($attempts-1)));$db->prepare("UPDATE notification_deliveries SET status='PENDING',locked_at=NULL,next_attempt_at=DATE_ADD(NOW(), INTERVAL {$delay} SECOND),failure_reason=? WHERE id=?")->execute(['RETRY_'.$e->getMessage(),$id]);$result['retried']++;}else{$db->prepare("UPDATE notification_deliveries SET status='FAILED',locked_at=NULL,next_attempt_at=NULL,failed_at=NOW(),failure_reason=? WHERE id=?")->execute([$e->getMessage(),$id]);$result['failed']++;}}
+        catch(TpkWhatsappProviderException|TpkEmailTransportError $e){$attempts=(int)$delivery['attempts'];if($e->retryable&&$attempts<5){$delay=min(3600,60*(2**($attempts-1)));$db->prepare("UPDATE notification_deliveries SET status='PENDING',locked_at=NULL,next_attempt_at=DATE_ADD(NOW(), INTERVAL {$delay} SECOND),failure_reason=? WHERE id=?")->execute(['RETRY_'.$e->getMessage(),$id]);$result['retried']++;}else{$db->prepare("UPDATE notification_deliveries SET status='FAILED',locked_at=NULL,next_attempt_at=NULL,failed_at=NOW(),failure_reason=? WHERE id=?")->execute([$e->getMessage(),$id]);$result['failed']++;}}
         catch(Throwable $e){$reason=$e instanceof RuntimeException?'PROVIDER_CONFIGURATION_OR_TRANSPORT_ERROR':'DELIVERY_FAILED';$db->prepare("UPDATE notification_deliveries SET status='FAILED',locked_at=NULL,next_attempt_at=NULL,failed_at=NOW(),failure_reason=? WHERE id=?")->execute([$reason,$id]);$result['failed']++;error_log('[TPK notification delivery] '.$reason);}
     }
     return $result;
@@ -305,7 +333,7 @@ function api_notification_preferences(PDO $db): never {
             $db->commit();
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     }
-    $prefs=tpk_notification_preferences($db,$staffId);$cats=tpk_notification_category_preferences($db,$staffId);foreach(['ROSTER_UPDATES','DUTY_CHANGES','SUNDAY_REMINDERS','MDWK_REMINDERS','TEACHER_CHECKIN','WELFARE','PROBATION','EVENTS','BIRTHDAYS','SYSTEM','SYSTEM_URGENT'] as $category){if(!isset($cats[$category]))$cats[$category]=['whatsapp'=>in_array($category,['ROSTER_UPDATES','DUTY_CHANGES','WELFARE','SYSTEM_URGENT'],true),'push'=>false,'email'=>false];}$phone=$db->prepare('SELECT whatsapp_number_normalized FROM teacher_profiles WHERE staff_user_id=?');$phone->execute([$staffId]);$number=(string)$phone->fetchColumn();$valid=(bool)preg_match('/^\+[1-9][0-9]{7,14}$/',$number);$globallyEnabled=tpk_notification_global_enabled('WHATSAPP_ENABLED');$providerReady=tpk_whatsapp_is_configured();$emailReady=tpk_notification_global_enabled('TPK_EMAIL_NOTIFICATIONS_ENABLED')&&filter_var((string)getenv('TPK_EMAIL_FROM'),FILTER_VALIDATE_EMAIL);
+    $prefs=tpk_notification_preferences($db,$staffId);$cats=tpk_notification_category_preferences($db,$staffId);foreach(['ROSTER_UPDATES','DUTY_CHANGES','SUNDAY_REMINDERS','MDWK_REMINDERS','TEACHER_CHECKIN','WELFARE','PROBATION','EVENTS','BIRTHDAYS','SYSTEM','SYSTEM_URGENT'] as $category){if(!isset($cats[$category]))$cats[$category]=['whatsapp'=>in_array($category,['ROSTER_UPDATES','DUTY_CHANGES','WELFARE','SYSTEM_URGENT'],true),'push'=>false,'email'=>in_array($category,['ROSTER_UPDATES','DUTY_CHANGES','WELFARE','SYSTEM_URGENT'],true)];}$phone=$db->prepare('SELECT whatsapp_number_normalized FROM teacher_profiles WHERE staff_user_id=?');$phone->execute([$staffId]);$number=(string)$phone->fetchColumn();$valid=(bool)preg_match('/^\+[1-9][0-9]{7,14}$/',$number);$globallyEnabled=tpk_notification_global_enabled('WHATSAPP_ENABLED');$providerReady=tpk_whatsapp_is_configured();$emailReady=tpk_mail_ready();
     $whatsappStatus=!$globallyEnabled?'WhatsApp is turned off by TPK.':(!$providerReady?'TPK has not finished WhatsApp setup.':(!$valid?'No valid WhatsApp number is saved.':(!$prefs['whatsappConsent']?'Consent is needed before WhatsApp messages can be sent.':(!$prefs['whatsappEnabled']?'WhatsApp delivery is turned off in your preferences.':'Ready'))));
     api_ok(['channels'=>['whatsapp'=>['enabled'=>$prefs['whatsappEnabled'],'available'=>$globallyEnabled&&$providerReady&&$valid&&$prefs['whatsappConsent'],'consent'=>$prefs['whatsappConsent'],'consentAt'=>$prefs['consentAt'],'withdrawnAt'=>$prefs['withdrawnAt'],'status'=>$whatsappStatus],'push'=>['enabled'=>$prefs['pushEnabled'],'available'=>false,'status'=>'A TPK push provider is not configured yet.'],'email'=>['enabled'=>$prefs['emailEnabled'],'available'=>(bool)$emailReady,'status'=>$emailReady?'Ready':'Email delivery is not configured by TPK yet.']],'categories'=>$cats,'categoryNames'=>['ROSTER_UPDATES'=>'Roster updates','DUTY_CHANGES'=>'Duty changes','SUNDAY_REMINDERS'=>'Sunday reminders','MDWK_REMINDERS'=>'MDWK reminders','TEACHER_CHECKIN'=>'Teacher check-in reminders','WELFARE'=>'Welfare follow-up','PROBATION'=>'Probation and onboarding','EVENTS'=>'Events and conferences','BIRTHDAYS'=>'Team birthdays','SYSTEM'=>'System notices','SYSTEM_URGENT'=>'Urgent system notices'],'inAppEssentialLocked'=>true]);
 }

@@ -1,0 +1,91 @@
+/* The same hierarchy for a summary on any teacher page. The event theme
+   supplies its own foregrounds and backgrounds. */
+html:not([data-event-appearance="event"]) body:has(main.content) main.content {
+  --sheet-border:#e8e3da;
+  --paper-ink:#262147;
+  & :is(section,div):has(>article.tpk-stat-card) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));
+    gap:12px!important;min-width:0;overflow:visible;border:0;background:transparent;border-radius:0;box-shadow:none;
+    & >article.tpk-stat-card {
+      --tile:#fff0c4;
+      grid-column:auto;display:flex;border:none;min-height:0;height:auto;border-radius:17px;
+      background:var(--tile);box-shadow:none;color:var(--paper-ink);padding:0;
+    }
+    & >article:nth-child(4n+2) {--tile:#d8f3ea}
+    & >article:nth-child(4n+3) {--tile:#eae4ff}
+    & >article:nth-child(4n+4) {--tile:#ffe5d4}
+    & article.tpk-stat-card button:hover {box-shadow:inset 0 0 0 2px #30234f45}
+    & article.tpk-stat-card .tpk-stat-card__content {
+      width:100%;display:grid;align-content:center;align-items:center;grid-template-columns:minmax(0,1fr) auto;
+      padding:15px 18px;gap:5px;min-height:0;min-width:0;color:var(--paper-ink);
+      & strong {grid-area:1/1;font:680 30px/1.1 var(--font-body);letter-spacing:-.03em;color:inherit}
+      & .tpk-stat-card__icon {display:grid;place-items:center;grid-area:1/2;width:28px;height:28px;border:none;color:inherit;background:transparent;padding:0}
+      & .tpk-stat-card__icon svg {height:21px;width:21px}
+      & .tpk-stat-card__label {grid-area:2/1/3/-1;font:530 14px/1.25 var(--font-body);margin:0;letter-spacing:0;color:inherit}
+      & small {display:none}
+    }
+    @media(max-width:760px) {
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+      &:has(>article:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+      &:has(>article:only-child) {grid-template-columns:1fr!important}
+      & article.tpk-stat-card {border-radius:15px}
+      & article.tpk-stat-card .tpk-stat-card__content {
+        padding:12px;gap:4px 1px;align-content:start;
+        & strong {font-size:24px}
+        & .tpk-stat-card__icon {width:19px;height:19px}
+        & .tpk-stat-card__icon svg {width:18px;height:18px}
+        & .tpk-stat-card__label {font-size:13px}
+      }
+    }
+  }
+  & .person-portrait i {font:inherit;font-style:normal;letter-spacing:0;text-transform:uppercase}
+  & .person-entry .person-heading, & .person-entry .person-info {overflow-wrap:anywhere}
+  & .data-table .data-table-viewport {
+    border-color:var(--sheet-border);border-radius:17px;
+    & table:not(.plan-table) thead th {font-weight:600;color:#534e6a;background:#f5f2fb;padding:12px 14px}
+    & table:not(.plan-table) tbody td {color:#413e58}
+    & table:not(.plan-table) tbody tr:hover td {background:#fcfaff}
+  }
+  & .data-table[data-layout=stack] tbody tr:focus-within {outline:2px solid #7061a2;outline-offset:-2px}
+  & .record-card.child-directory-card .record-child-avatar {background:#ede6ff;color:#54448d;border:none}
+  & .record-card.child-directory-card:nth-child(3n+2) .record-child-avatar {background:#d8f3ea;color:#22654e}
+  & .record-card.child-directory-card:nth-child(3n) .record-child-avatar {background:#ffebbc;color:#6e480d}
+  & .class-grid article.class-card {
+    padding:0;overflow:hidden;
+    & >header {padding:15px 17px;background:#efe9ff}
+    &:nth-child(4n+2)>header {background:#d8f3ea}
+    &:nth-child(4n+3)>header {background:#fff0c4}
+    &:nth-child(4n+4)>header {background:#ffe5d4}
+    & >header p {color:#514c65}
+    & .record-card-body {padding:0 17px}
+    & .teacher-strip {flex-wrap:wrap}
+    & .teacher-strip span {max-width:100%}
+    & .teacher-strip b {font-size:14px}
+    & >footer {padding:4px 17px 12px}
+  }
+  @media(max-width:760px) {
+    & .children-directory .child-header {display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
+    & .children-directory .child-header .add-child {width:auto;min-height:40px;padding:0 12px;border-radius:18px}
+    & .child-header .add-child span {display:none}
+    & .children-directory .child-tools:has(.filter-toggle) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;--tool-space:146px}
+    & .children-directory .child-tools .child-export>button {display:inline-flex;align-items:center;min-height:44px}
+    & .children-directory .directory-results-heading {display:flex;flex-flow:row wrap;gap:4px;justify-content:space-between;align-items:center;margin:10px 0}
+    & .children-directory .directory-view-controls {display:flex;flex-flow:row wrap;width:auto;align-items:center;gap:6px}
+    & .children-directory .directory-sort {max-width:112px}
+    & .children-directory .directory-sort .app-dropdown-trigger {padding:0 4px!important;background:none!important;border:none!important;gap:3px;font-size:14px!important}
+    & .children-directory .data-view-toggle button {min-width:35px}
+    & .family-directory .records-summary .family-count {white-space:nowrap}
+    & .class-grid article.class-card .teacher-heading {margin-top:12px}
+    & .teacher-attendance .panel, & .report-panel, & .queue-panel {border-color:var(--sheet-border);border-radius:18px;padding:14px;min-width:0}
+    & :is(.report-panel,.teacher-attendance .panel,.queue-panel) h2 {font-size:19px;line-height:1.3}
+  }
+}
+
+@media(max-width:760px) {
+  html:not([data-event-appearance="event"]) body main.content .followup.followup-refined .tools {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    & > label:first-child {grid-row:1;grid-column:1/-1;width:calc(100% - 108px)}
+    & .filter-toggle {display:flex;align-items:center;justify-self:end;gap:6px;min-height:44px;padding:0 10px;background:white;border:1px solid var(--sheet-border);border-radius:11px;grid-column:2;grid-row:1;font:550 14px var(--font-body);color:var(--paper-ink)}
+    & .filter-toggle[aria-expanded=false]~:is(.app-dropdown-host,.app-select) {display:none!important}
+  }
+}

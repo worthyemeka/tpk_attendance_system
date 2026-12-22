@@ -23,6 +23,8 @@ import {
   FiX,
 } from "react-icons/fi";
 import { apiBase, authHeaders, readTeacherSession } from "@/lib/session";
+import { TitleFlower } from "./person-record";
+import { FilterToggle } from "./filter-toggle";
 import { StatCard, type StatCardTone } from "@/components/stat-card";
 import { DataViewToggle, type DataView } from "@/components/data-view-toggle";
 import { ChildrenGrid, ChildrenList } from "@/components/children-records";
@@ -440,11 +442,10 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
         <header className="child-header">
           <div>
             <p className="eyebrow">People</p>
-            <h1>Children</h1>
-            <p>Find a child, contact their guardian, or review their attendance.</p>
+            <h1 className="illustrated-heading">Children <TitleFlower colour="#a6e6ce"/></h1>
           </div>
           {session?.accessLevel === "TPK_SUPER_ADMIN" && <Link className="add-child" href="/account/children/register">
-            <b>+</b>Register children
+            <b>+</b> Register<span> children</span>
           </Link>}
         </header>
         <section className="child-summary">
@@ -490,9 +491,10 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
             <input
               value={query}
               onChange={(e) => reset(() => setQuery(e.target.value))}
-              aria-label="Search by child, guardian or phone" placeholder="Name or phone"
+              aria-label="Search by child, guardian or phone" placeholder="Search…"
             />
           </label>
+          <FilterToggle active={[classId,gender].filter(Boolean).length}/>
           <span className="app-dropdown-host">
             <AppSelect
               aria-label="Filter children by class"
@@ -519,7 +521,7 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
             </AppSelect>
           </span>
           <div className="child-export">
-            <button onClick={() => setExports((v) => !v)}>
+            <button aria-label="Export children" onClick={() => setExports((v) => !v)}>
               <FiDownload />
               Export
               <FiChevronDown />
@@ -539,7 +541,7 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
           <div className="directory-view-controls">
             {(query || classId || gender) && <button type="button" className="directory-clear" onClick={clear}>Clear filters</button>}
             <label className="directory-sort"><span>Sort by</span><AppSelect aria-label="Sort children" value={`${sort}:${order}`} onChange={(event) => { const [field, direction] = event.target.value.split(":"); setSort(field); setOrder(direction); setPage(1); }}>
-              <option value="name:asc">Name: A–Z</option><option value="name:desc">Name: Z–A</option>
+              <option value="name:asc">Name A–Z</option><option value="name:desc">Name Z–A</option>
               <option value="age:asc">Age: youngest first</option><option value="age:desc">Age: oldest first</option>
               <option value="class:asc">Class: A–Z</option><option value="class:desc">Class: Z–A</option>
               <option value="gender:asc">Gender: A–Z</option><option value="gender:desc">Gender: Z–A</option>

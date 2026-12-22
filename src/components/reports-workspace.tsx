@@ -479,7 +479,7 @@ function ReportsView({
           </button>
         </div>
         <div className="report-table">
-          <DataTable aria-label="Attendance report">
+          <DataTable layout="stack" actions aria-label="Attendance report">
             <thead>
               <tr>
                 <th>Month</th>
@@ -630,7 +630,7 @@ function ReportDrawer({
         {tab === "attendance" && (
           <section>
             <h3>Attendance by Sunday</h3>
-            <DataTable aria-label="Attendance details" className="drawer-table">
+            <DataTable layout="scroll" aria-label="Attendance details" className="drawer-table">
               <thead>
                 <tr>
                   <th>Sunday</th>
@@ -792,7 +792,7 @@ function ArchiveView({
         {total} historical record{total === 1 ? "" : "s"}
       </p><small>Browse by year and record type, then download the original file.</small></div><DataViewToggle value={display} onChange={setDisplay} /></div>
       {display === "GRID" ? <div className="records-grid">{records.map(record=><article className="records-card archive-record-card" key={record.id}><header><span className="records-avatar"><FiFileText /></span><div><h3>{record.recordName}</h3><small>{typeLabel(record.recordType)}</small></div></header><dl><div><dt>Record period</dt><dd>{formatDate(record.periodStart)}{record.periodEnd && record.periodEnd!==record.periodStart ? ` – ${formatDate(record.periodEnd)}` : ""}</dd></div><div><dt>Uploaded by</dt><dd>{record.uploadedBy} · {formatDate(record.uploadedAt)}</dd></div><div><dt>Original file</dt><dd>{record.originalFilename} · {fileSize(record.fileSizeBytes)}</dd></div>{record.description&&<div><dt>About this record</dt><dd>{record.description}</dd></div>}</dl><footer><span>Reference only</span><button type="button" className="records-view-action" onClick={()=>download(record)}><FiDownload /> Download</button></footer></article>)}{!records.length&&<p className="records-empty">{loading ? "Loading historical records…" : "No historical records match your filters."}</p>}</div> : <div className="archive-table records-table">
-        <DataTable aria-label="Report breakdown">
+        <DataTable layout="stack" actions aria-label="Report breakdown">
           <thead>
             <tr>
               <th>Record</th>

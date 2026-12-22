@@ -13,4 +13,10 @@ check_slots(tpk_roster_unfilled_slots($classes,[$date],[array_merge($assignment,
 $classes[3]['name']='Renamed Teens';
 check_slots(tpk_roster_unfilled_slots($classes,[$date],[$assignment])===10,'Matching must use class ID, not name.');
 check_slots(tpk_roster_unfilled_slots($classes,[],[])===0,'Empty dates have no required slots.');
+$sessions=array_map(fn($id)=>['id'=>$id,'serviceDate'=>$date],[1,2,3]);
+$assigned=$assignment+['serviceSessionId'=>1];
+check_slots(tpk_roster_unfilled_slots($classes,[$date],[$assigned],$sessions)===29,'One teacher fills exactly one of thirty roles.');
+check_slots(tpk_roster_unfilled_slots($classes,[$date],[$assigned],array_slice($sessions,0,1))===9,'One service needs one set of roles.');
+check_slots(tpk_roster_unfilled_slots($classes,[$date],[$assigned],array_slice($sessions,0,2))===19,'Two services need two sets.');
+check_slots(tpk_roster_unfilled_slots($classes,[$date],[$assigned],[])===0,'Unscheduled days have no open slots.');
 echo "PASS: Teens and any configured classes included in unfilled totals; class IDs survive renames; duplicate/cancelled/wrong-date assignments handled.\n";

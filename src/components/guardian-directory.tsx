@@ -284,7 +284,7 @@ export function GuardianDirectory() {
             <input
               value={search}
               onChange={(e) => reset(() => setSearch(e.target.value))}
-              aria-label="Search guardian, child or phone number" placeholder="Name or phone"
+              aria-label="Search guardian, child or phone number" placeholder="Search…"
             />
           </label>
           <FilterToggle active={[relationship, active, childCount, hasPickup].filter(Boolean).length} />

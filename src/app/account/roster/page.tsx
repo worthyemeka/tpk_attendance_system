@@ -2,7 +2,7 @@
 
 import { TitleFlower } from "@/components/person-record";
 import { FilterToggle } from "@/components/filter-toggle";
-import { DataTable } from "@/components/data-table";
+import { RosterViews } from "./roster-views";
 import { AppSelect } from "@/components/app-dropdown";
 import {
   type FormEvent,
@@ -10,6 +10,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 import {
   FiAlertCircle,
@@ -30,7 +31,8 @@ import { FaWhatsapp } from "react-icons/fa";
 import { apiBase, authHeaders, mediaUrl, readTeacherSession } from "@/lib/session";
 import { printBrandedDocument } from "@/lib/branded-print";
 import { downloadWeeklyRosterPdf } from "@/lib/weekly-roster-pdf";
-import { sundayRosterColumns, matchesSundayRosterColumn, type SundayRosterColumn, type RosterClass } from "@/lib/sunday-roster-columns";
+import { rosterPlan, serviceLabel, type RosterService } from "@/lib/roster-plan";
+import { type RosterClass } from "@/lib/sunday-roster-columns";
 import { downloadTablePdf, loadPdfAvatar } from "@/lib/table-pdf";
 import { MonthPicker } from "@/components/month-picker";
 import { DataViewToggle, type DataView } from "@/components/data-view-toggle";
@@ -81,7 +83,6 @@ type Assignment = {
   serviceName?: string | null;
   serviceType?: string | null;
 };
-type RosterService = { id:number;name:string;serviceDate:string;serviceType:string };
 type Management = {
   month: string;
   sundays: string[];
@@ -132,7 +133,7 @@ const initials = (name: string) =>
 const stateFor = (date: Date): ModalState => ({
   type: "SUNDAY",
   date: date.toISOString().slice(0, 10),
-  serviceType: "SECOND_SERVICE",
+  serviceType: "",
   dutyId: "",
   classId: "",
   teacherIds: [],
@@ -159,11 +160,15 @@ export default function RosterPage() {
     date => date && data?.sundays.includes(date)
   ) || data?.sundays[0] || "";
   useEffect(() => {
+    setNotice("");
     setSundayFilter("");
     setPickedSunday("");
+    setServiceFilter("");
   }, [monthDate]);
-  const rolesOnly=Boolean(data?.sessions.filter(service=>service.serviceDate===rosterDate).length===1);
-  const sundayColumns=useMemo(()=>sundayRosterColumns(data?.classes||[],rolesOnly,Boolean(data?.assignments.some(item=>item.dutyCode==="FIRST_SERVICE_TEAM"))),[data?.classes,data?.assignments,rolesOnly]);
+  const [serviceFilter,setServiceFilter] = useState("");
+  const requestId=useRef(0);
+  const linkedMonth=useRef(false);
+  const [showTotals,setShowTotals]=useState(false);
   const [dutyFilter, setDutyFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [display, setDisplay] = useState<DataView>("GRID");
@@ -178,16 +183,28 @@ export default function RosterPage() {
   const locked = Boolean(data?.permissions?.locked);
   const readOnly = !superAdmin || locked;
   useEffect(() => {
+    if (sundayContext.loading) return;
+    if (!linkedMonth.current) {
+      linkedMonth.current=true;
+      const month=new URLSearchParams(window.location.search).get("month");
+      if(month && /^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(month)) {
+        sundayContext.selectMonth(month);
+        setMonthDate(new Date(month+"-01T00:00:00Z"));
+        return;
+      }
+    }
     const year = sundayContext.selectedYear;
     const month = sundayContext.selectedMonth;
     if (!year || !month) return;
     setMonthDate((current) => current.getUTCFullYear() === year && current.getUTCMonth() + 1 === month
       ? current
       : new Date(Date.UTC(year, month - 1, 1)));
-  }, [sundayContext.selectedMonth, sundayContext.selectedYear]);
+  }, [sundayContext.selectedMonth, sundayContext.selectedYear,sundayContext.loading]);
   const load = useCallback(async () => {
     if (!session) return;
+    const request=++requestId.current;
     setLoading(true);
+    setData(old=>old?.month===monthDate.toISOString().slice(0,7)?old:null);
     setError("");
     try {
       const response = await fetch(
@@ -199,16 +216,19 @@ export default function RosterPage() {
         throw new Error(
           result.error?.message || "We could not load this monthly roster.",
         );
+      if(request!==requestId.current)return;
       const next=result.data as Management;
-      setData({...next,teachers:next.teachers.map(item=>({...item,id:Number(item.id)})),duties:next.duties.map(item=>({...item,id:Number(item.id),requiresClass:item.requiresClass===true||String(item.requiresClass)==="1"})),classes:next.classes.map(item=>({...item,id:Number(item.id)})),sessions:next.sessions.map(item=>({...item,id:Number(item.id)})),assignments:next.assignments.map(item=>({...item,id:Number(item.id),userId:Number(item.userId),classId:item.classId==null?null:Number(item.classId),serviceSessionId:item.serviceSessionId==null?null:Number(item.serviceSessionId)}))});
+      setData({...next,teachers:next.teachers.map(item=>({...item,id:Number(item.id)})),duties:next.duties.map(item=>({...item,id:Number(item.id),requiresClass:item.requiresClass===true||String(item.requiresClass)==="1"})),classes:next.classes.map(item=>({...item,id:Number(item.id)})),sessions:next.sessions.filter(item=>item.serviceType).map(item=>({...item,id:Number(item.id)})),assignments:next.assignments.map(item=>({...item,id:Number(item.id),userId:Number(item.userId),classId:item.classId==null?null:Number(item.classId),serviceSessionId:item.serviceSessionId==null?null:Number(item.serviceSessionId)}))});
     } catch (reason) {
+      if(request!==requestId.current)return;
+      setData(null);
       setError(
         reason instanceof Error
           ? reason.message
           : "We could not load this monthly roster.",
       );
     } finally {
-      setLoading(false);
+      if(request===requestId.current)setLoading(false);
     }
   }, [monthDate, session]);
   useEffect(() => {
@@ -221,9 +241,17 @@ export default function RosterPage() {
     }
   }, []);
   const setRosterDisplay = (value: DataView) => {
+    setServiceFilter("");
     setDisplay(value);
     window.localStorage.setItem("tpk:roster-display", value);
   };
+  const summary = useMemo(() => {
+    if (!data) return undefined;
+    // Count each scheduled service once, regardless of the active view or filter.
+    const month = rosterPlan(data.sundays, data.sessions, data.classes, data.assignments, true, "", false);
+    const unfilled = month.reduce((n, section) => n + section.slots.filter(slot => !slot.items.length).length, 0);
+    return { ...data.summary, unfilled };
+  }, [data]);
   const visibleAssignments = useMemo(() => {
     if (!data) return [];
     return data.assignments.filter((item) => {
@@ -245,10 +273,33 @@ export default function RosterPage() {
     }
     return defaultDates;
   }, [monthDate]);
+  const isSunday = tab==="SUNDAY";
+  const days = isSunday ? (data?.sundays || []).filter(d=>!sundayFilter||sundayFilter===d) : datesForNonTeaching;
+  const allSections = rosterPlan(days,data?.sessions||[],data?.classes||[],visibleAssignments,isSunday,dutyFilter,Boolean(query||statusFilter));
+  const panelRef=useRef<HTMLElement>(null);
+  const [narrow,setNarrow]=useState(false);
+  useEffect(()=>{
+    const panel=panelRef.current;
+    if(!panel)return;
+    const observer=new ResizeObserver(([entry])=>setNarrow(entry.contentRect.width<=890));
+    observer.observe(panel);
+    return ()=>observer.disconnect();
+  },[]);
+  const byDay=display==="CALENDAR" || (narrow && display==="GRID");
+  const planDays=Array.from(new Set(allSections.filter(s=>s.slots.length).map(s=>s.date)));
+  const selectedDate = [pickedSunday,rosterDate].find(d=>planDays.includes(d)) || planDays[0] || "";
+  const serviceCount = isSunday ? Math.max(0,...allSections.filter(s=>!byDay||s.date===selectedDate).map(s=>s.order+1)) : 0;
+  const currentFilter=Number(serviceFilter)<serviceCount ? serviceFilter : "";
+  const sections = allSections.filter(s=>!currentFilter || s.order===Number(currentFilter));
+  const chooseDay=(date:string)=>{setPickedSunday(date);setServiceFilter("");};
+  const switchTab = (value:typeof tab)=>{
+    setTab(value);setServiceFilter("");setDutyFilter("");setSundayFilter("");setPickedSunday("");
+  };
   const openAssign = (preset?: Partial<ModalState>) => {
     if (readOnly) return;
-    const fresh = { ...stateFor(monthDate), date:rosterDate || stateFor(monthDate).date };
-    setModal({ ...fresh, ...preset, teacherIds: preset?.teacherIds || [] });
+    const date=preset?.date || (sections.some(s=>s.date===selectedDate)?selectedDate:sections[0]?.date) || days[0];
+    const service=sections.find(s=>s.date===date)?.service;
+    setModal({ ...stateFor(monthDate), type:tab,date,serviceType:service?.serviceType||"",...preset,teacherIds:preset?.teacherIds||[] });
     setTeacherSearch("");
     setTeacherMenu(null);
   };
@@ -260,27 +311,12 @@ export default function RosterPage() {
   },[data,modal]);
   const dutyByCode = (code: string) =>
     data?.duties.find((item) => item.code === code);
-  const cellAssignments = (
-    date: string,
-    column: SundayRosterColumn,
-  ) =>
-    visibleAssignments.filter(
-      (item) =>
-        item.assignmentDate === date &&
-        matchesSundayRosterColumn(item, column),
-    );
-  const nonTeachingAssignments = (date: string, code: string) =>
-    visibleAssignments.filter(
-      (item) => item.assignmentDate === date && item.dutyCode === code,
-    );
   const rawSelectedDuty = data?.duties.find(
     (item) => item.id === Number(modal?.dutyId),
   );
-  const selectedDuty = rawSelectedDuty?.code === "FIRST_SERVICE_TEAM" &&
-    data?.sessions.filter(item => item.serviceDate === modal?.date).length === 1
-    ? { ...rawSelectedDuty, name: "Service support" } : rawSelectedDuty;
-  const selectedTeachers =
-    data?.teachers.filter((item) => modal?.teacherIds.includes(item.id)) || [];
+  const selectedDuty = rawSelectedDuty?.code === "FIRST_SERVICE_TEAM" ?
+    {...rawSelectedDuty,name:"Service support"} : rawSelectedDuty;
+  const selectedTeachers = data?.teachers.filter(item=>modal?.teacherIds.includes(item.id)) || [];
   const replacingAssignment = modal?.replaceAssignmentId
     ? data?.assignments.find((item) => item.id === modal.replaceAssignmentId)
     : undefined;
@@ -289,12 +325,16 @@ export default function RosterPage() {
       (item) =>
         item.userId === teacherId &&
         item.assignmentDate === modal?.date &&
+        (modal.type !== "SUNDAY" || item.serviceSessionId===data.sessions.find(s=>s.serviceDate===modal.date && s.serviceType===modal.serviceType)?.id) &&
         item.status !== "CANCELLED" &&
         item.status !== "REPLACED",
     ) || [];
   async function saveAssignment(event: FormEvent) {
     event.preventDefault();
     if (!session || !modal || !modal.dutyId || !modal.teacherIds.length) return;
+    if (modal.type==="SUNDAY" && !data?.sessions.some(s=>s.serviceDate===modal.date && s.serviceType===modal.serviceType)) {
+      setError("Choose a service scheduled for this Sunday.");return;
+    }
     if (
       modal.type === "NON_TEACHING" &&
       ![4, 6].includes(new Date(`${modal.date}T12:00:00Z`).getUTCDay())
@@ -400,7 +440,9 @@ export default function RosterPage() {
         status === "PUBLISHED"
           ? result.data.notificationsSkipped
             ? "This roster is already published, so no duplicate team notifications were created."
-            : `Roster published. ${inApp} assigned teacher${inApp === 1 ? "" : "s"} now have an in-app roster notification. They can open WhatsApp or email from their assignment card.`
+            : `Roster published. ${inApp} in-app notifications. ${result.data.emailConfigured
+              ? `${Number(result.data.emailsQueued||0)} monthly emails queued for teachers with email enabled.`
+              : "Email delivery is not configured."}`
           : `${formatMonth(monthDate)} saved as a draft.`,
       );
       setPublishOpen(false);
@@ -419,41 +461,19 @@ export default function RosterPage() {
     if(!data||!session||downloadingWeek)return;
     setDownloadingWeek(date);setError("");
     try {
-      await downloadWeeklyRosterPdf(data.assignments,date);
+      await downloadWeeklyRosterPdf(sections.flatMap(s=>s.slots.flatMap(slot=>slot.items)),date);
       setNotice(`Roster for ${formatDate(date)} downloaded.`);
     }catch{setError("We couldn’t download this date’s roster. Please try again.");}finally{setDownloadingWeek("");}
   }
   function exportRoster(kind: "CSV" | "PDF") {
     if (!data) return;
     setExportOpen(false);
-    const rows = (
-      tab === "SUNDAY" ? data.sundays : datesForNonTeaching
-    ).flatMap((date) => {
-      const columns =
-        tab === "SUNDAY"
-          ? sundayColumns.map((item) => ({
-              label: item.label,
-              items: cellAssignments(date, item),
-            }))
-          : [
-              {
-                label: "Prayers",
-                items: nonTeachingAssignments(date, "PRAYERS"),
-              },
-              {
-                label: "Lesson Plan Review",
-                items: nonTeachingAssignments(date, "LESSON_PLAN_REVIEW"),
-              },
-            ];
-      return columns.map((column) => ({
-        Date: formatDate(date),
-        Duty: column.label,
-        Teachers:
-          column.items.map((item) => item.teacherName).join("; ") || "Unfilled",
-        Status:
-          column.items.map((item) => item.status).join("; ") || "UNFILLED",
-      }));
-    });
+    const rows = sections.flatMap(section=>section.slots.map(({column,items})=>({
+      Date:formatDate(section.date),Service:section.service?.name||"Non-teaching",
+      Duty:column.label,Teachers:items.map(a=>a.teacherName).join("; ")||"Unfilled",
+      Status:items.map(a=>a.status).join("; ")||"UNFILLED",
+    })));
+    if(!rows.length){setNotice("There are no duties to export for these filters.");return;}
     if (kind === "CSV") {
       const csv = [
         Object.keys(
@@ -476,12 +496,12 @@ export default function RosterPage() {
     printBrandedDocument({
       eyebrow: tab === "SUNDAY" ? "Sunday duties" : "Non-teaching duties",
       title: `${formatMonth(monthDate)} Roster`,
-      subtitle: "TPK teaching and ministry assignments for Petra Mabushi (Regional).",
+      subtitle: "Teaching and ministry assignments for the selected dates and services.",
       stats: [
         {
           label: "Scheduled days",
           value:
-            tab === "SUNDAY" ? data.sundays.length : datesForNonTeaching.length,
+            new Set(rows.map(row=>row.Date)).size,
         },
         {
           label: "Assignments",
@@ -492,8 +512,8 @@ export default function RosterPage() {
           value: rows.filter((row) => row.Status === "UNFILLED").length,
         },
       ],
-      columns: ["Date", "Duty", "Teacher(s)", "Status"],
-      rows: rows.map((row) => [row.Date, row.Duty, row.Teachers, row.Status]),
+      columns: ["Date", "Service", "Duty", "Teacher(s)", "Status"],
+      rows: rows.map((row) => [row.Date, row.Service, row.Duty, row.Teachers, row.Status]),
     });
   }
   function exportTeacherRoster(item: Assignment, kind: "CSV" | "PDF") {
@@ -582,26 +602,27 @@ export default function RosterPage() {
               ? "Published"
               : "Draft"}
         </span>
-        <div className="month-stats">
-          <Stat value={data?.summary.sundays || 0} label="Sundays" />
-          <Stat value={data?.summary.teamMembers || 0} label="Team Members" />
-          <Stat value={data?.summary.assignments || 0} label="Assignments" />
-          <Stat value={data?.summary.unfilled || 0} label="Unfilled" warn />
+        <button className="month-summary-toggle" aria-expanded={showTotals} aria-controls="roster-counts"
+          onClick={()=>setShowTotals(old=>!old)}>{summary?.assignments||0} assignments · {summary?.unfilled||0} open <FiChevronDown/></button>
+        <div className="month-stats" id="roster-counts">
+          <Stat value={summary?.sundays || 0} label="Sundays" />
+          <Stat value={summary?.teamMembers || 0} label="Team Members" />
+          <Stat value={summary?.assignments || 0} label="Assignments" />
+          <Stat value={summary?.unfilled || 0} label="Unfilled" warn />
         </div>
         {superAdmin && !locked && (
           <button
-            className="solid-button assign-main"
+            className="solid-button assign-main" aria-label="Assign duty" disabled={loading || !data || !sections.length}
             onClick={() => openAssign()}
           >
-            <FiPlus />
-            Assign Duty
+            <FiPlus /> Assign<span>Duty</span>
           </button>
         )}
       </section>
       <div className="roster-tabs">
         <button
           aria-pressed={tab === "SUNDAY"} className={tab === "SUNDAY" ? "active" : ""}
-          onClick={() => setTab("SUNDAY")}
+          onClick={() => switchTab("SUNDAY")}
         >
           <FiUsers />
           <span>
@@ -611,7 +632,7 @@ export default function RosterPage() {
         </button>
         <button
           aria-pressed={tab === "NON_TEACHING"} className={tab === "NON_TEACHING" ? "active" : ""}
-          onClick={() => setTab("NON_TEACHING")}
+          onClick={() => switchTab("NON_TEACHING")}
         >
           <FiBookOpen />
           <span>
@@ -620,8 +641,8 @@ export default function RosterPage() {
           </span>
         </button>
       </div>
-      <section className="roster-panel">
-        <div className="roster-tools">
+      <section ref={panelRef} className="roster-panel">
+        <div className="roster-tools" data-weekday={!isSunday}>
           <label className="search">
             <FiSearch />
             <input
@@ -631,9 +652,9 @@ export default function RosterPage() {
             />
           </label>
           <FilterToggle active={[sundayFilter, dutyFilter, statusFilter].filter(Boolean).length} />
-          <AppSelect aria-label="Sunday"
+          {isSunday && <AppSelect aria-label="Sunday"
             value={sundayFilter}
-            onChange={(event) => setSundayFilter(event.target.value)}
+            onChange={(event) => {setSundayFilter(event.target.value);setServiceFilter("");setPickedSunday("");}}
           >
             <option value="">All Sundays</option>
             {data?.sundays.map((date) => (
@@ -641,8 +662,8 @@ export default function RosterPage() {
                 {formatDate(date)}
               </option>
             ))}
-          </AppSelect>
-          <AppSelect
+          </AppSelect>}
+          <AppSelect aria-label="Filter duty"
             value={dutyFilter}
             onChange={(event) => setDutyFilter(event.target.value)}
           >
@@ -655,11 +676,11 @@ export default function RosterPage() {
               )
               .map((item) => (
                 <option key={item.id} value={item.code}>
-                  {rolesOnly&&item.code==="FIRST_SERVICE_TEAM"?"Service support":item.name}
+                  {item.code==="FIRST_SERVICE_TEAM"?"Service support":item.name}
                 </option>
               ))}
           </AppSelect>
-          <AppSelect
+          <AppSelect aria-label="Filter status"
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
           >
@@ -670,7 +691,7 @@ export default function RosterPage() {
           </AppSelect>
           <div className="export-wrap">
             <button
-              className="export-button"
+              className="export-button" aria-label="Export roster"
               onClick={() => setExportOpen((value) => !value)}
             >
               <FiDownload />
@@ -690,7 +711,7 @@ export default function RosterPage() {
           <DataViewToggle
             value={display}
             onChange={setRosterDisplay}
-            gridLabel="Compare duties by date"
+            gridLabel="Grid of duties by date"
             listLabel="Roster list"
             calendarLabel="Monthly calendar"
             showCalendar
@@ -708,112 +729,25 @@ export default function RosterPage() {
             {notice}
           </p>
         )}
-        {tab === "SUNDAY" && display === "GRID" ? (
-          <SundayGrid
-            columns={sundayColumns}
-            selectedSunday={rosterDate}
-            chooseSunday={setPickedSunday}
-            filterDuty={dutyFilter}
-            matchesOnly={Boolean(query || statusFilter)}
-            dates={(data?.sundays || []).filter(
-              (date) => !sundayFilter || date === sundayFilter,
-            )}
-            assignments={cellAssignments}
-            onAssign={(date, column) => {
-              const duty = dutyByCode(column.code);
-              openAssign({
-                type: "SUNDAY",
-                date,
-                serviceType:
-                  column.code === "FIRST_SERVICE_TEAM"
-                    ? "FIRST_SERVICE"
-                    : "SECOND_SERVICE",
-                dutyId: duty ? String(duty.id) : "",
-                classId: column.classId ? String(column.classId) : "",
-              });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-          />
-        ) : tab === "SUNDAY" && display === "LIST" ? (
-          <SundayList
-            columns={sundayColumns}
-            dates={(data?.sundays || []).filter(
-              (date) => !sundayFilter || date === sundayFilter,
-            )}
-            assignments={cellAssignments}
-            onAssign={(date, column) => {
-              const duty = dutyByCode(column.code);
-              openAssign({ type: "SUNDAY", date, serviceType: column.code === "FIRST_SERVICE_TEAM" ? "FIRST_SERVICE" : "SECOND_SERVICE", dutyId: duty ? String(duty.id) : "", classId: column.classId ? String(column.classId) : "" });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-          />
-        ) : tab === "SUNDAY" ? (
-          <SundayCalendar
-            columns={sundayColumns}
-            onDownload={(date) => void exportWeek(date)}
-            downloading={Boolean(downloadingWeek)}
-            dates={(data?.sundays || []).filter(
-              (date) => !sundayFilter || date === sundayFilter,
-            )}
-            assignments={cellAssignments}
-            onAssign={(date, column) => {
-              const duty = dutyByCode(column.code);
-              openAssign({ type: "SUNDAY", date, serviceType: column.code === "FIRST_SERVICE_TEAM" ? "FIRST_SERVICE" : "SECOND_SERVICE", dutyId: duty ? String(duty.id) : "", classId: column.classId ? String(column.classId) : "" });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-            locked={locked}
-          />
-        ) : display === "GRID" ? (
-          <NonTeachingGrid
-            dates={datesForNonTeaching}
-            assignments={nonTeachingAssignments}
-            onAssign={(date, code) => {
-              const duty = dutyByCode(code);
-              openAssign({
-                type: "NON_TEACHING",
-                date,
-                dutyId: duty ? String(duty.id) : "",
-              });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-            locked={locked}
-          />
-        ) : display === "LIST" ? (
-          <NonTeachingList
-            dates={datesForNonTeaching}
-            assignments={nonTeachingAssignments}
-            onAssign={(date, code) => {
-              const duty = dutyByCode(code);
-              openAssign({ type: "NON_TEACHING", date, dutyId: duty ? String(duty.id) : "" });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-          />
-        ) : (
-          <NonTeachingCalendar
-            onDownload={(date) => void exportWeek(date)}
-            downloading={Boolean(downloadingWeek)}
-            dates={datesForNonTeaching}
-            assignments={nonTeachingAssignments}
-            onAssign={(date, code) => {
-              const duty = dutyByCode(code);
-              openAssign({ type: "NON_TEACHING", date, dutyId: duty ? String(duty.id) : "" });
-            }}
-            onTeacher={setTeacherMenu}
-            loading={loading}
-            readOnly={readOnly}
-            locked={locked}
-          />
-        )}
+        {serviceCount>1 && <div className="plan-filter" role="group" aria-label="Filter roster by service">
+          <button aria-pressed={!currentFilter} onClick={()=>setServiceFilter("")}>All services</button>
+          {Array.from({length:serviceCount},(_,index)=>
+            <button key={index} aria-pressed={currentFilter===String(index)}
+              aria-label={serviceLabel(index)} onClick={()=>setServiceFilter(String(index))}>
+              {serviceLabel(index).split(" ")[0]}<span> Service</span>
+            </button>)}
+        </div>}
+        {loading ? <p className="plan-empty" role="status">Loading duties…</p> :
+          !data ? null : isSunday && !allSections.length ?
+          <p className="plan-empty">No service is scheduled for these dates.
+            {superAdmin && <a href="/account/settings/sunday-schedule"> Set up Sunday services</a>}</p> :
+          <RosterViews sections={sections} day={selectedDate} chooseDay={chooseDay} planDays={planDays}
+            display={display} locked={readOnly} download={date=>void exportWeek(date)} downloading={Boolean(downloadingWeek)}
+            renderPeople={items=><Teachers items={items} onTeacher={setTeacherMenu}/>}
+            assign={(section,{column})=>openAssign({
+              date:section.date,serviceType:section.service?.serviceType||"",
+              dutyId:String(dutyByCode(column.code)?.id||""),classId:String(column.classId||"")
+            })} />}
         <footer className="roster-footer">
           <span>
             <FiAlertCircle />
@@ -827,14 +761,14 @@ export default function RosterPage() {
             <div>
               <button
                 className="outline-button"
-                disabled={saving}
+                disabled={saving||loading||!data}
                 onClick={() => void saveState("DRAFT")}
               >
                 Save Draft
               </button>
               <button
                 className="solid-button"
-                disabled={saving}
+                disabled={saving||loading||!data}
                 onClick={() => setPublishOpen(true)}
               >
                 <FiSend />
@@ -882,10 +816,7 @@ export default function RosterPage() {
                   ? "NON_TEACHING"
                   : "SUNDAY",
               date: teacherMenu.assignmentDate,
-              serviceType:
-                teacherMenu.serviceType === "FIRST_SERVICE"
-                  ? "FIRST_SERVICE"
-                  : "SECOND_SERVICE",
+              serviceType: teacherMenu.serviceType || data?.sessions.find(s=>s.id===teacherMenu.serviceSessionId)?.serviceType || "",
               dutyId: duty ? String(duty.id) : "",
               classId: teacherMenu.classId ? String(teacherMenu.classId) : "",
               teacherIds: [],
@@ -897,7 +828,7 @@ export default function RosterPage() {
       )}{" "}
       {publishOpen && (
         <PublishDialog
-          summary={data?.summary}
+          summary={summary}
           teachers={new Set(data?.assignments.map((item) => item.userId)).size}
           saving={saving}
           onClose={() => setPublishOpen(false)}
@@ -906,7 +837,6 @@ export default function RosterPage() {
       )}
       <style jsx>{styles}</style>
       <style jsx global>{`
-        .roster-page .roster-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.roster-page .roster-grid-card{overflow:hidden;border:1px solid #e2e7ee;border-radius:11px;background:#fff;box-shadow:0 6px 18px #17284708}.roster-page .roster-grid-card>header{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #edf0f4;background:linear-gradient(135deg,#fffaf6,#fff)}.roster-page .roster-grid-card>header span{display:block;color:#7a8799;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.roster-page .roster-grid-card>header h2{margin:4px 0 0;color:#172945;font-size:20px}.roster-page .roster-grid-card>header>i{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#fff0e9;color:#ed5938;font-style:normal}.roster-page .roster-grid-roles{display:grid}.roster-page .roster-grid-roles>section{display:grid;grid-template-columns:minmax(110px,.78fr) minmax(0,1.22fr);align-items:center;gap:11px;min-height:59px;padding:10px 14px;border-top:1px solid #eef1f4}.roster-page .roster-grid-roles>section>div{display:grid;gap:3px}.roster-page .roster-grid-roles b{color:#2a3b57;font-size:11px}.roster-page .roster-grid-roles small{color:#7d889a;font-size:9px}.roster-page .roster-grid-roles em{color:#8b96a6;font-size:10px;font-style:normal;font-weight:800}.roster-page .roster-grid-roles .teachers{gap:3px}.roster-page .roster-grid-roles .teachers button{font-size:10px}.roster-page .roster-grid-roles .teachers img,.roster-page .roster-grid-roles .teachers i{width:23px;height:23px}.roster-page .roster-duty-list{grid-template-columns:1fr}.roster-page .roster-duty-list .roster-day-card{display:grid;grid-template-columns:190px minmax(0,1fr)}.roster-page .roster-duty-list .roster-day-card>header{border-right:1px solid #edf0f3;border-bottom:0}.roster-page .roster-duty-list .roster-duty-items{grid-template-columns:repeat(2,minmax(0,1fr))}.roster-page .roster-duty-list .roster-duty-items>section{grid-template-columns:1fr;gap:6px;padding:11px 13px;border-top:0;border-left:1px solid #eef0f2}.roster-page .roster-duty-list .roster-duty-items>section:nth-child(odd){border-left:0}.roster-page .roster-duty-list .roster-duty-items>section:nth-child(n+3){border-top:1px solid #eef0f2}@media(max-width:900px){.roster-page .roster-card-grid{grid-template-columns:1fr}.roster-page .roster-duty-list .roster-day-card{grid-template-columns:1fr}.roster-page .roster-duty-list .roster-day-card>header{border-right:0;border-bottom:1px solid #edf0f3}}@media(max-width:620px){.roster-page .roster-duty-list .roster-duty-items{grid-template-columns:1fr}.roster-page .roster-duty-list .roster-duty-items>section{border-left:0;border-top:1px solid #eef0f2}.roster-page .roster-grid-roles>section{grid-template-columns:minmax(96px,.75fr) minmax(0,1.25fr)}}
         .teacher-roster-actions{display:grid;gap:9px;padding:0 24px 18px}.roster-share-card,.roster-export-card{width:100%;border:1px solid #dfe6ee;border-radius:9px;background:#fff;display:flex;align-items:center;gap:10px;padding:11px;text-align:left}.roster-share-card{cursor:pointer}.roster-share-card:hover{border-color:#ff6846;background:#fff9f6}.roster-share-card:disabled{cursor:wait;opacity:.7}.roster-share-card>svg{width:31px;height:31px;flex:none;padding:7px;border-radius:8px;background:#e6f8ed;color:#07844f}.roster-share-card.email>svg{background:#edf4ff;color:#2667bf}.roster-share-card.self>svg{background:#fff2dd;color:#ba7500}.roster-share-card span{display:grid;gap:3px}.roster-share-card b,.roster-export-card b{color:#20314d;font-size:11px}.roster-share-card small{color:#718098;font-size:9px}.roster-export-card{justify-content:space-between;background:#fafcff}.roster-export-card>span{display:flex;align-items:center;gap:8px}.roster-export-card>span>svg{color:#536c91}.roster-export-card>div{display:flex;gap:6px}.roster-export-card button{height:30px;border:1px solid #d9e1ec;border-radius:6px;background:#fff;color:#275baf;padding:0 9px;font:800 10px var(--font-body);cursor:pointer}.roster-export-card button:hover{border-color:#ff6846;color:#e54c2a}.roster-delivery-note{margin:0;padding:9px 10px;border-radius:7px;background:#eaf8ef;color:#087753;font-size:10px;line-height:1.4}
         .roster-duty-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}.roster-day-card{border:1px solid #e4e6ea;border-radius:10px;background:#fff;overflow:hidden}.roster-day-card>header{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #edf0f3;background:#fffcf8}.roster-day-card>header span{display:block;color:#7a8597;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.roster-day-card>header h2{margin:3px 0 0;color:#152848;font-size:20px}.roster-day-card>header>svg{color:#f15b39;font-size:18px}.roster-duty-items{display:grid}.roster-duty-items>section{display:grid;grid-template-columns:minmax(120px,.85fr) minmax(0,1.25fr);align-items:center;gap:12px;min-height:57px;padding:10px 14px;border-top:1px solid #eef0f2}.roster-duty-items>section:first-child{border-top:0}.roster-duty-items>section>div{display:grid;gap:3px}.roster-duty-items>section b{font-size:11px;color:#293b59}.roster-duty-items>section small{color:#7a879a;font-size:9px}.roster-duty-items em{color:#8a95a6;font-size:10px;font-style:normal;font-weight:800}.roster-duty-items :global(.teachers){gap:3px}.roster-duty-items :global(.teachers button){font-size:10px}.roster-duty-items :global(.teachers img),.roster-duty-items :global(.teachers i){width:23px;height:23px}.list-empty{margin:14px 0 0;padding:32px;border:1px dashed #dce2ea;border-radius:9px;text-align:center;color:#77849a;font-size:12px}.roster-day-card.compact{grid-column:span 1}
         @media(max-width:1024px){.roster-duty-list{grid-template-columns:1fr 1fr}}@media(max-width:680px){.roster-duty-list{grid-template-columns:1fr}.roster-duty-items>section{grid-template-columns:minmax(105px,.75fr) minmax(0,1.25fr);padding:10px 12px}.roster-day-card>header{padding:13px}.roster-day-card>header h2{font-size:18px}}
@@ -976,392 +906,6 @@ function Teachers({
     </div>
   );
 }
-function SundayGrid({
-  selectedSunday, chooseSunday, filterDuty, matchesOnly,
-  columns,
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-}: {
-  selectedSunday?: string;
-  chooseSunday: (day: string) => void;
-  filterDuty?: string;
-  matchesOnly?: boolean;
-  columns: SundayRosterColumn[];
-  dates: string[];
-  assignments: (date: string, column: SundayRosterColumn) => Assignment[];
-  onAssign: (date: string, column: SundayRosterColumn) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-}) {
-  const day = selectedSunday && dates.includes(selectedSunday) ? selectedSunday : dates[0];
-  const visibleColumns = columns.filter(column =>
-    (!filterDuty || column.code === filterDuty) &&
-    (!matchesOnly || dates.some(date => assignments(date, column).length))
-  );
-  if (!dates.length || !visibleColumns.length) {
-    return <p className="list-empty" role="status">{loading ? "Loading monthly duties…" : "No Sunday duties match these filters."}</p>;
-  }
-  const duties = visibleColumns.filter(column => !matchesOnly || assignments(day, column).length);
-  const schedule = (
-    <section className="day-plan" aria-label="Sunday assignments">
-      <div className="day-picker" role="group" aria-label="Choose a Sunday">
-        {dates.map(date => (
-          <button type="button" key={date} aria-pressed={date === day} onClick={() => chooseSunday(date)}>
-            <span>Sun</span> {formatDate(date)}
-          </button>
-        ))}
-      </div>
-      <div className="day-sheet" key={day}>
-        {!duties.length && <p className="list-empty">No matching assignments on {formatDate(day)}.</p>}
-        {duties.map(column => {
-          const items = assignments(day, column);
-          return (
-            <div className="day-duty" key={column.code + ":" + (column.classId ?? "")}>
-              <div><strong>{column.label}</strong>{column.sub && <small>{column.sub}</small>}</div>
-              {items.length ? <Teachers items={items} onTeacher={onTeacher} /> :
-                <DutyVacancy readOnly={readOnly} date={day} label={column.label} onAssign={() => onAssign(day, column)} />}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-  const groups = [
-    { label: "Classrooms", duties: visibleColumns.filter(column => column.classId != null) },
-    { label: "Service roles", duties: visibleColumns.filter(column => column.classId == null) },
-  ];
-  return (
-    <DataTable aria-label="Sunday duties by date" compact={schedule} className="duty-matrix sunday-plan">
-      <thead>
-        <tr>
-          <th scope="col">Duty</th>
-          {dates.map(date => (
-            <th scope="col" key={date} className={date === day ? "chosen-day" : undefined}>
-              <time dateTime={date}><span>Sun</span> {formatDate(date)}</time>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      {groups.map(group => group.duties.length > 0 && (
-        <tbody key={group.label}>
-          <tr className="duty-group">
-            <th scope="rowgroup" colSpan={dates.length + 1}>{group.label}</th>
-          </tr>
-          {group.duties.map(column => (
-            <tr key={column.code + ":" + (column.classId ?? "")}>
-              <th scope="row">{column.label}{column.sub && <small>{column.sub}</small>}</th>
-              {dates.map(date => {
-                const items = assignments(date, column);
-                return (
-                  <td key={date} className={date === day ? "chosen-day" : undefined}>
-                    {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
-                      matchesOnly ? "—" : <DutyVacancy readOnly={readOnly} date={date} label={column.label} onAssign={()=>onAssign(date,column)}/>}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </DataTable>
-  );
-}
-
-function DutyVacancy({readOnly,date,label,onAssign}: {readOnly:boolean;date:string;label:string;onAssign:()=>void}) {
-  return readOnly ? <span className="vacant">Unfilled</span> :
-    <button className="assign-vacancy" aria-label={`Assign ${label} on ${formatDate(date)}`} title={`Assign ${label} on ${formatDate(date)}`} onClick={onAssign}><FiPlus/><span>Assign</span></button>;
-}
-
-function SundayCalendar({
-  columns,
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-  locked,
-  onDownload,
-  downloading,
-}: {
-  columns: SundayRosterColumn[];
-  dates: string[];
-  assignments: (
-    date: string,
-    column: SundayRosterColumn,
-  ) => Assignment[];
-  onAssign: (date: string, column: SundayRosterColumn) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-  locked: boolean;
-  onDownload: (date:string) => void;
-  downloading: boolean;
-}) {
-  return (
-    <div className="grid-wrap">
-      <div className="grid-title">
-        <h2>
-          Sunday Duties ·{" "}
-          {dates.length
-            ? formatDate(`${dates[0].slice(0, 7)}-01`).replace(/^1\s/, "")
-            : ""}
-        </h2>
-        <p>{dates.length} Sundays · Each row downloads assignments for that Sunday only.</p>
-      </div>
-      <DataTable aria-label="Sunday calendar" className="monthly-grid">
-        <thead>
-          <tr>
-            <th>Date</th>
-            {columns.map((column) => (
-              <th key={column.label}>
-                {column.label}
-                {"sub" in column && <small>{column.sub}</small>}
-              </th>
-            ))}
-            <th>Weekly PDF</th>
-          </tr>
-        </thead>
-        <tbody>
-          {dates.map((date) => (
-            <tr key={date} className={locked ? "locked-row" : ""}>
-              <td>
-                <b>{formatDate(date).replace(" ", "\n")}</b>
-              </td>
-              {columns.map((column) => {
-                const items = assignments(date, column);
-                return (
-                  <td key={column.label}>
-                    {items.length ? (
-                      <Teachers items={items} onTeacher={onTeacher} />
-                    ) : readOnly ? (
-                      <span className="cell-unfilled">Unfilled</span>
-                    ) : (
-                      <button
-                        className="cell-assign"
-                        onClick={() => onAssign(date, column)}
-                      >
-                        <FiPlus />
-                        Assign
-                      </button>
-                    )}
-                  </td>
-                );
-              })}
-              <td>
-                <button className="row-more" disabled={downloading} onClick={() => onDownload(date)} aria-label={`Download roster PDF for ${formatDate(date)}`} title="Download roster PDF"><FiDownload /></button>
-              </td>
-            </tr>
-          ))}
-          {!dates.length && (
-            <tr>
-              <td colSpan={columns.length + 2} className="empty">
-                {loading
-                  ? "Loading monthly duties…"
-                  : "No Sunday duties match these filters."}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </DataTable>
-    </div>
-  );
-}
-function SundayList({
-  columns,
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-}: {
-  columns: SundayRosterColumn[];
-  dates: string[];
-  assignments: (date: string, column: SundayRosterColumn) => Assignment[];
-  onAssign: (date: string, column: SundayRosterColumn) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-}) {
-  return (
-    <div className="roster-duty-list" aria-label="Sunday duties in list view">
-      {dates.map((date) => (
-        <article key={date} className="roster-day-card">
-          <header><div><span>Sunday</span><h2>{formatDate(date)}</h2></div><FiCalendar /></header>
-          <div className="roster-duty-items">
-            {columns.map((column) => {
-              const items = assignments(date, column);
-              return <section key={column.label}>
-                <div><b>{column.label}</b>{"sub" in column && <small>{column.sub}</small>}</div>
-                {items.length ? <Teachers items={items} onTeacher={onTeacher} /> : readOnly ? <em>Unfilled</em> : <button className="cell-assign" onClick={() => onAssign(date, column)}><FiPlus />Assign</button>}
-              </section>;
-            })}
-          </div>
-        </article>
-      ))}
-      {!dates.length && <p className="list-empty">{loading ? "Loading monthly duties…" : "No Sunday duties match these filters."}</p>}
-    </div>
-  );
-}
-function NonTeachingGrid({
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-}: {
-  dates: string[];
-  assignments: (date: string, code: string) => Assignment[];
-  onAssign: (date: string, code: string) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-  locked: boolean;
-}) {
-  const duties = [
-    { label: "Prayers", code: "PRAYERS" },
-    { label: "Lesson Plan Review", code: "LESSON_PLAN_REVIEW" },
-  ];
-  if (!dates.length) return <p className="list-empty" role="status">{loading ? "Loading duties…" : "No non-teaching duties are scheduled yet."}</p>;
-  return (
-    <DataTable aria-label="Non-teaching duties by date" layout="stack" className="duty-matrix">
-      <thead><tr><th scope="col">Date</th>{duties.map(duty => <th key={duty.code} scope="col">{duty.label}</th>)}</tr></thead>
-      <tbody>{dates.map(date => (
-        <tr key={date}>
-          <th scope="row">{formatDate(date)}</th>
-          {duties.map(duty => {
-            const items = assignments(date,duty.code);
-            return <td key={duty.code} data-label={duty.label}>
-              {items.length ? <Teachers items={items} onTeacher={onTeacher}/> :
-                <DutyVacancy readOnly={readOnly} date={date} label={duty.label} onAssign={()=>onAssign(date,duty.code)}/>}
-            </td>;
-          })}
-        </tr>
-      ))}</tbody>
-    </DataTable>
-  );
-}
-
-function NonTeachingCalendar({
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-  locked,
-  onDownload,
-  downloading,
-}: {
-  dates: string[];
-  assignments: (date: string, code: string) => Assignment[];
-  onAssign: (date: string, code: string) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-  locked: boolean;
-  onDownload: (date:string) => void;
-  downloading: boolean;
-}) {
-  return (
-    <div className="grid-wrap">
-      <div className="grid-title">
-        <h2>Non-Teaching Duties</h2>
-        <p>Prayers and lesson plan review every Thursday and Saturday</p>
-      </div>
-      <DataTable aria-label="Non-teaching calendar" className="monthly-grid non-teaching">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Prayers</th>
-            <th>Lesson Plan Review</th>
-            <th>Weekly PDF</th>
-          </tr>
-        </thead>
-        <tbody>
-          {dates.map((date) => (
-            <tr key={date} className={locked ? "locked-row" : ""}>
-              <td>
-                <b>{formatDate(date)}</b>
-              </td>
-              {["PRAYERS", "LESSON_PLAN_REVIEW"].map((code) => {
-                const items = assignments(date, code);
-                return (
-                  <td key={code}>
-                    {items.length ? (
-                      <Teachers items={items} onTeacher={onTeacher} />
-                    ) : readOnly ? (
-                      <span className="cell-unfilled">Unfilled</span>
-                    ) : (
-                      <button
-                        className="cell-assign"
-                        onClick={() => onAssign(date, code)}
-                      >
-                        <FiPlus />
-                        Assign
-                      </button>
-                    )}
-                  </td>
-                );
-              })}
-              <td>
-                <button className="row-more" disabled={downloading} onClick={() => onDownload(date)} aria-label={`Download roster PDF for ${formatDate(date)}`} title="Download roster PDF"><FiDownload /></button>
-              </td>
-            </tr>
-          ))}
-          {!dates.length && (
-            <tr>
-              <td colSpan={4} className="empty">
-                {loading
-                  ? "Loading duties…"
-                  : "No non-teaching duties are scheduled yet."}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </DataTable>
-    </div>
-  );
-}
-function NonTeachingList({
-  dates,
-  assignments,
-  onAssign,
-  onTeacher,
-  loading,
-  readOnly,
-}: {
-  dates: string[];
-  assignments: (date: string, code: string) => Assignment[];
-  onAssign: (date: string, code: string) => void;
-  onTeacher: (item: Assignment) => void;
-  loading: boolean;
-  readOnly: boolean;
-}) {
-  const duties = [
-    { label: "Prayers", code: "PRAYERS" },
-    { label: "Lesson Plan Review", code: "LESSON_PLAN_REVIEW" },
-  ];
-  return (
-    <div className="roster-duty-list" aria-label="Non-teaching duties in list view">
-      {dates.map((date) => <article key={date} className="roster-day-card compact">
-        <header><div><span>Weekday duty</span><h2>{formatDate(date)}</h2></div><FiBookOpen /></header>
-        <div className="roster-duty-items">{duties.map((duty) => {
-          const items = assignments(date, duty.code);
-          return <section key={duty.code}><div><b>{duty.label}</b></div>{items.length ? <Teachers items={items} onTeacher={onTeacher} /> : readOnly ? <em>Unfilled</em> : <button className="cell-assign" onClick={() => onAssign(date, duty.code)}><FiPlus />Assign</button>}</section>;
-        })}</div>
-      </article>)}
-      {!dates.length && <p className="list-empty">{loading ? "Loading duties…" : "No non-teaching duties are scheduled yet."}</p>}
-    </div>
-  );
-}
 function AssignModal({
   services,
   modal,
@@ -1394,7 +938,7 @@ function AssignModal({
   onSave: (event: FormEvent) => void;
 }) {
   const serviceOptions=services.filter(item=>item.serviceDate===modal.date);
-  const availableDuties = duties.map(item=>serviceOptions.length===1&&item.code==="FIRST_SERVICE_TEAM"?{...item,name:"Service support"}:item).filter((item) =>
+  const availableDuties = duties.map(item=>item.code==="FIRST_SERVICE_TEAM"?{...item,name:"Service support"}:item).filter((item) =>
     modal.type === "SUNDAY"
       ? item.category !== "NON_TEACHING"
       : item.category === "NON_TEACHING",
@@ -1663,6 +1207,7 @@ function AssignModal({
             className="solid-button"
             disabled={
               saving ||
+              (modal.type==="SUNDAY" && !serviceOptions.some(s=>s.serviceType===modal.serviceType)) ||
               !modal.dutyId ||
               !modal.teacherIds.length ||
               !modal.date ||
@@ -1888,14 +1433,12 @@ function PublishDialog({
         <p>
           {summary?.assignments || 0} assignments for {teachers} teacher
           {teachers === 1 ? "" : "s"} will be published and added to each
-          teacher&apos;s in-app notifications. Each teacher can then open a
-          prepared WhatsApp or email message from their assignment card.
+          teacher’s notifications. Teachers with roster emails enabled will also get their personal monthly duties when email delivery is configured.
         </p>
         {Boolean(summary?.unfilled) && (
           <p className="unfilled-note">
             <FiAlertCircle />
-            {summary?.unfilled} duty{" "}
-            {summary?.unfilled === 1 ? "remains" : "duties remain"} unfilled.
+            {summary?.unfilled} {summary?.unfilled === 1 ? "duty remains" : "duties remain"} unfilled.
             You can still publish, but the gaps will stay visible.
           </p>
         )}

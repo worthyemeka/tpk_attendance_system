@@ -33,7 +33,7 @@ export function AdminTopbar() {
   const context = useSundayContext();
   const [now, setNow] = useState<Date | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const compact = /^\/account\/(events|team|roster|guardians|families|settings|children|profile)(\/|$)/.test(pathname);
+  const compact = /^\/account\/(events|team|roster|classrooms|discussions|teacher-check-in|reports|classes|relations|notifications|guardians|families|settings|children|profile)(\/|$)/.test(pathname);
   useEffect(()=>{setToolsOpen(false);setMenu(null);},[pathname]);
   const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState<ContextMenu>(null);

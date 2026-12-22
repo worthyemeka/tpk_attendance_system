@@ -34,7 +34,7 @@ try {
         $roster=visibility_request($base,'/api/v1/roster/management?month=10&year=2026',$token);visibility_contains($roster['classes'],$teens,'roster class choices');
         $teensClass=array_values(array_filter($roster['classes'],fn($row)=>(int)$row['id']===$teens))[0];
         if(empty($teensClass['ageLabel']))throw new RuntimeException('Roster class age label missing.');
-        if((int)$roster['summary']['unfilled']!==tpk_roster_unfilled_slots($roster['classes'],$roster['sundays'],$roster['assignments']))throw new RuntimeException('Roster unfilled summary excludes configured classes.');
+        if((int)$roster['summary']['unfilled']!==tpk_roster_unfilled_slots($roster['classes'],$roster['sundays'],$roster['assignments'],$roster['sessions']))throw new RuntimeException('Roster unfilled summary excludes configured classes.');
         $curriculum=visibility_request($base,'/api/v1/curriculum?month=2026-10',$token);visibility_contains($curriculum['classes'],$teens,'curriculum');
         echo "PASS: $role sees Teens in class choices, classroom overview/filter/details, roster configuration/totals and curriculum.\n";
     }

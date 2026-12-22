@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonRecord } from "./person-record";
 import { RecordCard } from "./record-card";
 import { DataTable } from "./data-table";
 import Link from "next/link";
@@ -56,7 +57,14 @@ export function ChildrenGrid({ rows, onOpen,restricted=false }: Props) {
 
 export function ChildrenList({ rows, onOpen, sort, order, onSort, rowOffset = 0,restricted=false }: Props & { rowOffset?: number; sort: string; order: string; onSort: (field: string) => void }) {
   const heading = (label: string, field: string) => <th scope="col" aria-sort={sort === field ? order === "asc" ? "ascending" : "descending" : "none"}><button type="button" className={`record-sort ${sort === field ? "active" : ""}`} onClick={() => onSort(field)}>{label}<FiChevronDown className={sort === field && order === "desc" ? "descending" : ""} aria-hidden="true" /></button></th>;
-  return <div className={`children-records-list ${restricted?"children-records-safe":""}`}><DataTable layout="stack" numbered actions aria-label="Children directory"><caption className="record-sr-only">{restricted?"Children and their parent or guardian names":"Children, their class, guardian contact and last attendance"}</caption><thead><tr><th scope="col">S/N</th>{heading("Child", "name")}{restricted?<th scope="col">Parent or guardian</th>:<>{heading("Class", "class")}{heading("Age", "age")}{heading("Gender", "gender")}{heading("Parent or guardian", "guardian")}{heading("Last attended", "lastAttended")}</>}<th scope="col"><span className="record-sr-only">Profile</span></th></tr></thead><tbody>
+  return <div className={`children-records-list ${restricted?"children-records-safe":""}`}><DataTable layout="stack" numbered actions aria-label="Children directory"
+    compact={rows.length ? <div className="person-list">{rows.map(child=>
+      <PersonRecord key={child.id} name={nameOf(child)} onOpen={()=>onOpen(child.id)}
+        avatar={<i>{(child.firstName[0]||"")+(child.lastName[0]||"")}</i>}
+        detail={restricted?undefined:[ageOf(child),child.className,child.gender].filter(Boolean).join(" · ")}>
+        <span className="person-fact">{child.guardianName||"Guardian not recorded"}</span>
+        {!restricted && <span className="person-fact">{child.guardianPhone && <><FiPhone/>{child.guardianPhone}</>}<span>Last visit · {lastSeen(child)}</span></span>}
+      </PersonRecord>)}</div> : undefined}><caption className="record-sr-only">{restricted?"Children and their parent or guardian names":"Children, their class, guardian contact and last attendance"}</caption><thead><tr><th scope="col">S/N</th>{heading("Child", "name")}{restricted?<th scope="col">Parent or guardian</th>:<>{heading("Class", "class")}{heading("Age", "age")}{heading("Gender", "gender")}{heading("Parent or guardian", "guardian")}{heading("Last attended", "lastAttended")}</>}<th scope="col"><span className="record-sr-only">Profile</span></th></tr></thead><tbody>
     {rows.map((child, index) => <tr key={child.id}>
       <td className="record-list-serial" data-label="S/N">{rowOffset + index + 1}</td>
       <td className="record-list-child"><ChildName child={child} onOpen={onOpen} restricted={restricted}/></td>
