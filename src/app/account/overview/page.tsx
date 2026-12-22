@@ -1,5 +1,6 @@
 "use client";
 
+import { RoleBadge } from "@/components/role-badge";
 import Link from "next/link";
 import { AttentionPanel } from "@/components/attention-panel";
 import { EventHighlights } from "@/components/events-workspace";
@@ -64,6 +65,7 @@ type Dashboard = {
     status: string;
     dutyName: string;
     teacherName: string;
+    badge?: "minister" | "admin" | "teacher";
     profileImageUrl?: string | null;
   }[];
   needsAttention: Attention[];
@@ -235,7 +237,7 @@ export default function AccountOverview() {
                           src={item.profileImageUrl}
                         />
                         <span>
-                          <b>{item.teacherName}</b>
+                          <b>{item.teacherName}{item.badge && <RoleBadge person={item}/>}</b>
                           <small>
                             {item.dutyName} ·{" "}
                             {item.serviceType.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}

@@ -8,15 +8,17 @@ assert.ok(!source.includes('SecuritySetup') && !source.includes('AcceptedAnswers
 assert.ok(!source.includes('/challenge') && !source.includes('/security'));
 assert.ok(!source.includes('Answer verified'));
 assert.ok(source.includes('Teachers Welfare') && source.includes('Assign follow-up'));
+require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,file);
+const {sundaySignInAvailable} = require('../src/lib/overview-attendance.ts');
 const component = source.slice(source.indexOf('export function SundayAttendanceButton('));
 const moduleForView = { exports: {} };
 const code = ts.transpileModule(`import {useState,useEffect} from 'react';import {FiCheckCircle} from 'react-icons/fi';const teacherAttendanceRequest=()=>Promise.resolve({});${component}`, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
-new Function('require', 'module', 'exports', code)(require, moduleForView, moduleForView.exports);
+new Function('require', 'module', 'exports', 'sundaySignInAvailable', code)(require, moduleForView, moduleForView.exports, sundaySignInAvailable);
 const service = { id: 1, kind: 'SUNDAY', name: 'First Service', startsAt: '2026-10-11 08:30:00', endsAt: '2026-10-11 10:30:00' };
 const html = renderToStaticMarkup(React.createElement(moduleForView.exports.SundayAttendanceButton, { service, serverTime: '2026-10-11 09:00:00' }));
 assert.ok(html.includes('I’m here') && !html.includes('disabled'));
 assert.ok(!html.includes('<input') && !html.includes('question'));
-for (const time of ['2026-10-11 08:29:59', '2026-10-11 10:30:00']) {
+for (const time of ['2026-10-11 05:59:59', '2026-10-11 10:30:00']) {
   const closed = renderToStaticMarkup(React.createElement(moduleForView.exports.SundayAttendanceButton, { service, serverTime: time }));
   assert.ok(closed.includes('disabled'));
 }
@@ -27,7 +29,7 @@ const fakeReact = { ...React, useEffect() {}, useState(initial) { const key = cu
 const request = async (...args) => { calls.push(args); return {}; };
 const interactionModule = { exports: {} };
 const interactionCode = ts.transpileModule(`import {useState,useEffect} from 'react';import {FiCheckCircle} from 'react-icons/fi';import {teacherAttendanceRequest} from './request';${component}`, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
-new Function('require', 'module', 'exports', interactionCode)(name => name === 'react' ? fakeReact : name === './request' ? { teacherAttendanceRequest: request } : require(name), interactionModule, interactionModule.exports);
+new Function('require', 'module', 'exports', 'sundaySignInAvailable', interactionCode)(name => name === 'react' ? fakeReact : name === './request' ? { teacherAttendanceRequest: request } : require(name), interactionModule, interactionModule.exports, sundaySignInAvailable);
 (async () => {
   const props = { service, serverTime: '2026-10-11 09:00:00', onSaved: () => saved++ };
   const tree = interactionModule.exports.SundayAttendanceButton(props);

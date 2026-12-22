@@ -1,5 +1,6 @@
 "use client";
 
+import { RoleBadge } from "@/components/role-badge";
 import { downloadCsv } from "@/lib/report-export";
 import { TitleFlower } from "@/components/person-record";
 import { FilterToggle } from "@/components/filter-toggle";
@@ -43,6 +44,7 @@ import "./roster-popup.css";
 type Teacher = {
   id: number;
   name: string;
+  badge?: "minister" | "admin" | "teacher";
   accessLevel: string;
   teamStatus: string;
   onboardingStatus: "PROBATION" | "ONBOARDED";
@@ -73,6 +75,7 @@ type Assignment = {
   className?: string | null;
   teacherName: string;
   email?: string | null;
+  badge?: "minister" | "admin" | "teacher";
   accessLevel: string;
   teamStatus: string;
   onboardingStatus: "PROBATION" | "ONBOARDED";
@@ -854,7 +857,7 @@ function Teachers({
         <button key={item.id} onClick={() => onTeacher(item)}>
           <Avatar name={item.teacherName} src={item.profileImageUrl} />
           <span>
-            {item.teacherName.replace(/^(Uncle|Auntie)\s+/i, "")}
+            {item.teacherName}<RoleBadge person={item}/>
             {item.onboardingStatus === "PROBATION" && (
               <small
                 style={{
@@ -1092,7 +1095,7 @@ function AssignModal({
                     <i>{selected ? <FiCheck /> : null}</i>
                     <Avatar name={teacher.name} src={teacher.profileImageUrl} />
                     <span>
-                      <b>{teacher.name}</b>
+                      <b>{teacher.name}<RoleBadge person={teacher}/></b>
                       <small>
                         {teacher.accessLevel === "TPK_SUPER_ADMIN"
                           ? "TPK Super Admin"
@@ -1159,7 +1162,7 @@ function AssignModal({
                 selectedTeachers.map((teacher) => (
                   <span key={teacher.id}>
                     <Avatar name={teacher.name} src={teacher.profileImageUrl} />
-                    <b>{teacher.name}</b>
+                    <b>{teacher.name}<RoleBadge person={teacher}/></b>
                     <button type="button" onClick={() => toggle(teacher.id)}>
                       <FiX />
                     </button>
@@ -1256,7 +1259,7 @@ function TeacherProfileModal({
         <header>
           <Avatar name={item.teacherName} src={item.profileImageUrl} />
           <div>
-            <h2>{item.teacherName}</h2>
+            <h2>{item.teacherName}<RoleBadge person={item}/></h2>
             <p>
               TPK Teacher{" "}
               {item.onboardingStatus === "PROBATION" && <span>Probation</span>}

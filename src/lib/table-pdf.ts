@@ -86,7 +86,7 @@ export function createTablePdf({title,subtitle="",columns,rows,widths,photos,bra
     const hasAvatar=Boolean(photos||avatarNames);
     const cells=columns.map((_,i)=>hasAvatar&&i===photoColumn?[]:wrap(String(row[i]??"-"),sizes[i]));
     const count=Math.max(1,...cells.map(cell=>cell.length));
-    const minHeight=hasAvatar?48:30;
+    const minHeight=hasAvatar?48:28;
     if(y+Math.max(minHeight,Math.min(12,count)*12+14)>h-43 && y>170){finish();start();}
     for(let offset=0;offset<count;){
       if(y+minHeight>h-43){finish();start();}
