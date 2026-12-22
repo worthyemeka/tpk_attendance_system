@@ -10,18 +10,18 @@
 .teacher-auth-page .parent-photo-slider-shade {background:linear-gradient(#0e0a207a,transparent 34%,#11092324 52%,#0b0d1ce0)}
 .teacher-auth-page .parent-photo-slider-brand{inset:5% 8% auto;color:white}
 .teacher-auth-page .parent-photo-slider-brand img{height:68px}
-.teacher-auth-page .parent-photo-slider-brand span{font-size:12px;letter-spacing:.085em;font-weight:550}
+.teacher-auth-page .parent-photo-slider-brand span{font-size:12px;letter-spacing:.035em;font-weight:550}
 .teacher-auth-page .parent-photo-slider-copy{inset:auto 8% 9%;max-width:none}
-.teacher-auth-page .parent-photo-slider-copy h2{font:700 clamp(38px,4.1vw,70px)/1.07 var(--font-display);letter-spacing:-.05em;text-wrap:balance}
+.teacher-auth-page .parent-photo-slider-copy h2{font:700 clamp(38px,4.1vw,70px)/1.07 var(--font-display);letter-spacing:-.03em;text-wrap:balance}
 .teacher-auth-page .parent-photo-slider-copy p,.teacher-auth-page .parent-photo-slider-copy i,.teacher-auth-page .parent-photo-slider-footer{display:none}
 .teacher-auth-main{grid-column:2;display:flex;flex-direction:column;padding:32px var(--tp-pad) 40px;gap:24px;min-width:0}
 .teacher-auth-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px}
 .teacher-auth-top a{display:inline-flex;align-items:center;gap:8px;font-weight:550;text-decoration:none;color:var(--ink);min-height:40px}
 .teacher-auth-card,.teacher-auth-progress{margin-inline:auto;width:min(100%,620px)}
-.returning .teacher-auth-card{margin-block:auto;width:min(100%,535px);padding-bottom:36px}
-.teacher-auth-page .teacher-auth-card h1{font:700 clamp(36px,3.7vw,60px)/1.13 var(--font-display);letter-spacing:-.05em;margin:0;color:var(--ink)}
+.returning .teacher-auth-card{margin-block:auto;width:min(100%,440px);padding-bottom:36px}
+.teacher-auth-page .teacher-auth-card h1{font:650 clamp(30px,3.3vw,47px)/1.15 var(--font-display);letter-spacing:-.03em;margin:0;color:var(--ink)}
 .teacher-auth-intro{font-size:15px;line-height:1.6;color:var(--muted);margin:12px 0 24px}
-.teacher-auth-card a {color:#903817;font-weight:600;text-underline-offset:4px}
+.teacher-auth-card a {color:#984023;font-weight:600;text-underline-offset:4px}
 .teacher-auth-form{background:var(--oat);border-radius:30px;padding:clamp(22px,2.6vw,40px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .teacher-auth-form :is(label,.teacher-field-label,.teacher-birth-date){display:grid;gap:9px;font:550 14px/1.45 var(--font-body);min-width:0;color:var(--ink)}
 .teacher-auth-form :is(label,.teacher-birth-date) small{font:400 12px/1.55 var(--font-body);color:var(--muted)}
@@ -30,7 +30,7 @@
 .teacher-auth-form .teacher-password-field{position:relative;display:block;min-width:0}
 .teacher-password-field button{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;font-size:19px}
 .teacher-password-field button:hover{background:#f5f3ee}
-.teacher-auth-form .forgot-password{font-size:13px;justify-self:end;margin-top:-6px}
+.teacher-auth-form .forgot-password{font-size:13px;line-height:1.5;text-decoration:none;font-weight:550}
 .teacher-auth-actions,.teacher-auth-grid,.teacher-date-fields,.teacher-phone-control{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .teacher-auth-actions.has-back,.teacher-auth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .teacher-phone-control{grid-template-columns:119px minmax(0,1fr);gap:8px}
@@ -81,3 +81,28 @@
 .teacher-auth-page .teacher-auth-form input.avatar-picker-file{width:1px;height:1px;padding:0;border:0}
 .teacher-auth-page .teacher-auth-form .avatar-picker{border-radius:20px;background:#fffbf4;border:0;padding:14px}
 .teacher-auth-page .teacher-auth-form .avatar-picker button:not(:has(img)){border-radius:24px}
+
+.returning .teacher-auth-form{
+  background:transparent;padding:0;gap:20px;border-radius:0;
+}
+.returning .teacher-auth-card{letter-spacing:-.012em}
+.returning .teacher-auth-intro{margin:6px 0 24px}
+.login-password,.login-field{position:relative;display:grid;min-width:0;gap:8px}
+.login-password-label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.login-password-label a:hover{text-decoration:underline}
+.login-field>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#696476;font-size:17px;pointer-events:none}
+.returning .teacher-auth-form .teacher-login-submit{
+  background:#315e3c;color:#fff;min-height:50px;border-radius:13px;gap:10px;
+}
+.returning .teacher-auth-form .teacher-login-submit:enabled:hover{background:#254930}
+.returning .teacher-auth-form .teacher-login-submit:disabled{color:#405645;background:#dbe5d8}
+.returning .teacher-auth-switch{font-size:14px;margin-top:20px}
+@media(max-width:600px) {
+  .returning .teacher-auth-main{padding-inline:10px;gap:12px}
+  .returning .teacher-auth-form{gap:16px}
+  .returning .teacher-auth-intro{margin-bottom:19px}
+  .returning .teacher-auth-card{margin-top:4px}
+  .returning .teacher-auth-top{font-size:12px}
+  .returning .teacher-auth-form .forgot-password{font-size:12px}
+  .returning .teacher-auth-form label{font-size:13px}
+}

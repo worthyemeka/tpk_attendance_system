@@ -48,15 +48,30 @@ const checkinModule = compile(`import { OperationalChild, OperationalStatus } fr
 const checkinHtml = renderToStaticMarkup(element(checkinModule.CheckInTable, { sortedItems: fixtures }));
 assert.equal((checkinHtml.match(/data-label="Child"/g) || []).length, fixtures.length);
 assert.ok(checkinHtml.includes('badge-purple'));
-assert.ok(renderToStaticMarkup(element(checkinModule.CheckInTable, { sortedItems: [], loading: true })).includes('Loading arrivals'));
+const {ServiceRegister} = compile(read('src/components/service-register.tsx'));
+function register(props, content) {
+  return renderToStaticMarkup(element(ServiceRegister, {
+    title:'Check-in', count:0, query:'', empty:'No children yet.', filter:element('button',null,'Sort'), ...props
+  }, content));
+}
+const empty = register({}, element('table'));
+assert.ok(empty.includes('No children yet.') && !empty.includes('<table'));
+assert.ok(empty.includes('disabled=""'));
+assert.ok(register({loading:true}).includes('Loading records'));
+assert.ok(register({query:'example'}).includes('Clear search'));
+assert.ok(register({onClear:()=>{}}).includes('Clear filters'));
+assert.ok(register({error:'Unavailable'}).includes('role="alert"'));
+assert.ok(register({count:1},element('table')).includes('1 child'));
 function pickupHtml(queue) {
   const rows = renderToStaticMarkup(element(rowModule.QueueRows, { items: fixtures, queue, grouped: false }));
   assert.equal((rows.match(/data-label="Child"/g) || []).length, fixtures.length);
   assert.ok(rows.includes(queue === 'PRESENT' ? 'Still present' : 'Picked up'));
-  return `<section class="pickup-dashboard"><section class="queue-panel"><div class="pickup-register-heading"><div><p class="eyebrow">Pickup register</p><h2>Children &amp; collections</h2><p>Pickup records and tickets for the selected service.</p></div><b>5 children checked in</b></div><div class="queue-head"><div class="queue-tabs"><button class="${queue === 'PRESENT' ? 'active' : ''}">Still Present (2)</button><button class="${queue === 'COMPLETED' ? 'active' : ''}">Completed Pickups (3)</button></div><div class="queue-actions"><button class="outline-button export-button">Export PDF</button><div class="queue-filters"><label><input placeholder="Search child or guardian…"/></label><span class="app-dropdown-host"><button class="outline-button">All Classes ▾</button></span></div></div></div><p class="queue-count">5 children in this example</p><div class="table-wrap operations-table-frame"><table class="operations-table"><thead><tr><th>#</th><th>Child</th><th>Class</th><th>Guardian</th><th>Pickup code</th><th>${queue === 'PRESENT' ? 'Checked in' : 'Picked up'}</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></section></section>`;
+  return register({title:'Pickup register',count:fixtures.length},
+    element('table',null,element('tbody',{dangerouslySetInnerHTML:{__html:rows}})));
 }
 const present = pickupHtml('PRESENT');
 const completed = pickupHtml('COMPLETED');
+for(const html of [present,completed]) assert.ok(html.includes('<table>') && !html.includes('register-empty'));
 console.log('PASS: Both operational tables render shared badges, identities, accurate state labels, ticket links and responsive cell labels. Empty/loading state and long-name escaping verified.');
 if (process.argv.includes('--preview')) {
   const css = pickup.match(/const styles = `([\s\S]*?)`;/)[1] + '\n' + ['src/app/globals.css', 'src/app/typography.css', 'src/components/dashboard-refinements.css', 'src/components/service-workspaces.css', 'src/components/record-badge.css', 'src/components/operational-table.css'].map(read).join('\n');

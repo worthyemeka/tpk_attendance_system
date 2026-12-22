@@ -3,7 +3,7 @@
 import { AppSelect } from "@/components/app-dropdown";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { FiAlertCircle, FiArrowLeft, FiArrowRight, FiCheck, FiEye, FiEyeOff } from "react-icons/fi";
+import { FiAlertCircle, FiArrowLeft, FiArrowRight, FiCheck, FiEye, FiEyeOff, FiLock, FiUser } from "react-icons/fi";
 import { ParentPhotoSlider } from "@/components/parent-photo-slider";
 import { ProfilePhotoEditor } from "@/components/profile-photo-editor";
 import { apiBase, saveTeacherSession } from "@/lib/session";
@@ -191,7 +191,7 @@ export function TeacherAuth({ mode }: Props) {
   return <div className={`teacher-auth-page ${signup ? "joining" : "returning"}`}><ParentPhotoSlider audience="teacher" /><section className="teacher-auth-main">
     <header className="teacher-auth-top"><Link href="/"><FiArrowLeft /> Home</Link><span>Teacher portal</span></header>
     {signup && <nav className="teacher-auth-progress" aria-label="Teacher registration progress">{steps.map((label, index) => <span className={index < step ? "done" : index === step ? "active" : ""} key={label}><i>{index < step ? <FiCheck /> : index + 1}</i>{label}</span>)}</nav>}
-    <section className="teacher-auth-card"><h1>{signup ? "Join the TPK team" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? ["Choose your campus and enter your details.", "Add your contact details.", "Set a password for your teacher account."][step] : "Sign in with your email address or WhatsApp number."}</p>
+    <section className="teacher-auth-card"><h1>{signup ? "Join the TPK team" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? ["Choose your campus and enter your details.", "Add your contact details.", "Set a password for your teacher account."][step] : "Sign in to your teacher dashboard."}</p>
       <form className="teacher-auth-form" onSubmit={submit} ref={signup ? signupFormRef : undefined}>{signup ? <>
         {step === 0 && <><div className="teacher-photo-row"><ProfilePhotoEditor value={values.profilePhoto} onChange={(profilePhoto) => update("profilePhoto", profilePhoto)} /></div><div className="teacher-field-label">
           <span>Campus</span>
@@ -204,7 +204,35 @@ export function TeacherAuth({ mode }: Props) {
         {step === 1 && <>{phoneField("whatsappNumber", "WhatsApp Number", "Enter the 10 Nigerian digits after +234.")}<label className="teacher-wa-consent"><input type="checkbox" checked={values.whatsappConsent} onChange={(event) => update("whatsappConsent", event.currentTarget.checked)} /><span>I agree to receive ministry-related WhatsApp messages from TribePetra Kids. I can change this in Settings at any time.</span></label>{phoneField("mobileNumber", "Mobile Number", "Leave blank if same as WhatsApp number.")}{field("email", "Email Address", "email", "email")}<label htmlFor="teacher-residentialAddress">House Address<textarea autoComplete="street-address" id="teacher-residentialAddress" name="street-address" required value={values.residentialAddress} onChange={(event) => update("residentialAddress", event.currentTarget.value)} onInput={(event) => update("residentialAddress", event.currentTarget.value)} placeholder="House number, street, area, city" /><small>Your saved browser address can be autofilled here.</small></label></>}
         {step === 2 && <><label htmlFor="teacher-password">Password<span className="teacher-password-field"><input autoComplete="new-password" id="teacher-password" minLength={8} name="password" type={showPassword ? "text" : "password"} required value={values.password} onChange={(event) => update("password", event.currentTarget.value)} onInput={(event) => update("password", event.currentTarget.value)} /><button aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((shown) => !shown)} type="button">{showPassword ? <FiEyeOff /> : <FiEye />}</button></span><span aria-live="polite" className={`password-strength strength-${strength.score}`}><span className="password-strength-track"><i style={{ width: `${strength.score * 20}%` }} /></span><b>{strength.label}</b><small>{strength.hint}</small></span></label><label htmlFor="teacher-confirmPassword">Confirm Password<input autoComplete="new-password" id="teacher-confirmPassword" minLength={8} name="confirmPassword" type={showPassword ? "text" : "password"} required value={values.confirmPassword} onChange={(event) => update("confirmPassword", event.currentTarget.value)} onInput={(event) => update("confirmPassword", event.currentTarget.value)} />{values.confirmPassword && <small className={values.confirmPassword === values.password ? "password-match" : "password-mismatch"}>{values.confirmPassword === values.password ? "Passwords match." : "Passwords do not match yet."}</small>}</label></>}
         <div className={`teacher-auth-actions${step > 0 ? " has-back" : ""}`}>{step > 0 && <button className="teacher-auth-secondary" type="button" onClick={() => setStep((current) => current - 1)}><FiArrowLeft /> Back</button>}{step < 2 ? <button className="teacher-auth-submit" disabled={busy} type="button" onClick={continueSignup}>Continue <FiArrowRight /></button> : <button className="teacher-auth-submit" disabled={busy || !canContinue} type="submit">{busy ? "Creating account..." : "Create account"}</button>}</div>
-        </> : <><label htmlFor="teacher-identifier">Email or WhatsApp number<input placeholder="Your email or phone number" autoComplete="username" id="teacher-identifier" name="identifier" required value={login.identifier} onChange={(event) => setLogin({ ...login, identifier: event.currentTarget.value })} onInput={(event) => setLogin({ ...login, identifier: event.currentTarget.value })} /></label><label htmlFor="teacher-login-password">Password<span className="teacher-password-field"><input placeholder="Enter your password" autoComplete="current-password" id="teacher-login-password" name="password" type={showPassword ? "text" : "password"} required value={login.password} onChange={(event) => setLogin({ ...login, password: event.currentTarget.value })} onInput={(event) => setLogin({ ...login, password: event.currentTarget.value })} /><button aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((shown) => !shown)} type="button">{showPassword ? <FiEyeOff /> : <FiEye />}</button></span></label><Link className="forgot-password" href="mailto:admin@petrachurch.ng?subject=TPK%20password%20reset">Forgot password?</Link><button className="teacher-auth-submit teacher-login-submit" disabled={busy || !loginReady} type="submit">{busy ? "Signing in..." : "Sign in"}</button></>}
+        </> : <>
+          <label htmlFor="teacher-identifier">Email or WhatsApp number
+            <span className="login-field">
+              <FiUser aria-hidden />
+              <input placeholder="Email or phone number" autoComplete="username" id="teacher-identifier" name="identifier"
+                required value={login.identifier} onChange={event => setLogin({ ...login, identifier: event.currentTarget.value })}
+                onInput={event => setLogin({ ...login, identifier: event.currentTarget.value })} />
+            </span>
+          </label>
+          <div className="login-password">
+            <div className="login-password-label">
+              <label htmlFor="teacher-login-password">Password</label>
+              <Link className="forgot-password" href="mailto:admin@petrachurch.ng?subject=TPK%20password%20reset">Forgot password?</Link>
+            </div>
+            <span className="teacher-password-field login-field">
+              <FiLock aria-hidden />
+              <input placeholder="Enter password" autoComplete="current-password" id="teacher-login-password" name="password"
+                type={showPassword ? "text" : "password"} required value={login.password}
+                onChange={event => setLogin({ ...login, password: event.currentTarget.value })}
+                onInput={event => setLogin({ ...login, password: event.currentTarget.value })} />
+              <button aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(shown => !shown)} type="button">
+                {showPassword ? <FiEyeOff /> : <FiEye />}
+              </button>
+            </span>
+          </div>
+          <button className="teacher-auth-submit teacher-login-submit" disabled={busy || !loginReady} type="submit">
+            {busy ? "Signing in…" : "Sign in"}<FiArrowRight aria-hidden />
+          </button>
+        </>}
         {error && <p className="teacher-auth-error" role="alert"><FiAlertCircle /><span>{error}</span></p>}{message && <p className="teacher-auth-message" role="status"><FiCheck /><span>{message}</span></p>}
       </form><p className="teacher-auth-switch">{signup ? "Already registered?" : "Need an account?"} <Link href={signup ? "/teacher/login" : "/teacher/sign-up"}>{signup ? "Sign in" : "Register"}</Link></p>
     </section>

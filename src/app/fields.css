@@ -34,6 +34,11 @@ html:not([data-event-appearance="event"]) body :is(.parent-shell,main.content,[r
   & input:is([type="checkbox"],[type="radio"]){accent-color:var(--forest)}
   & .teacher-auth-form :is(input:not([type="checkbox"],[type="file"],[type="range"]),.app-select,.app-dropdown-trigger){width:100%}
   & .teacher-password-field input{padding-right:54px!important}
+  & .teacher-auth-card .teacher-auth-form .login-field input{
+    min-height:50px!important;border-radius:13px!important;padding-left:42px!important;
+    border-color:#d6d1c9!important;letter-spacing:-.015em;
+  }
+  & .teacher-auth-form .login-field input:focus{border-color:var(--forest)!important}
   & .teacher-date-fields input{padding-inline:5px!important}
   & .teacher-phone-control .app-dropdown-trigger{padding-inline:10px!important}
   & :is(.pc-card,.new-reg-card,.sibling-registration,.event-form) label {line-height:1.5;color:var(--ink);font-weight:550}

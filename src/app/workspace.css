@@ -22,7 +22,7 @@ body .sidebar .brand { gap:9px; padding:0 10px 20px; margin:0 0 20px; border-bot
 body .sidebar .brand:after,body .sidebar-tagline { display:none }
 body .sidebar .brand small { font:700 21px/1.25 var(--font-body); letter-spacing:-.03em }
 body .sidebar .brand-logos img { width:50px; height:50px; box-shadow:none }
-body .sidebar .side-label { margin:0 12px 10px; font-size:10px; letter-spacing:.16em; color:#c2d5c6 }
+body .sidebar .side-label { margin:0 12px 10px; font-size:10px; letter-spacing:.055em; color:#c2d5c6 }
 body .sidebar .side-group { gap:3px; padding:0; margin-bottom:24px; border:0 }
 body .sidebar .side-group a { font-size:13px; min-height:43px; gap:12px; font-weight:600; border-radius:22px; padding-inline:12px }
 body .sidebar .side-group a .side-icon { width:18px; height:18px; border:0; background:none; color:#dde9d9 }
@@ -92,7 +92,7 @@ body .universal-open i { width:7px; height:7px; box-shadow:none }
 @media screen {
   body :is(main.content,.volunteer-shell) h1 {
     margin:0!important; font:700 clamp(32px,3vw,42px)/1.16 var(--font-display)!important;
-    letter-spacing:-.05em!important; overflow-wrap:anywhere;
+    letter-spacing:-.03em!important; overflow-wrap:anywhere;
   }
   body main.content :is(header,.panel-heading,.section-heading,.card-title) h2,
   body main.content :is(.panel,.records-card,.event-card,.class-card,.curriculum-class-card,.classroom-discussions,.event-appearance-setting,.notification-settings)>h2 {
@@ -103,7 +103,7 @@ body .universal-open i { width:7px; height:7px; box-shadow:none }
   body main.content .intro {
     margin:7px 0 0!important; font:400 14px/1.5 var(--font-body)!important; letter-spacing:normal!important; color:var(--muted);
   }
-  body main.content :is(.eyebrow,.section-kicker){font-size:10px;line-height:1.4;font-weight:700;letter-spacing:.14em}
+  body main.content :is(.eyebrow,.section-kicker){font-size:10px;line-height:1.4;font-weight:700;letter-spacing:.055em}
   body main.content :is(.overview-header,.guardian-header,.team-heading,.child-header,.cw-heading,.events-heading,.curriculum-heading,.roster-heading,.teacher-attendance-heading,.friendship-heading) {margin:0 0 23px;padding-top:0;gap:14px;flex-wrap:wrap}
   body main.content :is(.metrics,.child-summary,.team-cards,.family-summary,.guardian-summary,.cw-metrics,.report-cards,.pickup-metrics,.teacher-attendance-stats,.event-stats,.curriculum-stats,.followup .cards,.checkin-stats) {
     gap:16px; margin:0 0 20px; min-width:0;align-items:stretch;

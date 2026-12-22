@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FiArrowUpRight, FiCheckCircle, FiHome, FiPlusCircle, FiUser, FiUserPlus } from "react-icons/fi";
+import { FiArrowUpRight, FiUser } from "react-icons/fi";
 
 const familyLinks = [
-  { href: "/check-in/parent", icon: FiCheckCircle, short: "Check-in", title: "Check in my children", hint: "Use your registered phone number to choose who’s here today.", photo: 10 },
-  { href: "/check-in/parent?flow=new", icon: FiPlusCircle, short: "Register", title: "Register my family", hint: "First time here? Add your family details and check in for service.", photo: 4 },
-  { href: "/families/add-child", icon: FiUserPlus, short: "Sibling", title: "Add a sibling", hint: "Add another child to your family using the same guardian details.", photo: 5 },
+  { href: "/check-in/parent", title: "Check in my children", hint: "Find your family with your phone number.", photo: 10 },
+  { href: "/check-in/parent?flow=new", title: "Register my family", hint: "New here? Start with your family details.", photo: 4 },
+  { href: "/families/add-child", title: "Add a sibling", hint: "Use your saved guardian details.", photo: 5 },
 ];
 
 export function PublicHome() {
@@ -33,7 +33,7 @@ export function PublicHome() {
         </div>
       </section>
       <section className="welcome-family" id="family">
-        <h2>How can we help your family?</h2>
+        <h2>Family services</h2>
         <div>
           {familyLinks.map(({ href, title, hint, photo }) => (
             <Link key={href} href={href}>
@@ -44,12 +44,7 @@ export function PublicHome() {
           ))}
         </div>
       </section>
-      <footer>Need help? Ask a volunteer at the check-in desk.</footer>
-      <nav className="tpk-dock" aria-label="Family navigation">
-        <a href="#home"><FiHome/>Home</a>
-        {familyLinks.map(({href,icon:Icon,short})=><Link key={href} href={href}><Icon/>{short}</Link>)}
-        <Link href="/teacher/login"><FiUser/>Teachers</Link>
-      </nav>
+      <footer>Need help? Ask our check-in team.</footer>
     </div>
   );
 }
