@@ -1,5 +1,7 @@
 "use client";
 
+import { RoleBadge } from "@/components/role-badge";
+import { downloadCsv } from "@/lib/report-export";
 import { PersonRecord, TitleFlower } from "@/components/person-record";
 import { FilterToggle } from "@/components/filter-toggle";
 import { DataTable } from "@/components/data-table";
@@ -41,6 +43,8 @@ import "./teacher-profile-polish.css";
 type Onboarding = "PROBATION" | "ONBOARDED";
 type SubUnit = { id: number; name: string; description?: string | null; isActive?: boolean; assignedCount?: number };
 type Member = {
+  globalAdmin?: boolean;
+  badge?: "minister" | "admin" | "teacher";
   id: number;
   name: string;
   firstName?: string;
@@ -89,8 +93,11 @@ const niceDate = (value?: string | null) =>
       }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
     : "—";
 const personName = (member: Member) =>
-  member.name ||
-  [member.title, member.firstName, member.lastName].filter(Boolean).join(" ");
+  member.name || [member.firstName, member.lastName].filter(Boolean).join(" ");
+const displayName = (member: Member) => {
+  const title = member.badge === "minister" ? "Min." : member.title || (member.gender === "FEMALE" ? "Auntie" : member.gender === "MALE" ? "Uncle" : "");
+  return [title,personName(member).replace(/^(?:Auntie|Uncle|Min\.?)\s+/i,"")].filter(Boolean).join(" ");
+};
 const initials = (member: Member) =>
   `${member.firstName?.[0] || member.name?.[0] || "T"}${member.lastName?.[0] || ""}`.toUpperCase();
 const genderLabel = (gender?: string | null) =>
@@ -205,7 +212,7 @@ export default function TeamPage() {
       probation: members.filter((item) => item.onboardingStatus === "PROBATION")
         .length,
       superAdmins: members.filter(
-        (item) => item.accessLevel === "TPK_SUPER_ADMIN",
+        (item) => !item.globalAdmin && item.accessLevel === "TPK_SUPER_ADMIN",
       ).length,
     }),
     [members],
@@ -213,7 +220,7 @@ export default function TeamPage() {
   const shown = useMemo(() => {
     const filtered = members.filter((item) => {
         const searchable = [
-          personName(item),
+          displayName(item),
           item.email,
           item.whatsappNumber,
           item.mobileNumber,
@@ -279,7 +286,7 @@ export default function TeamPage() {
   function exportTeam(kind: "CSV" | "PDF") {
     setExportOpen(false);
     const rows = shown.map((item) => ({
-      Teacher: personName(item),
+      Teacher: displayName(item),
       WhatsApp: item.whatsappNumber || "",
       Mobile: item.mobileNumber || "",
       Email: item.email || "",
@@ -293,28 +300,15 @@ export default function TeamPage() {
       "Role this week": item.currentAssignment || "—",
       Gender: genderLabel(item.gender),
       "Access Level":
-        accessLabel(item.accessLevel),
+        item.globalAdmin ? "Global Admin" : accessLabel(item.accessLevel),
     }));
     if (kind === "CSV") {
-      const csv = [
-        Object.keys(rows[0] || {}).join(","),
-        ...rows.map((row) =>
-          Object.values(row)
-            .map((value) => `\"${String(value).replaceAll('"', '""')}\"`)
-            .join(","),
-        ),
-      ].join("\n");
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "TPK-team.csv";
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadCsv("TPK-team.csv", "Teacher,WhatsApp,Mobile,Email,Date of birth,Subunit,Onboarding status,Account status,Role this week,Gender,Access level".split(","), rows.map(row=>Object.values(row)));
       return;
     }
     void Promise.all(shown.map(member=>loadPdfAvatar(member.profileImageUrl))).then(photos=>downloadTablePdf("TPK-team-directory.pdf", {
       title:"TPK Team",
-      subtitle:`Team directory | Mabushi (Regional) Campus | ${rows.length} teachers in the selected view`,
+      subtitle:`Team directory | ${rows.length} teachers in the selected view`,
       columns:["S/N","Photo","Teacher","Phone number","Email","Subunit","Role this week"],
       widths:[.35,.45,1.5,1,1.65,1.1,1.4],photos,photoColumn:1,avatarNames:rows.map(row=>row.Teacher),
       rows:rows.map((row,index)=>[String(index+1),"",row.Teacher,row.WhatsApp||row.Mobile||"Not recorded",row.Email||"Not recorded",row.Subunit,row["Role this week"]]),
@@ -325,7 +319,7 @@ export default function TeamPage() {
     const birthday = member.birthDayMonth || member.birthDate;
     const gender = genderLabel(member.gender);
     return (
-      <PersonRecord key={member.id} card={card} name={personName(member)}
+      <PersonRecord key={member.id} card={card} name={displayName(member)} badge={<RoleBadge person={member}/>}
         avatar={<Avatar member={member} />} onOpen={() => openMember(member)}
         detail={isSuper ? member.email || member.whatsappNumber : undefined}>
         <span className="person-fact">
@@ -440,7 +434,7 @@ export default function TeamPage() {
                     <div className="teacher">
                       <Avatar member={member} />
                       <span>
-                        <b>{personName(member)}</b>
+                        <b>{displayName(member)}<RoleBadge person={member}/></b>
                         <small>
                           {isSuper
                             ? member.email ||
@@ -575,7 +569,7 @@ function Avatar({ member }: { member: Member }) {
   const [imageFailed, setImageFailed] = useState(false);
   return member.profileImageUrl && !imageFailed ? (
     <img
-      className="avatar"
+      className="avatar" style={{objectPosition:"center 34%"}}
       src={mediaUrl(member.profileImageUrl)}
       alt={`${personName(member)} profile`}
       onError={() => setImageFailed(true)}
@@ -668,7 +662,7 @@ function TeacherDrawer({
         <header className="drawer-header">
           <Avatar member={member} />
           <div>
-            <small className="profile-kicker">Teacher profile</small><h2>{personName(member)}</h2>
+            <small className="profile-kicker">Teacher profile</small><h2>{displayName(member)}<RoleBadge person={member}/></h2>
             <p>TPK Teacher</p>
             <OnboardingBadge member={member} />
           </div>
@@ -902,7 +896,7 @@ function TeacherDrawer({
                   Access level
                   <AppSelect
                     value={member.accessLevel || "TPK_ADMIN"}
-                    disabled={saving || member.id === undefined}
+                    disabled={member.globalAdmin || saving || member.id === undefined}
                     onChange={(event) =>
                       manageAccess(
                         event.target.value as "TPK_ADMIN" | "TPK_FOLLOW_UP_ADMIN" | "TPK_SUPER_ADMIN",
@@ -1016,8 +1010,11 @@ function TeacherRosterPanel({ member }: { member: Member }) {
   useEffect(() => { void load(); }, [load]);
   const exportRoster = (kind: "CSV" | "PDF") => {
     const rows = activities.map((item) => ({ Date: niceDate(item.assignmentDate), Service: item.serviceName, "Class / Duty": item.className || item.dutyName, Status: teacherRosterStatus(item, today) }));
-    if (kind === "CSV") { const csv = [Object.keys(rows[0] || {}).join(","), ...rows.map((row) => Object.values(row).map((value) => `\"${String(value).replaceAll('"', '""')}\"`).join(","))].join("\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const link = document.createElement("a"); link.href = url; link.download = `${personName(member).replaceAll(" ", "-").toLowerCase()}-${month.toISOString().slice(0, 7)}-roster.csv`; link.click(); URL.revokeObjectURL(url); return; }
-    void loadPdfAvatar(member.profileImageUrl).then(photo=>downloadTablePdf(`TPK-${personName(member).replace(/[^a-z0-9]+/gi,"-")}-${month.toISOString().slice(0,7)}-roster.pdf`,{identity:{name:personName(member),photo,label:"Teacher roster"},title:"Teaching roster",subtitle:`${monthLabel} | ${rows.length} responsibilities | Mabushi (Regional) Campus`,columns:["Date","Service","Class / Duty","Subunit"],widths:[.8,1.4,1.5,1.3],rows:rows.map(row=>[row.Date,row.Service,row["Class / Duty"],member.subUnits?.map(unit=>unit.name).join(", ")||"Not assigned"])})).catch(reason=>setError(reason instanceof Error?reason.message:"We could not download this roster."));
+    if (kind === "CSV") {
+      downloadCsv(`${personName(member).replaceAll(" ", "-").toLowerCase()}-${month.toISOString().slice(0, 7)}-roster.csv`, "Date,Service,Class / Duty,Status".split(","), rows.map(row=>Object.values(row)));
+      return;
+    }
+    void loadPdfAvatar(member.profileImageUrl).then(photo=>downloadTablePdf(`TPK-${personName(member).replace(/[^a-z0-9]+/gi,"-")}-${month.toISOString().slice(0,7)}-roster.pdf`,{identity:{name:personName(member),photo,label:"Teacher roster"},title:"Teaching roster",subtitle:`${monthLabel} | ${rows.length} responsibilities`,columns:["Date","Service","Class / Duty","Subunit"],widths:[.8,1.4,1.5,1.3],rows:rows.map(row=>[row.Date,row.Service,row["Class / Duty"],member.subUnits?.map(unit=>unit.name).join(", ")||"Not assigned"])})).catch(reason=>setError(reason instanceof Error?reason.message:"We could not download this roster."));
   };
   const served = activities.filter((item) => teacherRosterStatus(item, today) === "Served").length;
   const upcoming = activities.filter((item) => teacherRosterStatus(item, today) === "Upcoming").length;

@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadCsv } from "@/lib/report-export";
 import { TitleFlower } from "@/components/person-record";
 import { FilterToggle } from "@/components/filter-toggle";
 import { RosterViews } from "./roster-views";
@@ -475,22 +476,7 @@ export default function RosterPage() {
     })));
     if(!rows.length){setNotice("There are no duties to export for these filters.");return;}
     if (kind === "CSV") {
-      const csv = [
-        Object.keys(
-          rows[0] || { Date: "", Duty: "", Teachers: "", Status: "" },
-        ).join(","),
-        ...rows.map((row) =>
-          Object.values(row)
-            .map((value) => `"${String(value).replaceAll('"', '""')}"`)
-            .join(","),
-        ),
-      ].join("\n");
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `TPK-${monthKey}-${tab.toLowerCase()}-roster.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadCsv(`TPK-${monthKey}-${tab.toLowerCase()}-roster.csv`, "Date,Service,Duty,Teachers,Status".split(","), rows.map(row=>Object.values(row)));
       return;
     }
     printBrandedDocument({
@@ -529,28 +515,14 @@ export default function RosterPage() {
         Status: assignment.status,
       }));
     if (kind === "CSV") {
-      const csv = [
-        "Date,Service,Responsibility,Status",
-        ...rows.map((row) =>
-          Object.values(row)
-            .map((value) => '"' + String(value).replaceAll('"', '""') + '"')
-            .join(","),
-        ),
-      ].join("\n");
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download =
-        "TPK-" +
+      downloadCsv("TPK-" +
         item.teacherName.replaceAll(/\s+/g, "-").toLowerCase() +
         "-" +
         monthKey +
-        "-roles.csv";
-      link.click();
-      URL.revokeObjectURL(url);
+        "-roles.csv", "Date,Service,Responsibility,Status".split(","), rows.map(row=>Object.values(row)));
       return;
     }
-    void loadPdfAvatar(item.profileImageUrl).then(photo=>downloadTablePdf(`TPK-${item.teacherName.replace(/[^a-z0-9]+/gi,"-")}-${monthKey}-roster.pdf`,{identity:{name:item.teacherName,photo,label:"Teacher roster"},title:"Teaching roster",subtitle:`${formatMonth(monthDate)} | Mabushi (Regional) Campus`,columns:["Date","Service","Responsibility","Status"],widths:[.8,1.3,1.7,.8],rows:rows.map(row=>[row.Date,row.Service,row.Responsibility,row.Status])})).catch(reason=>setError(reason instanceof Error?reason.message:"We could not download this teacher’s roster."));
+    void loadPdfAvatar(item.profileImageUrl).then(photo=>downloadTablePdf(`TPK-${item.teacherName.replace(/[^a-z0-9]+/gi,"-")}-${monthKey}-roster.pdf`,{identity:{name:item.teacherName,photo,label:"Teacher roster"},title:"Teaching roster",subtitle:`${formatMonth(monthDate)}`,columns:["Date","Service","Responsibility","Status"],widths:[.8,1.3,1.7,.8],rows:rows.map(row=>[row.Date,row.Service,row.Responsibility,row.Status])})).catch(reason=>setError(reason instanceof Error?reason.message:"We could not download this teacher’s roster."));
   }
   async function sendTeacherReminder(
     teacherId: number,

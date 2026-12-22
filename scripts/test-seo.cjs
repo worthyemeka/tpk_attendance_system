@@ -14,6 +14,9 @@ const seo = load('src/lib/seo.ts', { VERCEL_ENV: 'production' });
 const campuses = load('src/lib/teacher-campuses.ts');
 assert.equal(campuses.teacherCampusName('PETRA-LEKKI'), 'TPK Lekki');
 assert.equal(campuses.teacherCampusName('PETRA-MABUSHI'), 'TPK Abuja');
+assert.deepEqual(Object.keys(campuses.teacherCampuses).sort(), ['PETRA-LEKKI','PETRA-MABUSHI']);
+assert.equal(campuses.teacherCampusName(null), 'TribePetra Kids');
+assert.equal(campuses.teacherCampusName('UNASSIGNED'), 'TribePetra Kids');
 for (const route of ['/teacher/login', '/teacher/sign-up', '/teacher/verify']) {
   const keywords = seo.pageMetadata(route).keywords;
   assert.equal(campuses.teacherBrand, 'TPK Global');

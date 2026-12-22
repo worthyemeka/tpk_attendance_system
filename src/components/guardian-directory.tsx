@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadCsv } from "@/lib/report-export";
 import { FilterToggle } from "./filter-toggle";
 import { PersonRecord, TitleFlower } from "./person-record";
 import { DataTable } from "./data-table";
@@ -216,16 +217,8 @@ export function GuardianDirectory() {
   };
   const pages = Math.max(1, Math.ceil(total / 25));
   const csv = () => {
-    const lines = [
-      [
-        "Guardian",
-        "Relationship",
-        "Primary phone",
-        "Email",
-        "Children",
-        "Pickup access",
-      ].join(","),
-      ...rows.map((r) =>
+    downloadCsv("guardians.csv", ["Guardian","Relationship","Primary phone","Email","Children","Pickup access"],
+      rows.map((r) =>
         [
           name(r),
           r.relationship,
@@ -235,19 +228,7 @@ export function GuardianDirectory() {
           r.primaryGuardian
             ? `Guardian${r.additionalPickupCount ? ` +${r.additionalPickupCount}` : ""}`
             : "Authorised",
-        ]
-          .map((x) => `"${String(x).replaceAll('"', '""')}"`)
-          .join(","),
-      ),
-    ];
-    const url = URL.createObjectURL(
-      new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "tpk-guardians.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+        ]));
     setExportOpen(false);
   };
   return (
@@ -315,7 +296,7 @@ export function GuardianDirectory() {
                 <button
                   onClick={() => {
                     setExportOpen(false);
-                    void downloadTablePdf("TPK-guardians.pdf",{title:"Guardians",subtitle:`${rows.length} guardians in the selected view | Mabushi (Regional) Campus`,columns:["S/N","Guardian","Relationship","Phone","Email","Children"],widths:[.3,1.4,.8,1,1.4,1.5],rows:rows.map((r,i)=>[String((page-1)*perPage+i+1),`${r.firstName} ${r.lastName}`,r.relationship,r.primaryPhone,r.email||"Not recorded",r.childrenNames||"No children linked"])}).catch(reason=>setError(reason instanceof Error?reason.message:"We could not export guardians."));
+                    void downloadTablePdf("TPK-guardians.pdf",{title:"Guardians",subtitle:`${rows.length} guardians in the selected view`,columns:["S/N","Guardian","Relationship","Phone","Email","Children"],widths:[.3,1.4,.8,1,1.4,1.5],rows:rows.map((r,i)=>[String((page-1)*perPage+i+1),`${r.firstName} ${r.lastName}`,r.relationship,r.primaryPhone,r.email||"Not recorded",r.childrenNames||"No children linked"])}).catch(reason=>setError(reason instanceof Error?reason.message:"We could not export guardians."));
                   }}
                 >
                   PDF

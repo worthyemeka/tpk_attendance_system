@@ -1,5 +1,6 @@
 "use client";
 
+import { printBrandedDocument } from "@/lib/branded-print";
 import { DataTable } from "./data-table";
 import { AppSelect } from "@/components/app-dropdown";
 import Link from "next/link";
@@ -97,9 +98,15 @@ export function PeopleDirectory({ kind }: { kind: Kind }) {
   }
   function printProfile() {
     if (!detail || !selected) return;
-    const guardians = ((detail.guardians as Array<{ firstName:string; lastName:string; primaryPhone:string }> | undefined) || []).map(item => `${item.firstName} ${item.lastName} · ${item.primaryPhone}`).join("<br>") || "—";
-    const win = window.open("", "_blank", "noopener,noreferrer"); if (!win) return;
-    win.document.write(`<!doctype html><title>${selected.firstName} ${selected.lastName} · TPK record</title><style>body{font-family:Arial,sans-serif;margin:42px;color:#0b1c3c}h1{font-family:Georgia,serif}dt{font-weight:700;margin-top:16px}dd{margin:4px 0}</style><h1>TribePetra Kids child record</h1><p>${selected.firstName} ${selected.lastName}</p><dl><dt>Class</dt><dd>${selected.className || "—"}</dd><dt>Date of birth</dt><dd>${String(detail.dateOfBirth || "—")}</dd><dt>Gender</dt><dd>${pretty(String(detail.gender || ""))}</dd><dt>Parents / guardians</dt><dd>${guardians}</dd><dt>Authorised pickup</dt><dd>${((detail.authorisedPickups as Array<{ firstName:string; lastName:string; phone:string }> | undefined) || []).map(item => `${item.firstName} ${item.lastName}${item.phone ? ` · ${item.phone}` : ""}`).join("<br>") || "No additional authorised pickup"}</dd></dl><script>window.print()</script>`); win.document.close();
+    const guardians = ((detail.guardians as Array<{ firstName:string; lastName:string; primaryPhone:string }> | undefined) || []).map(item => `${item.firstName} ${item.lastName} · ${item.primaryPhone}`).join("\n") || "—";
+    const pickups = (detail.authorisedPickups as {firstName:string;lastName:string;phone:string}[] || [])
+      .map(item => `${item.firstName} ${item.lastName} ${item.phone || ""}`.trim()).join("\n");
+    printBrandedDocument({eyebrow:"Child profile", title:`${selected.firstName} ${selected.lastName}`,
+      subtitle:"Family and pickup details", columns:["Field","Details"],rows:[
+        ["Class",selected.className || "—"],["Date of birth",String(detail.dateOfBirth || "—")],
+        ["Gender", pretty(String(detail.gender || ""))],["Parents / guardians",guardians],
+        ["Authorised pickup",pickups || "No additional authorised pickup"]
+      ]});
   }
 
   const children = rows as Child[]; const guardians = rows as Guardian[]; const families = rows as Family[];
@@ -111,7 +118,7 @@ export function PeopleDirectory({ kind }: { kind: Kind }) {
     <header className="directory-header"><div><p className="eyebrow">People</p><h1>{copy[kind].title}</h1><p className="intro">{copy[kind].description}</p></div>{kind === "children" && <Link href="/account/check-in/assisted" className="add-child">+<span>Add Child</span></Link>}</header>
     {kind === "children" && <section className="directory-metrics" aria-label="Child record summary"><Metric icon={<FiUsers />} value={total || children.length} label="Registered children" tone="green" /><Metric icon={<FiUserCheck />} value={activeCount} label="Active" tone="blue" /><Metric icon={<FiFileText />} value={complete} label="Complete profiles" tone="amber" /><Metric icon={<FiAlertTriangle />} value={Math.max(0, children.length - complete)} label="Need information" tone="red" /></section>}
     <section className="directory-panel"><div className="directory-tools"><label className="search"><FiSearch /><input value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "children" ? "Search child, guardian or phone number…" : `Search ${kind.slice(0, -1)}…`} /></label>{kind === "children" && <><AppSelect aria-label="Filter by class" value={classId} onChange={event => setClassId(event.target.value)}><option value="">All classes</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</AppSelect><AppSelect aria-label="Filter by visit type" value={visitType} onChange={event => setVisitType(event.target.value)}><option value="">All visits</option><option value="FIRST_TIMER">First-timer</option><option value="RETURNING">Returning</option></AppSelect><AppSelect aria-label="Filter by status" value={active} onChange={event => setActive(event.target.value)}><option value="">All statuses</option><option value="1">Active</option><option value="0">Inactive</option></AppSelect><label className="month-filter"><span>Attendance month</span><input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>{hasFilters && <button className="filter-button" type="button" onClick={resetFilters}><FiFilter />Clear filters</button>}</>}</div>
-      <div className="records-toolbar"><p>{loading ? "Loading live records…" : `${total || rows.length} ${kind === "children" ? "children" : `${kind.slice(0, -1)} records`}`}</p>{kind === "children" && <button className="export-button" onClick={() => window.print()}><FiDownload />Export</button>}</div>
+      <div className="records-toolbar"><p>{loading ? "Loading live records…" : `${total || rows.length} ${kind === "children" ? "children" : `${kind.slice(0, -1)} records`}`}</p>{kind === "children" && <button className="export-button" onClick={() => printBrandedDocument({eyebrow:"People", title:"Children", subtitle:"Current directory results",columns:["Child","Class","Guardians"],rows:(rows as Child[]).map(child => [`${child.firstName} ${child.lastName}`,child.className,child.guardianNames])})}><FiDownload />Export</button>}</div>
       {error ? <p className="directory-error">{error}</p> : kind === "children" ? <ChildrenTable rows={children} onView={openChild} /> : kind === "guardians" ? <GuardiansTable rows={guardians} /> : <FamiliesTable rows={families} />}
       {kind === "children" && !loading && <p className="showing">Showing {rows.length ? `1–${rows.length}` : "0"} of {total || rows.length} children</p>}
     </section>

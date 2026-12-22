@@ -95,7 +95,7 @@ export function StaffWorkspace({children}:{children:ReactNode}) {
     <main className="content">
       {/* Omit shortcuts to hidden pages, including links with filters or nested routes. */}
       {hidden.length>0 && <style>{hidden.map(key=>'main.content a:is([href="/account/'+key+'"],[href^="/account/'+key+'/"],[href^="/account/'+key+'?"],[href^="/account/'+key+'#"]){display:none!important}').join("\n")}</style>}
-      <AdminTopbar/>
+      {pathname !== "/account/global" && <AdminTopbar/>}
       {blocked ? <section className="module-settings"><h1>This page is hidden at your campus</h1>
         <Link href="/account/overview">Back to overview</Link>
         {readTeacherSession()?.accessLevel==="TPK_SUPER_ADMIN" && <Link href="/account/settings">Manage modules</Link>}

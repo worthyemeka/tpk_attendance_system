@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadCsv } from "@/lib/report-export";
 import { DataTable } from "./data-table";
 import { useEffect, useState } from "react";
 import { FiDownload, FiUsers } from "react-icons/fi";
@@ -30,9 +31,7 @@ export function FirstTimersReport({year,month,onMonthChange}:{year:number;month:
   const rows=weeks.flatMap(week=>week.children.map(child=>[dateLabel(week.serviceDate),`${child.firstName} ${child.lastName}`,child.className,child.serviceName]));
   const title=new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(year,month-1,1)));
   function exportCsv(){
-    const safe=(value:string)=>`"${(/^[=+@\-\t\r]/.test(value)?"'":"")+value.replaceAll('"','""')}"`;
-    const text=[["Sunday","Child","Class","Service"],...rows].map(row=>row.map(safe).join(",")).join("\r\n");
-    const url=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=`TPK-first-timers-${report?.month}-${selected}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    downloadCsv(`TPK-first-timers-${report?.month}-${selected}.csv`, ["Sunday","Child","Class","Service"],rows);
   }
   function exportPdf(){printBrandedDocument({eyebrow:"Weekly first-timer report",title:`First-timers · ${title}`,subtitle:"Based on each child’s first recorded Sunday attendance. Later visits are not counted again.",stats:weeks.map(week=>({label:`Week ${week.week} · ${dateLabel(week.serviceDate)}`,value:week.count,note:week.upcoming?"Upcoming Sunday":undefined})),columns:["Sunday","Child","Class","Service"],rows});}
   return <section className="first-timers-report" aria-label="Weekly first-timer reports">

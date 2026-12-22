@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RoleBadge } from "./role-badge";
 import { readTeacherSession } from "@/lib/session";
 
-type Teacher = { firstName: string; title: "Auntie" | "Uncle" | "" };
+type Teacher = { firstName: string; title: "Auntie" | "Uncle" | "Min." | ""; accessLevel?: string };
 const fallbackTeacher: Teacher = { firstName: "there", title: "" };
 function timeGreeting(hour: number) { return hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"; }
 
@@ -19,5 +20,5 @@ export function UserGreeting() {
     return () => window.clearInterval(timer);
   }, []);
 
-  return <span>Good {timeGreeting(hour).toLowerCase()}, {[teacher.title, teacher.firstName].filter(Boolean).join(" ")}.</span>;
+  return <span>Good {timeGreeting(hour).toLowerCase()}, {[teacher.title, teacher.firstName].filter(Boolean).join(" ")}{teacher.accessLevel && <RoleBadge person={teacher}/>}</span>;
 }

@@ -1,3 +1,4 @@
+import { reportCampus } from "./report-export";
 import { mediaUrl, readTeacherSession } from "./session";
 import { pdfInitials } from "./table-pdf";
 export type PrintIdentity = {name:string;profileImageUrl?:string|null;label?:string};
@@ -15,6 +16,45 @@ const escapeHtml = (value: string | number | null | undefined) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+
+export function reportHeader() {
+  const base = escapeHtml(window.location.origin);
+  return `<header class="brand"><img src="${base}/brand/petra-logo.jpg" alt="Petra" />
+    <img src="${base}/brand/tpk-logo.png" alt="TPK" />
+    <strong>TribePetra Kids</strong><span>${escapeHtml(reportCampus())}</span></header>`;
+}
+
+export const reportStyles = () => `
+  @font-face{font-family:Outfit;src:url("${escapeHtml(window.location.origin)}/fonts/outfit.woff2") format("woff2");font-weight:100 900}
+  @page{size:A4;margin:14mm}
+  *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{margin:0;color:#231f48;background:white;font:400 11px/1.42 Outfit,Arial,sans-serif}
+  .brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:3px solid #ffca40;margin-bottom:24px;font-size:17px}
+  .brand img{width:42px;height:42px;object-fit:contain}
+  .brand span{margin-left:auto;background:#eee9ff;padding:6px 12px;border-radius:22px;font-size:12px;font-weight:600}
+  .eyebrow{font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#66549c;margin:0 0 4px}
+  h1{font-size:32px;letter-spacing:-1px;line-height:1.15;margin:0;overflow-wrap:anywhere}
+  .subtitle,h1+p{font-size:14px;color:#615e77;margin:7px 0 21px}
+  .stats,.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin-bottom:24px;break-inside:avoid}
+  .stat,.summary>div{padding:13px;background:#fff0bf;border-radius:14px}
+  :is(.stats,.summary)>div:nth-child(2){background:#daf4eb}
+  :is(.stats,.summary)>div:nth-child(3){background:#eee9ff}
+  :is(.stats,.summary)>div:nth-child(4){background:#ffe2d3}
+  .stat strong,.summary b{font-size:24px;display:block;line-height:1.15;margin-bottom:4px}
+  .stat small{display:block;color:#59536a}
+  .table-title,.footer,.notice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  h2,.table-title{break-after:avoid;margin:18px 0 8px}
+  h2{font-size:18px}.table-title h2{margin:0}.generated{color:#615e77;font-size:10px;text-align:right}.generated b,.notice b{display:block}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+  thead{display:table-header-group}tr,.detail,.notice,.footer{break-inside:avoid}
+  th,td{text-align:left;vertical-align:top;padding:9px 8px;overflow-wrap:anywhere;white-space:pre-line}
+  th{background:#231f48;color:white;font-weight:600}th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
+  tr:nth-child(even) td{background:#f7f6fb}td{border-bottom:1px solid #eceaf3}
+  .detail,.notice{margin-top:18px;border-radius:12px;padding:14px;background:#f7f6fb}
+  .detail h3{margin:0 0 6px}.detail-row{display:grid;grid-template-columns:1fr 2fr;gap:12px;padding:4px;overflow-wrap:anywhere}
+  .notice{background:#fff6da;justify-content:flex-start}.footer{margin-top:10px;font-weight:600;color:#635d7b}
+  @media screen{body{max-width:900px;margin:auto;padding:32px}}
+`;
 
 export function printBrandedDocument({
   eyebrow,
@@ -48,22 +88,18 @@ export function printBrandedDocument({
     timeStyle: "short",
   }).format(new Date());
   page.document.write(`<!doctype html>
-    <html><head><title>${escapeHtml(title)}</title><style>
-      @page{size:A4;margin:15mm}*{box-sizing:border-box}body{margin:0;color:#10213f;font-family:Arial,sans-serif;font-size:11px;background:#fff}
-      .brand{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e8e3dd;padding-bottom:18px}.brand-left{display:flex;align-items:center;gap:13px}.seal{width:54px;height:54px;border:2px solid #12213b;border-radius:50%;display:grid;place-items:center;font:italic 20px Georgia,serif}.campus{border-left:2px solid #ff6039;padding-left:13px;letter-spacing:2px;font-weight:800}.campus small{display:block;margin-top:5px;color:#68758b;font-size:8px;letter-spacing:2px}.kids{color:#f59b00;font:800 19px Georgia,serif;text-align:right}.kids small{display:block;color:#172a4c;font:italic 10px Georgia,serif}
-      .eyebrow{margin:31px 0 8px;color:#f05a34;text-transform:uppercase;letter-spacing:2px;font-weight:800;font-size:12px}h1{margin:0;font:700 34px Georgia,serif;letter-spacing:-1px} .subtitle{margin:8px 0 25px;color:#66758e;font-size:15px}.stats{display:grid;grid-template-columns:repeat(${Math.max(1, Math.min(stats.length, 4))},1fr);margin:0 0 25px;border-radius:14px;background:#fff9f4;overflow:hidden}.stat{min-height:82px;padding:16px;border-right:1px solid #e9dfd5}.stat:last-child{border-right:0}.stat strong{display:block;font-size:25px}.stat span{display:block;margin-top:5px;font-weight:800}.stat small{display:block;margin-top:3px;color:#6b7890}
-      .table-title{display:flex;justify-content:space-between;align-items:end;margin:0 0 11px}.table-title h2{margin:0;font:700 20px Georgia,serif}.generated{padding:9px 12px;border-radius:9px;background:#fff7e9;color:#765321;font-size:9px}.generated b{display:block;color:#172a4c;font-size:10px}table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dae3ef;border-radius:10px;overflow:hidden}th{padding:10px 8px;background:#f2f7fd;color:#315276;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.4px}td{padding:10px 8px;border-top:1px solid #e3e9f0;vertical-align:top;color:#31425f}tr:nth-child(even) td{background:#fcfdff}.details{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}.detail{padding:13px;border:1px solid #e5e1da;border-radius:10px}.detail h3{margin:0 0 9px;font:700 15px Georgia,serif}.detail-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #efede9}.detail-row:first-of-type{border-top:0}.detail-row span{color:#68758b}.notice{display:flex;gap:10px;margin-top:24px;padding:14px;border:1px solid #cfe4ff;border-radius:10px;background:#f1f8ff;color:#314d73}.notice b{display:block;margin-bottom:3px}.footer{position:relative;margin-top:24px;display:flex;justify-content:space-between;align-items:end;color:#64718a;font-size:9px}.footer strong{display:block;color:#172a4c;letter-spacing:2px}.footer:before{content:"";position:absolute;left:0;top:-8px;width:4px;height:29px;border-radius:5px;background:#ff6039}@media print{.footer{break-inside:avoid}}
-    </style></head><body>
-    <header class="brand"><div class="brand-left"><img src="${escapeHtml(window.location.origin)}/brand/petra-logo.jpg" alt="Petra Christian Centre" width="54" height="54" style="object-fit:contain"/><div class="campus">PETRA CHRISTIAN CENTRE<small>MABUSHI (REGIONAL) CAMPUS · PEOPLE · PURPOSE · POSSIBILITIES</small></div></div><img src="${escapeHtml(window.location.origin)}/brand/tpk-logo.png" alt="TribePetra Kids" width="64" height="64" style="object-fit:contain"/></header>
+    <html><head><title>${escapeHtml(title)}</title><style>${reportStyles()}</style></head><body>
+    ${reportHeader()}
     ${identity ? printIdentityHeader(identity) : ""}
     <p class="eyebrow">${escapeHtml(eyebrow)}</p><h1>${escapeHtml(title)}</h1><p class="subtitle">${escapeHtml(subtitle)}</p>
     ${stats.length ? `<section class="stats">${stats.map((stat) => `<div class="stat"><strong>${escapeHtml(stat.value)}</strong><span>${escapeHtml(stat.label)}</span>${stat.note ? `<small>${escapeHtml(stat.note)}</small>` : ""}</div>`).join("")}</section>` : ""}
-    <div class="table-title"><h2>Directory details</h2><div class="generated">Generated on<b>${escapeHtml(generated)}</b></div></div>
+    <div class="table-title"><h2>Records</h2><div class="generated">Generated on<b>${escapeHtml(generated)}</b></div></div>
     <table><thead><tr>${columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${columns.length}">No records found for this export.</td></tr>`}</tbody></table>
     ${sections.length ? `<section class="details">${sections.map((section) => `<article class="detail"><h3>${escapeHtml(section.title)}</h3>${section.rows.map((row) => `<div class="detail-row"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(row.value)}</b></div>`).join("")}</article>`).join("")}</section>` : ""}
     ${confidential ? `<section class="notice"><div>ⓘ</div><div><b>Confidential information</b>This document contains TPK information. Please handle responsibly and share only with authorised Petra leaders.</div></section>` : ""}
     ${printDownloaderFooter()}
-    <footer class="footer"><div><strong>TRIBEPETRA KIDS · MABUSHI (REGIONAL) CAMPUS</strong>CHECK IN · BELONG · GROW</div><div>Generated from the TribePetra Kids Management System</div></footer><script>window.addEventListener('load',function(){window.focus();window.setTimeout(function(){window.print();},120);});</script></body></html>`);
+    <footer class="footer">TribePetra Kids &nbsp; · &nbsp; ${escapeHtml(reportCampus())}</footer>
+    <script>window.addEventListener('load',async function(){await document.fonts.ready;window.focus();window.print()})</script></body></html>`);
   page.document.close();
 }
 
@@ -78,5 +114,5 @@ export function printIdentityHeader(identity?:PrintIdentity):string {
 export function printDownloaderFooter():string {
   const session=readTeacherSession();
   if(!session)return "";
-  return `<div style="margin-top:24px;padding-top:10px;border-top:1px solid #e3e7ed;color:#68758b;font:10px Arial;break-inside:avoid">Downloaded by ${escapeHtml(session.name||`${session.firstName} ${session.lastName}`)}</div>`;
+  return `<div style="margin-top:24px;padding-top:10px;border-top:1px solid #e3e7ed;color:#68758b;font-size:10px;break-inside:avoid">Downloaded by ${escapeHtml(session.name||`${session.firstName} ${session.lastName}`)}</div>`;
 }

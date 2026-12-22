@@ -3,6 +3,7 @@ import { FiChevronRight } from "react-icons/fi";
 
 type PersonProps = {
   name: string;
+  badge?: ReactNode;
   avatar: ReactNode;
   detail?: ReactNode;
   children?: ReactNode;
@@ -11,14 +12,14 @@ type PersonProps = {
 };
 
 /** One profile action and one reading order for both directory layouts. */
-export function PersonRecord({ name, avatar, detail, children, onOpen, card }: PersonProps) {
+export function PersonRecord({ name, badge, avatar, detail, children, onOpen, card }: PersonProps) {
   const description = useId();
   return (
     <button type="button" className={card ? "person-entry person-card" : "person-entry"}
       onClick={onOpen} aria-label={`Open ${name}’s profile`} aria-describedby={description}>
       <span className="person-portrait" aria-hidden="true">{avatar}</span>
       <span className="person-heading">
-        <strong>{name}</strong>
+        <strong>{name}{badge}</strong>
         {detail && <span>{detail}</span>}
       </span>
       <FiChevronRight className="person-arrow" aria-hidden="true" />

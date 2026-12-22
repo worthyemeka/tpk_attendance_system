@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../config.php';
 require_once __DIR__ . '/staff-session.php';
+require_once __DIR__ . '/workspace-roles.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') json_response([]);
 $db = db();
@@ -13,10 +14,10 @@ function teacher_input(): array { return $_POST ?: body(); }
 function teacher_request_origin(): string {
     return rtrim(getenv('TPK_FRONTEND_URL') ?: (getenv('FRONTEND_ORIGIN') ?: 'http://localhost:3000'), '/');
 }
-function teacher_response(array $teacher): array {
-    // Access level is deliberately returned for server-authorised navigation,
-    // but the teacher-facing label stays the same for every team member.
-    return ['campusCode' => $teacher['campus_code'], 'staffUserId' => (int)$teacher['staff_user_id'], 'name' => trim($teacher['first_name'] . ' ' . $teacher['last_name']), 'firstName' => $teacher['first_name'], 'lastName' => $teacher['last_name'], 'title' => $teacher['title'] ?: (($teacher['gender'] ?? '') === 'FEMALE' ? 'Auntie' : (($teacher['gender'] ?? '') === 'MALE' ? 'Uncle' : '')), 'accessLevel' => $teacher['access_level'], 'teamStatus' => $teacher['team_status'], 'profileImageUrl' => $teacher['profile_image_url'] ?? null, 'role' => $teacher['access_level']==='EVENT_VOLUNTEER'?'Event Volunteer':'TPK Teacher'];
+function teacher_response(PDO $db, array $teacher): array {
+    $role=workspace_role($db,(int)$teacher['staff_user_id'],$teacher['access_level']);
+    if ($role['minister']) $teacher['title']='Min.';
+    return $role+['campusCode' => $teacher['campus_code'], 'staffUserId' => (int)$teacher['staff_user_id'], 'name' => trim($teacher['first_name'] . ' ' . $teacher['last_name']), 'firstName' => $teacher['first_name'], 'lastName' => $teacher['last_name'], 'title' => $teacher['title'] ?: (($teacher['gender'] ?? '') === 'FEMALE' ? 'Auntie' : (($teacher['gender'] ?? '') === 'MALE' ? 'Uncle' : '')), 'accessLevel' => $teacher['access_level'], 'teamStatus' => $teacher['team_status'], 'profileImageUrl' => $teacher['profile_image_url'] ?? null, 'role' => $teacher['access_level']==='EVENT_VOLUNTEER'?'Event Volunteer':'TPK Teacher'];
 }
 function teacher_issue_session(PDO $db, int $staffId): string {
     $token = bin2hex(random_bytes(32));
@@ -100,7 +101,7 @@ if ($method === 'POST' && $path === '/api/teachers/login') {
     $token = teacher_issue_session($db, (int)$teacher['staff_user_id']);
     $session = tpk_staff_session($db, $token);
     header('Cache-Control: no-store');
-    json_response(['teacher' => teacher_response($teacher), 'sessionToken' => $token] + tpk_staff_session_clock($session));
+    json_response(['teacher' => teacher_response($db,$teacher), 'sessionToken' => $token] + tpk_staff_session_clock($session));
 }
 
 if (in_array($method, ['GET','POST'], true) && $path === '/api/teachers/session') {
@@ -109,7 +110,7 @@ if (in_array($method, ['GET','POST'], true) && $path === '/api/teachers/session'
     if (!preg_match('/^Bearer\s+([a-f0-9]{64})$/i', $authorization, $match)) json_response(['error' => 'Sign in is required.'], 401);
     $session = tpk_staff_session($db, $match[1], $method === 'POST');
     if (!$session) json_response(['error' => 'Your sign-in session has expired. Please sign in again.'], 401);
-    json_response(['teacher' => teacher_response($session)] + tpk_staff_session_clock($session));
+    json_response(['teacher' => teacher_response($db,$session)] + tpk_staff_session_clock($session));
 }
 
 if ($method === 'POST' && $path === '/api/teachers/logout') {

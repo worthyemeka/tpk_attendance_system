@@ -10,5 +10,5 @@ export const teacherBrand = "TPK Global";
 export function teacherCampusName(code?: string | null) {
   return code && Object.hasOwn(teacherCampuses, code)
     ? teacherCampuses[code as keyof typeof teacherCampuses]
-    : teacherCampuses["PETRA-MABUSHI"];
+    : "TribePetra Kids";
 }

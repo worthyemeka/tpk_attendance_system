@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadCsv as saveCsv } from "@/lib/report-export";
 import { DataTable } from "./data-table";
 import { FirstTimersReport } from "./first-timers-report";
 import { DataViewToggle, type DataView } from "./data-view-toggle";
@@ -207,25 +208,12 @@ export function ReportsWorkspace() {
       ["Resolved follow-ups", report.summary.resolved],
       ["Escalated to leadership", report.summary.escalated],
       ["Completed pickups", report.summary.completedPickups],
-      [],
-      ["Sunday", "First Service", "Second Service", "Total"],
-      ...report.attendanceBySunday.map((row) => [
-        formatDate(row.serviceDate),
-        row.firstService,
-        row.secondService,
-        row.total,
-      ]),
     ];
-    const url = URL.createObjectURL(
-      new Blob([rows.map((row) => row.join(",")).join("\n")], {
-        type: "text/csv;charset=utf-8",
-      }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `tpk-${report.monthLabel.toLowerCase().replaceAll(" ", "-")}-report.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveCsv(`TPK-${report.monthLabel.toLowerCase().replaceAll(" ", "-")}-report.csv`,
+      ["Period","Metric","Value","First service","Second service","Total"],
+      [...rows.slice(1).map(([label,value])=>[report.monthLabel,label,value]),
+       ...report.attendanceBySunday.map(day=>[formatDate(day.serviceDate),"Sunday attendance","",day.firstService,day.secondService,day.total])]);
+
   };
   const downloadPdf = () => {
     if (!report) return;

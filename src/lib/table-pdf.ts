@@ -1,13 +1,14 @@
 /** Small, dependency-free table exporter. Produces a real PDF, not a popup. */
 import { mediaUrl, readTeacherSession } from "./session";
+import { reportCampus, reportFilename } from "./report-export";
 export type PdfImage = {hex:string;width:number;height:number};
 export type PdfIdentity = {name:string;photo?:PdfImage|null;label?:string};
-export type TableReport = {title:string;subtitle?:string;columns:string[];rows:string[][];widths?:number[];photos?:(PdfImage|null)[];branding?:PdfImage[];identity?:PdfIdentity;downloadedBy?:string;avatarNames?:string[];photoColumn?:number};
-export const pdfInitials=(name:string)=>name.trim().replace(/^(Auntie|Uncle)\s+/i,"").split(/\s+/).filter(Boolean).map(word=>word[0]).filter((_,index,words)=>index===0||index===words.length-1).join("").toUpperCase();
+export type TableReport = {campus?:string;title:string;subtitle?:string;columns:string[];rows:string[][];widths?:number[];photos?:(PdfImage|null)[];branding?:PdfImage[];identity?:PdfIdentity;downloadedBy?:string;avatarNames?:string[];photoColumn?:number};
+export const pdfInitials=(name:string)=>name.trim().replace(/^(Auntie|Uncle|Min\.)\s+/i,"").split(/\s+/).filter(Boolean).map(word=>word[0]).filter((_,index,words)=>index===0||index===words.length-1).join("").toUpperCase();
 const ascii=(value:string)=>value.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").replace(/[\u2013\u2014]/g,"-").replace(/[^\x20-\x7e]/g," ");
 const escape=(value:string)=>ascii(value).replace(/([\\()])/g,"\\$1");
 function wrap(value:string,width:number):string[] {
-  const limit=Math.max(4,Math.floor((width-14)/5));const lines:string[]=[];let line="";
+  const limit=Math.max(2,Math.floor((width-12)/5.3));const lines:string[]=[];let line="";
   for(const word of ascii(value||"-").split(/\s+/)) {
     if(line && line.length+word.length+1>limit){lines.push(line);line="";}
     let rest=word;while(rest.length>limit){if(line){lines.push(line);line="";}lines.push(rest.slice(0,limit));rest=rest.slice(limit);}
@@ -15,9 +16,9 @@ function wrap(value:string,width:number):string[] {
   }
   if(line)lines.push(line);return lines.length?lines:["-"];
 }
-export function createTablePdf({title,subtitle="",columns,rows,widths,photos,branding=[],identity,downloadedBy,avatarNames,photoColumn=0}:TableReport):Blob {
+export function createTablePdf({title,subtitle="",columns,rows,widths,photos,branding=[],identity,downloadedBy,avatarNames,photoColumn=0,campus=reportCampus()}:TableReport):Blob {
   const w=842,h=595,margin=30,available=w-margin*2;
-  const weights=widths||columns.map(()=>1),total=weights.reduce((a,b)=>a+b,0);
+  const weights=widths?.length===columns.length?widths:columns.map(()=>1),total=weights.reduce((a,b)=>a+b,0);
   const sizes=weights.map(value=>available*value/total);const pages:string[]=[];
   let commands:string[]=[];let y=0;
   const text=(value:string,x:number,top:number,size=9,bold=false)=>commands.push(`BT /${bold?"F2":"F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${(h-top).toFixed(2)} Tm (${escape(value)}) Tj ET`);
@@ -27,33 +28,88 @@ export function createTablePdf({title,subtitle="",columns,rows,widths,photos,bra
     const circle=`${cx+r} ${cy} m ${cx+r} ${cy+k} ${cx+k} ${cy+r} ${cx} ${cy+r} c ${cx-k} ${cy+r} ${cx-r} ${cy+k} ${cx-r} ${cy} c ${cx-r} ${cy-k} ${cx-k} ${cy-r} ${cx} ${cy-r} c ${cx+k} ${cy-r} ${cx+r} ${cy-k} ${cx+r} ${cy} c h`;
     commands.push("q");
     if(photo)commands.push(`${circle} W n ${size} 0 0 ${size} ${x} ${h-top-size} cm /${ref} Do`);
-    else{commands.push(`0.96 0.93 0.88 rg ${circle} f`,"0.48 0.35 0.22 rg");const initials=pdfInitials(name),font=size*.30;text(initials,cx-initials.length*font*.32,top+size*.61,font,true);}
+    else{commands.push(`0.92 0.89 1 rg ${circle} f`,"0.25 0.18 0.45 rg");const initials=pdfInitials(name),font=size*.30;text(initials,cx-initials.length*font*.32,top+size*.61,font,true);}
     commands.push("Q");
   };
-  const start=()=>{
-    commands=["0.10 0.17 0.29 rg"];
-    const headingX=branding.length?margin+128:margin;
-    branding.slice(0,2).forEach((logo,index)=>{const scale=Math.min((branding.length===1?116:52)/logo.width,58/logo.height);const width=logo.width*scale,height=logo.height*scale;commands.push(`q ${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${margin+index*62} ${(h-23-height).toFixed(2)} cm /B${index} Do Q`);});
-    text("TRIBEPETRA KIDS - MABUSHI (REGIONAL) CAMPUS",headingX,30,9,true);text(title,headingX,54,17,true);
-    wrap(subtitle,w-margin-headingX).slice(0,2).forEach((line,index)=>text(line,headingX,71+index*11,9));
-    if(identity && !pages.length){avatar(identity.name,identity.photo,"H",margin,91,36);text(identity.label||"Teacher roster",margin+46,101,8);wrap(identity.name,available-46).slice(0,2).forEach((line,index)=>text(line,margin+46,116+index*11,11,true));}
-    const header=identity&&!pages.length?154:105;
-    text("Confidential - share only with authorised TPK leaders.",margin,header-8,8);
-    commands.push(`1 0.95 0.91 rg ${margin} ${h-header-25} ${available} 25 re f`,"0.10 0.17 0.29 rg");
-    let x=margin;columns.forEach((name,i)=>{text(name,x+7,header+15,9,true);x+=sizes[i];});y=header+25;
+  const ink="0.14 0.12 0.29 rg", muted="0.35 0.33 0.43 rg";
+  const pill=(x:number,top:number,width:number,height:number,r:number,fill:string)=>{
+    const b=h-top-height,t=h-top,end=x+width,k=.5523*r;
+    commands.push(`${fill} rg ${x+r} ${b} m ${end-r} ${b} l ${end-r+k} ${b} ${end} ${b+r-k} ${end} ${b+r} c ${end} ${t-r} l ${end} ${t-r+k} ${end-r+k} ${t} ${end-r} ${t} c ${x+r} ${t} l ${x+r-k} ${t} ${x} ${t-r+k} ${x} ${t-r} c ${x} ${b+r} l ${x} ${b+r-k} ${x+r-k} ${b} ${x+r} ${b} c f`);
   };
-  const finish=(last=false)=>{rule(h-32);text(`TPK Service Report | Page ${pages.length+1}`,margin,h-18,8);if(last&&downloadedBy)text(`Downloaded by ${ascii(downloadedBy).slice(0,90)}`,w-430,h-18,8);pages.push(commands.join("\n"));};
+  const start=()=>{
+    commands=[];
+    pill(margin,17,42,4,2,"1 .79 .22");
+    pill(margin+47,17,20,4,2,".73 .64 .99");
+    pill(margin+72,17,12,4,2,".44 .80 .69");
+    commands.push(ink);
+    text("TRIBEPETRA KIDS",margin,36,9,true);
+    pill(margin+94,24,104,16,8,".93 .90 1");
+    commands.push(ink);text(campus,margin+104,35,8,true);
+    branding.slice(0,2).forEach((logo,i)=>{
+      const n=branding.length===1?108:46,scale=Math.min(n/logo.width,50/logo.height);
+      const lw=logo.width*scale,lh=logo.height*scale;
+      commands.push(`q ${lw} 0 0 ${lh} ${w-margin-(branding.length===1?0:(1-i)*54)-lw} ${h-21-lh} cm /B${i} Do Q`);
+    });
+    y=63;
+    for(const line of wrap(title,280).slice(0,3)){text(line,margin,y,21,true);y+=24;}
+    y-=7;
+    commands.push(muted);
+    if(subtitle)for(const line of wrap(subtitle,available-121).slice(0,4)){text(line,margin,y,9.5);y+=12;}
+    y+=6;
+    if(identity && !pages.length){
+      pill(margin,y,available,44,9,"1 .97 .89");
+      avatar(identity.name,identity.photo,"H",margin+8,y+5,34);
+      commands.push(muted);text(identity.label||"Teacher roster",margin+51,y+16,8);
+      commands.push(ink);text(identity.name,margin+51,y+31,11,true);
+      y+=54;
+    }
+    const labels=columns.map((col,i)=>wrap(col,sizes[i]));
+    const head=17+10*Math.max(...labels.map(lines=>lines.length));
+    pill(margin,y,available,head,7,".14 .12 .29");
+    commands.push("1 1 1 rg");
+    let x=margin;
+    labels.forEach((lines,i)=>{
+      lines.forEach((line,j)=>text(line,x+6,y+head/2+3+(j-(lines.length-1)/2)*10,8.5,true));
+      x+=sizes[i];
+    });
+    y+=head;
+  };
+  const finish=(last=false)=>{
+    rule(h-32);commands.push(muted);
+    text("Confidential   /   Authorised TPK leaders only",margin,h-17,8);
+    if(last&&downloadedBy)text(`Downloaded by ${ascii(downloadedBy).slice(0,63)}`,margin+224,h-17,8);
+    commands.push(ink);text(`Page ${pages.length+1}`,w-margin-44,h-17,8,true);
+    pages.push(commands.join("\n"));
+  };
   start();
   for(const [rowIndex,row] of rows.entries()){
-    const photo=photos?.[rowIndex];
     const hasAvatar=Boolean(photos||avatarNames);
-    const cells=columns.map((_,i)=>hasAvatar&&i===photoColumn?[]:wrap(String(row[i]??"-"),sizes[i]));const height=Math.max(hasAvatar?48:28,Math.max(...cells.map(cell=>cell.length))*12+14);
-    if(y+height>h-43){finish();start();}
-    if(rowIndex%2===1)commands.push(`0.98 0.98 0.97 rg ${margin} ${h-y-height} ${available} ${height} re f`,"0.10 0.17 0.29 rg");
-    rule(y);if(hasAvatar){const size=Math.min(34,sizes[photoColumn]-14);avatar(avatarNames?.[rowIndex]||row[photoColumn],photo,`I${rowIndex}`,margin+sizes.slice(0,photoColumn).reduce((sum,size)=>sum+size,0)+7,y+7,size);}let x=margin;cells.forEach((lines,i)=>{lines.forEach((line,j)=>text(line,x+7,y+16+j*12));x+=sizes[i];});y+=height;
+    const cells=columns.map((_,i)=>hasAvatar&&i===photoColumn?[]:wrap(String(row[i]??"-"),sizes[i]));
+    const count=Math.max(1,...cells.map(cell=>cell.length));
+    const minHeight=hasAvatar?48:30;
+    if(y+Math.max(minHeight,Math.min(12,count)*12+14)>h-43 && y>170){finish();start();}
+    for(let offset=0;offset<count;){
+      if(y+minHeight>h-43){finish();start();}
+      const chunk=Math.max(1,Math.min(count-offset,Math.floor((h-43-y-14)/12)));
+      const height=Math.max(minHeight,chunk*12+14);
+      if(rowIndex%2===1)commands.push(`.985 .98 .965 rg ${margin} ${h-y-height} ${available} ${height} re f`);
+      if(hasAvatar && offset===0){
+        const size=Math.max(8,Math.min(32,sizes[photoColumn]-9));
+        avatar(avatarNames?.[rowIndex]||row[photoColumn],photos?.[rowIndex],`I${rowIndex}`,margin+sizes.slice(0,photoColumn).reduce((a,b)=>a+b,0)+(sizes[photoColumn]-size)/2,y+(height-size)/2,size);
+      }
+      let x=margin;
+      cells.forEach((cell,i)=>{
+        const lines=cell.slice(offset,offset+chunk);
+        const bold=/^(teacher|family|guardian|child|name|duty|volunteer)$/i.test(columns[i]);
+        commands.push(bold?ink:muted);
+        lines.forEach((line,j)=>text(line,x+6,y+height/2+3+(j-(lines.length-1)/2)*12,9,bold));
+        x+=sizes[i];
+      });
+      offset+=chunk;y+=height;rule(y);
+    }
   }
-  if(!rows.length)text("No records in this view.",margin+7,y+21);
-  rule(y);finish(true);
+  if(!rows.length){commands.push(muted);text("No records in this view.",margin+7,y+21);}
+  finish(true);
   const objects:string[]=["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];
   const imageRefs:string[]=[];
   if(identity?.photo){const photo=identity.photo,id=objects.length+1,encoded=photo.hex+">";objects.push(`<< /Type /XObject /Subtype /Image /Width ${photo.width} /Height ${photo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${encoded.length} >>\nstream\n${encoded}\nendstream`);imageRefs.push(`/H ${id} 0 R`);}
@@ -81,7 +137,7 @@ export async function downloadTablePdf(filename:string,report:TableReport):Promi
   const branding=report.branding??await loadReportBranding();
   const session=readTeacherSession();
   const downloadedBy=report.downloadedBy??(session?session.name||`${session.firstName} ${session.lastName}`:undefined);
-  const url=URL.createObjectURL(createTablePdf({...report,branding,downloadedBy}));const a=document.createElement("a");a.href=url;a.download=filename.endsWith(".pdf")?filename:filename+".pdf";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
+  const url=URL.createObjectURL(createTablePdf({...report,branding,downloadedBy}));const a=document.createElement("a");a.href=url;a.download=reportFilename(filename.endsWith(".pdf")?filename:filename+".pdf",report.campus);document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
 }
 export function loadPdfAvatar(source?:string|null):Promise<PdfImage|null>{
   const url=mediaUrl(source);if(!url)return Promise.resolve(null);

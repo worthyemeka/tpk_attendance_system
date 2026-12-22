@@ -1,12 +1,16 @@
+import { teacherCampuses } from "./teacher-campuses";
 export type AccessLevel = "TPK_SUPER_ADMIN" | "TPK_FOLLOW_UP_ADMIN" | "TPK_ADMIN" | "EVENT_VOLUNTEER";
 export type TeamStatus = "ACTIVE" | "PROBATION" | "INACTIVE";
 export type TeacherSession = {
   staffUserId: number;
   campusCode?: string;
+  homeCampusCode?: string;
+  globalAdmin?: boolean;
+  badge?: "minister" | "admin" | "teacher";
   name: string;
   firstName: string;
   lastName: string;
-  title: "Auntie" | "Uncle" | "";
+  title: "Auntie" | "Uncle" | "Min." | "";
   accessLevel: AccessLevel;
   teamStatus: TeamStatus;
   role: "TPK Teacher" | "Event Volunteer";
@@ -54,6 +58,11 @@ export function readTeacherSession(): TeacherSession | null {
       clearTeacherSession();
       return null;
     }
+    if (saved?.globalAdmin && saved.accessLevel === "TPK_SUPER_ADMIN") {
+      const choice = window.sessionStorage?.getItem("tpk:campus:" + saved.staffUserId);
+      saved.homeCampusCode ||= saved.campusCode;
+      saved.campusCode = choice && Object.hasOwn(teacherCampuses,choice) ? choice : saved.homeCampusCode;
+    }
     return saved?.sessionToken && saved?.staffUserId ? saved as TeacherSession : null;
   } catch { return null; }
 }
@@ -65,9 +74,25 @@ export function saveTeacherSession(session: TeacherSession) {
 }
 export function clearTeacherSession() {
   if (!window.localStorage.getItem("tpk-teacher")) return;
+  for (const key of Object.keys(window.sessionStorage || {})) {
+    if (key.startsWith("tpk:campus:")) window.sessionStorage.removeItem(key);
+  }
   window.localStorage.removeItem("tpk-teacher");
   window.dispatchEvent(new Event(teacherSessionChangedEvent));
 }
-export function authHeaders(session = readTeacherSession()): HeadersInit { return session ? { Authorization: `Bearer ${session.sessionToken}` } : {}; }
+export function authHeaders(session = readTeacherSession()): HeadersInit {
+  if (!session) return {};
+  const headers: Record<string,string> = { Authorization: `Bearer ${session.sessionToken}` };
+  if (session.globalAdmin && session.campusCode) headers["X-TPK-Campus"] = session.campusCode;
+  return headers;
+}
+
+export function openCampus(code: string) {
+  const user = readTeacherSession();
+  if (!user?.globalAdmin || !Object.hasOwn(teacherCampuses, code)) return;
+  window.sessionStorage.setItem("tpk:campus:" + user.staffUserId, code);
+  for (const key of ["tpk:sunday-context","tpk:active-service","tpk:selected-service"]) window.localStorage.removeItem(key);
+  window.location.assign("/account/overview");
+}
 export function isSuperAdmin(session = readTeacherSession()) { return session?.accessLevel === "TPK_SUPER_ADMIN"; }
 export function isFollowUpLead(session = readTeacherSession()) { return session?.accessLevel === "TPK_FOLLOW_UP_ADMIN"; }

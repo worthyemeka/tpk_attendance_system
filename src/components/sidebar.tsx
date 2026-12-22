@@ -1,11 +1,14 @@
 "use client";
 
+import { teacherCampuses } from "@/lib/teacher-campuses";
+import { RoleBadge } from "./role-badge";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   FiBarChart2,
+  FiGlobe, FiMapPin,
   FiCalendar,
   FiBookOpen,
   FiCheckSquare,
@@ -24,6 +27,7 @@ import {
 } from "react-icons/fi";
 import {
   apiBase,
+  openCampus,
   authHeaders,
   mediaUrl,
   clearTeacherSession,
@@ -176,6 +180,17 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   }, [section]);
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
+  const globalLinks = superAdmin && session.globalAdmin && <>
+    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe]]} onNavigate={()=>setSection(null)}/>
+    <section className="side-group">
+      <p className="side-label">Campuses</p>
+      {Object.entries(teacherCampuses).map(([code, name])=>
+        <a key={code} href="/account/overview" onClick={event=>{event.preventDefault();openCampus(code);}}>
+          <i className="side-icon"><FiMapPin/></i><span>{name}</span>
+          {session.campusCode===code && <FiCheckSquare aria-label="Current campus" style={{marginLeft:"auto"}}/>}
+        </a>)}
+    </section>
+  </>;
   const followUpLead = session.accessLevel === "TPK_FOLLOW_UP_ADMIN";
   async function signOut() {
     try {
@@ -222,7 +237,7 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
         <Link href="/account/overview" aria-current={pathname === "/account/overview" ? "page" : undefined}><FiHome/>Home</Link>
         {sections.map(({name, Icon, links}) => (
           <button key={name} type="button" aria-haspopup="dialog" aria-expanded={section === name}
-            className={links.some(matches) || (name === "More" && discussions) ? "current-section" : ""}
+            className={links.some(matches) || (name === "More" && (discussions || pathname === "/account/global")) ? "current-section" : ""}
             onClick={() => setSection(name)}><Icon/>{name}</button>
         ))}
       </nav>
@@ -230,6 +245,7 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
         <div className="tpk-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
           <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={closeMobileNav}><FiX/></button></header>
           <nav aria-label={current.name}>
+            {current.name === "More" && globalLinks}
             {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionsShown} onNavigate={closeMobileNav} />}
             <Group title={current.name === "More" ? "Account" : ""} items={current.links} onNavigate={closeMobileNav} />
           </nav>
@@ -260,6 +276,7 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
             <span className="brand-copy"><small>TribePetra Kids</small></span>
           </Link>
           <nav aria-label="Dashboard navigation">
+            {globalLinks}
             <Group title="Sunday" items={sunday} />
             <Group title="People" items={people} />
             <Group title={superAdmin ? "Ministry" : "My Ministry"} items={ministry} />
@@ -303,9 +320,9 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
               )}
               <div className="sidebar-account-copy">
                 <b>
-                  {session.title} {session.firstName}
+                  {session.title} {session.firstName}<RoleBadge person={session}/>
                 </b>
-                <small>{superAdmin ? "TPK Super Admin" : "TPK Teacher"}</small>
+                <small>{session.globalAdmin ? "Global Admin" : superAdmin ? "TPK Super Admin" : "TPK Teacher"}</small>
                 <em>
                   <i />
                   {session.teamStatus === "PROBATION" ? "Probation" : "Online"}
