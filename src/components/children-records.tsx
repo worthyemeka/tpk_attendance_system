@@ -4,7 +4,7 @@ import { PersonRecord } from "./person-record";
 import { RecordCard } from "./record-card";
 import { DataTable } from "./data-table";
 import Link from "next/link";
-import { FiChevronDown, FiChevronRight, FiPhone } from "react-icons/fi";
+import { FiCalendar, FiChevronDown, FiChevronRight, FiPhone, FiUser } from "react-icons/fi";
 import "./children-records.css";
 import { ClassBadge, GenderBadge } from "./record-badge";
 
@@ -31,9 +31,14 @@ const lastSeen = (child: ChildRecord) => {
   return Number.isNaN(value.getTime()) ? "Date not recorded" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(value);
 };
 
+function ChildAvatar({ child }: { child: ChildRecord }) {
+  const initials = [child.firstName, child.lastName].map(name => name[0]).join("").toUpperCase();
+  return <span className="record-child-avatar" aria-hidden="true">{initials}</span>;
+}
+
 function ChildName({ child, onOpen, restricted=false }: { child: ChildRecord; onOpen: Props["onOpen"]; restricted?:boolean }) {
   return <button type="button" className="record-child-name" onClick={() => onOpen(child.id)} aria-label={`View ${nameOf(child)}’s profile`}>
-    <span className="record-child-avatar" aria-hidden="true">{`${child.firstName[0] || ""}${child.lastName[0] || ""}`.toUpperCase()}</span>
+    <ChildAvatar child={child} />
     <span className="record-child-title"><strong>{nameOf(child)}</strong>{!restricted&&<small>{ageOf(child)}</small>}</span>
   </button>;
 }
@@ -46,12 +51,41 @@ function GuardianContact({ child,restricted=false }: { child: ChildRecord;restri
   </div>;
 }
 
-export function ChildrenGrid({ rows, onOpen,restricted=false }: Props) {
+function childDetails(child: ChildRecord) {
+  const gender = child.gender?.toUpperCase();
+  return [child.className || "No class assigned", ageOf(child),
+    gender === "FEMALE" ? "Female" : gender === "MALE" ? "Male" : null].filter(Boolean).join(" · ");
+}
+
+export function ChildrenGrid({ rows, onOpen, restricted = false }: Props) {
   return <div className="children-records-grid">
-    {rows.map((child) => <RecordCard className="child-directory-card" key={child.id} heading={<><ChildName child={child} onOpen={onOpen} restricted={restricted}/></>} footer={<>{!restricted&&<div><span>Last attended</span><b>{lastSeen(child)}</b></div>}<button type="button" className="record-profile-action" onClick={() => onOpen(child.id)} aria-label={`Open ${nameOf(child)}’s profile`}>View profile <FiChevronRight aria-hidden="true" /></button></>}>
-{!restricted&&<dl className="record-child-facts"><div><dt>Class</dt><dd><ClassBadge name={child.className} /></dd></div><div><dt>Gender</dt><dd><GenderBadge gender={child.gender} /></dd></div></dl>}
-      <section className="record-guardian"><h3>Parent or guardian</h3><GuardianContact child={child} restricted={restricted}/></section>
-</RecordCard>)}
+    {rows.map(child => <RecordCard className="child-directory-card" key={child.id}
+      heading={<button type="button" className="child-profile-heading record-profile-action"
+        data-theme-control="surface" onClick={() => onOpen(child.id)}
+        aria-label={`View ${nameOf(child)}’s profile`}>
+        <ChildAvatar child={child} />
+        <span className="child-profile-title">
+          <strong>{nameOf(child)}</strong>
+          {!restricted && <span>{childDetails(child)}</span>}
+        </span>
+        <FiChevronRight aria-hidden="true" />
+      </button>}>
+      <div className="child-contact">
+        <FiUser aria-hidden="true" />
+        <span>Guardian</span>
+        {child.guardianId && child.guardianName && !restricted
+          ? <Link href={`/account/guardians?guardianId=${child.guardianId}`}>{child.guardianName}</Link>
+          : <strong>{child.guardianName || "Not recorded"}</strong>}
+      </div>
+      {!restricted && child.guardianPhone && <div className="child-contact">
+        <FiPhone aria-hidden="true" /><span>Phone</span>
+        <a href={`tel:${child.guardianPhone.replace(/[^+0-9]/g, "")}`}>{child.guardianPhone}</a>
+      </div>}
+      {!restricted && <div className="child-contact">
+        <FiCalendar aria-hidden="true" /><span>Last visit</span>
+        <span>{child.lastAttended ? lastSeen(child) : "No visits yet"}</span>
+      </div>}
+    </RecordCard>)}
   </div>;
 }
 

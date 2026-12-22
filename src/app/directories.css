@@ -75,19 +75,6 @@ html:not([data-event-appearance="event"]) body {
     & .team-tabs button.active {border-color:var(--ink);color:white;background:var(--ink);box-shadow:none}
     & :is(.team-directory,.roster-panel) {padding:0;border:0;background:none;box-shadow:none}
     & :is(.children-records-grid,.team-member-grid,.records-grid) {display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr))}
-    & .child-directory-card {
-      & .record-child-facts {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:0;border:0}
-      & .record-child-facts>div {display:flex;padding:0;border:0;gap:6px;align-items:center;background:none}
-      & .record-child-facts dt {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-      & .record-guardian {margin:0;padding:10px 0;border:0;border-top:1px solid var(--divider);border-radius:0;background:transparent}
-      & .record-guardian-contact {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
-      & .record-guardian-contact :is(small,span,a) {font-size:13px}
-      & footer {padding-top:9px;align-items:center;gap:6px}
-      & .record-profile-action {background:none;border:none;color:var(--link);min-height:36px;font-size:13px;padding:0}
-      & .record-child-avatar {background:#ffedb8;color:var(--ink);border:none}
-      &:nth-child(3n+2) .record-child-avatar {background:#cbf5e5}
-      &:nth-child(3n) .record-child-avatar {background:#ffd6cf}
-    }
     & .class-grid {gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,322px),1fr))}
     & .cw-list-heading {margin:16px 0 10px}
     & .class-card {

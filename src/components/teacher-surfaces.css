@@ -47,9 +47,13 @@ html:not([data-event-appearance="event"]) body:has(main.content) main.content {
     & table:not(.plan-table) tbody tr:hover td {background:#fcfaff}
   }
   & .data-table[data-layout=stack] tbody tr:focus-within {outline:2px solid #7061a2;outline-offset:-2px}
-  & .record-card.child-directory-card .record-child-avatar {background:#ede6ff;color:#54448d;border:none}
-  & .record-card.child-directory-card:nth-child(3n+2) .record-child-avatar {background:#d8f3ea;color:#22654e}
-  & .record-card.child-directory-card:nth-child(3n) .record-child-avatar {background:#ffebbc;color:#6e480d}
+  & .cw-heading .cw-service-caption {
+    display:flex;align-items:center;gap:8px;color:#59536c;font:500 14px/1.4 var(--font-body);margin-top:6px;
+    & svg {color:#66589b;width:16px;height:16px;flex:none}
+  }
+  & .cw-page .cw-filter-count {font:500 14px var(--font-body);margin:10px 0;color:#59536c}
+  & .cw-page .cw-tools {margin:14px 0}
+  & .cw-page .cw-service-group {margin-top:0}
   & .class-grid article.class-card {
     padding:0;overflow:hidden;
     & >header {padding:15px 17px;background:#efe9ff}
@@ -64,6 +68,11 @@ html:not([data-event-appearance="event"]) body:has(main.content) main.content {
     & >footer {padding:4px 17px 12px}
   }
   @media(max-width:760px) {
+    & .cw-page .cw-tools:has(> .filter-toggle) {
+      grid-template-columns:minmax(0,1fr) auto;gap:8px;
+      & >label:first-child {grid-column:1;width:100%!important}
+      & > :is(.app-select,.app-dropdown-host) {grid-column:1/-1}
+    }
     & .children-directory .child-header {display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
     & .children-directory .child-header .add-child {width:auto;min-height:40px;padding:0 12px;border-radius:18px}
     & .child-header .add-child span {display:none}

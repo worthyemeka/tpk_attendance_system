@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { teacherBrand } from "@/lib/teacher-campuses";
 import { PAGE_SEO, shareCardName } from "@/lib/seo";
 
 export const dynamic = "force-static";
@@ -12,6 +13,7 @@ export function generateStaticParams() {
 }
 
 function group(path: string) {
+  if (path.startsWith("/teacher/")) return [teacherBrand, "#c03717", "#ffe0d3"];
   if (path.includes("discussions")) return ["Sunday discussions", "#7549b5", "#eae1fa"];
   if (path.includes("event") || path.includes("friendship")) return ["Special programmes", "#126b58", "#d3f2e6"];
   if (path.startsWith("/account/") && /children|team|guardians|families|profile|relations/.test(path))

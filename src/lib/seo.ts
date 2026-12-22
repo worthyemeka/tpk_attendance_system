@@ -1,4 +1,4 @@
-import { teacherCampusNames } from "./teacher-campuses";
+import { teacherBrand } from "./teacher-campuses";
 import type { Metadata } from "next";
 
 export const SITE_NAME = "TribePetra Kids";
@@ -7,7 +7,7 @@ export const SITE_URL = new URL(process.env.SITE_URL || "https://tribepetra-kids
 const shareOrigin = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
   ? "https://" + process.env.VERCEL_URL
   : SITE_URL;
-const brandKeywords = ["TribePetra Kids", "TPK", "Petra Church", "Mabushi Regional Campus", "children's ministry", "Abuja"];
+const brandKeywords = ["TribePetra Kids", "TPK", "Petra Church", "children's ministry"];
 type PageSeo = { title: string; description: string; keywords: string[]; public?: boolean };
 export const PAGE_SEO: Record<string, PageSeo> = {
   "/families/add-child": { title: "Add a Sibling", description: "Add another child to your registered family before Sunday check-in.", keywords: ["Add a Sibling", "sibling registration"] },
@@ -63,17 +63,17 @@ export function shareCardName(route: string) {
 export function pageMetadata(path: string): Metadata {
   const route = Object.hasOwn(PAGE_SEO, path) ? path : "/account";
   const page = PAGE_SEO[route];
+  const teacherAccess = route.startsWith("/teacher/");
   const image = { url: new URL("/share/" + shareCardName(route), shareOrigin).href, width: 1200, height: 630,
-    type: "image/png", alt: path === "/" ? page.title : page.title + " | TribePetra Kids" };
+    type: "image/png", alt: teacherAccess ? page.title + " | " + teacherBrand : path === "/" ? page.title : page.title + " | TribePetra Kids" };
   const index = page.public === true && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
-  const teacherAccess = path === "/teacher/sign-up" || path === "/teacher/login";
   const siteName = SITE_NAME;
   const title = `${page.title} | ${siteName}`;
   // Never fetch names, contacts, medical details or pickup tokens for metadata.
   return {
     title: { absolute: path === "/" ? `${page.title} | Petra Church` : title },
     description: page.description,
-    keywords: [...brandKeywords, ...(teacherAccess ? teacherCampusNames : []), ...page.keywords],
+    keywords: [...brandKeywords, ...(teacherAccess ? [teacherBrand] : ["Mabushi Regional Campus", "Abuja"]), ...page.keywords],
     alternates: path.includes("[") || !PAGE_SEO[path] ? null : { canonical: new URL(path, SITE_URL).href },
     robots: index ? { index: true, follow: true } : { index: false, follow: false, noarchive: true, nosnippet: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true, nosnippet: true } },
     openGraph: { type: "website", locale: "en_NG", siteName, title: page.title, description: page.description, images: [image], ...(index ? { url: new URL(path, SITE_URL).href } : {}) },

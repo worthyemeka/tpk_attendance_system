@@ -12,11 +12,14 @@ function load(file, environment = {}) {
 }
 const seo = load('src/lib/seo.ts', { VERCEL_ENV: 'production' });
 const campuses = load('src/lib/teacher-campuses.ts');
-assert.equal(campuses.teacherCampusName('PETRA-LEKKI'), 'TPK Global');
+assert.equal(campuses.teacherCampusName('PETRA-LEKKI'), 'TPK Lekki');
 assert.equal(campuses.teacherCampusName('PETRA-MABUSHI'), 'TPK Abuja');
-for (const route of ['/teacher/login', '/teacher/sign-up']) {
+for (const route of ['/teacher/login', '/teacher/sign-up', '/teacher/verify']) {
   const keywords = seo.pageMetadata(route).keywords;
-  assert.ok(keywords.includes('TPK Global') && keywords.includes('TPK Abuja'));
+  assert.equal(campuses.teacherBrand, 'TPK Global');
+  assert.ok(keywords.includes(campuses.teacherBrand));
+  assert.doesNotMatch(keywords.join(' '), /Lekki|Abuja/);
+  assert.match(seo.pageMetadata(route).openGraph.images[0].alt, /TPK Global$/);
 }
 const routes = [];
 const cards = new Set();

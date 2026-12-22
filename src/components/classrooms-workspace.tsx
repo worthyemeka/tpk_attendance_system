@@ -284,6 +284,9 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
     [data.items, sort],
   );
   const classroomGroups = data.groups?.length ? data.groups : [{ serviceSession: data.serviceSession || selectedService, summary: data.summary, items: classes }];
+  const serviceLabel = localScope === "ALL" ? "All services" :
+    localScope === "THIS" ? selectedService?.name :
+    context.services.find(item => item.serviceType === localScope)?.name;
   const serviceOptions = [
     ...(selectedService ? [{ value: "THIS", label: "Current service" }] : []),
     ...(context.services.some((item) => item.serviceType === "FIRST_SERVICE") ? [{ value: "FIRST_SERVICE", label: "First Service" }] : []),
@@ -307,33 +310,35 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
           <p className="eyebrow">Sunday</p>
           <h1 className="illustrated-heading">{viewTitle} <TitleFlower colour="#bfaafa"/></h1>
           {view !== "classrooms" && <p>Share how service went, celebrate wins and help the team prepare for next Sunday.</p>}
-          {serviceDate && selectedService && <small className="cw-context-line">Viewing Sunday, {formatDate(serviceDate)} · {selectedService.name}</small>}
+          {serviceDate && serviceLabel && <div className="cw-service-caption">
+            <FiCalendar aria-hidden="true" />{formatDate(serviceDate)}<span>·</span>{serviceLabel}
+          </div>}
         </div>
       </header>
       <div>
       {activeTab === "classrooms" ? <>
       <section className="cw-metrics">
         <Metric
-          icon={<FiUsers />}
+          icon={<LuSchool />}
           value={data.summary.activeClasses}
-          title="Active Classes"
+          title="Active classes"
           text="Classrooms in this service"
         />
         <Metric
           icon={<FiCheckCircle />}
           value={data.summary.checkedIn}
-          title="Children Checked In"
+          title="Checked in"
           text="Selected service"
           tone="green"
         />
         <Metric
           icon={<FiUsers />}
           value={data.summary.teachersAssigned}
-          title="Teachers Assigned"
+          title="Teachers assigned"
           text="Across all classes"
           tone="purple"
         />
-        <Metric icon={<FiAlertTriangle />} value={data.summary.needAttention || classes.filter((item) => item.status === "NEEDS_ATTENTION" || item.status === "NO_TEACHER_ASSIGNED").length} title="Need Attention" text="Selected service" tone="red" />
+        <Metric icon={<FiAlertTriangle />} value={data.summary.needAttention || classes.filter((item) => item.status === "NEEDS_ATTENTION" || item.status === "NO_TEACHER_ASSIGNED").length} title="Need attention" text="Selected service" tone="red" />
       </section>
       <section className="cw-tools">
         <label>
@@ -341,7 +346,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search by class, child or teacher" placeholder="Class, child or teacher"
+            aria-label="Search by class, child or teacher" placeholder="Search classes"
           />
         </label>
         <FilterToggle active={[localScope !== "THIS", classId, status, sort !== "name"].filter(Boolean).length} />
@@ -372,12 +377,14 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
         <AppSelect aria-label="Sort classrooms" value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Class name A–Z</option><option value="attendance">Highest attendance</option></AppSelect>
       </section>
       {error && <p className="cw-error">{error}</p>}
-      <div className="cw-list-heading"><h2>Classrooms ({classes.length})</h2><span>{selectedService ? `${selectedService.name} · ${formatDate(serviceDate)}` : "Choose a service"}</span></div>
+      {!loading && !error && (query || classId || status) && (
+        <p className="cw-filter-count" role="status">{classes.length} {classes.length === 1 ? "class" : "classes"} found</p>
+      )}
       {loading ? (
         <p className="cw-empty">Loading classrooms…</p>
       ) : (
         <>{classroomGroups.map((group, groupIndex) => <section className="cw-service-group" key={group.serviceSession?.id || groupIndex}>
-          {data.groups?.length ? <h3>{group.serviceSession?.name || "Service"} · {formatDate(group.serviceSession?.serviceDate)} <small>{group.items.length} classrooms</small></h3> : null}
+          {localScope === "ALL" && data.groups?.length ? <h3>{group.serviceSession?.name || "Service"} · {formatDate(group.serviceSession?.serviceDate)} <small>{group.items.length} classrooms</small></h3> : null}
           <div className="class-grid">{group.items.map((item) => (
             <RecordCard className="class-card" key={`${group.serviceSession?.id || "service"}-${item.id}`}
               heading={<><div><h3>{item.name}</h3><p>{item.ageLabel || "Age range not set"}</p></div>
