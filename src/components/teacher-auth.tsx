@@ -84,7 +84,7 @@ export function TeacherAuth({ mode }: Props) {
   const signup = mode === "signup";
   const [step, setStep] = useState(0); const [values, setValues] = useState<Values>(initial);
   const signupFormRef = useRef<HTMLFormElement>(null);
-  const [login, setLogin] = useState({ identifier: "", password: "" }); const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [error, setError] = useState("");
   const update = <K extends keyof Values>(key: K, value: Values[K]) => setValues((current) => ({ ...current, [key]: value }));
   const required = [["campusCode", "gender", "firstName", "lastName", "birthDate"], ["whatsappNumber", "email", "residentialAddress"], ["password", "confirmPassword"]] as const;
@@ -93,14 +93,15 @@ export function TeacherAuth({ mode }: Props) {
   const matchingPassword = values.password.length >= 8 && values.password === values.confirmPassword;
   const canContinue = signup && required[step].every((key) => Boolean(typeof values[key] === "string" ? values[key].trim() : values[key])) && (step !== 1 || (contactNumbersAreValid && validEmail)) && (step !== 2 || matchingPassword);
   const strength = passwordStrength(values.password);
-  const loginReady = Boolean(login.identifier.trim() && login.password);
+
 
   useEffect(() => {
     if (signup) return;
+    if (new URLSearchParams(window.location.search).has("reset")) setMessage("Password updated. Sign in with your new password.");
     let cancelled = false;
     // Verify the saved token with the server; a stale browser record is not a sign-in.
     void validateTeacherSession().then(session => {
-      if (session && !cancelled) { const next = new URLSearchParams(window.location.search).get("next"); window.location.replace(session.accessLevel === "EVENT_VOLUNTEER" ? "/account/event-volunteer" : next && next.startsWith("/account/") ? next : "/account/overview"); }
+      if (session && !cancelled) { window.location.replace(session.accessLevel === "EVENT_VOLUNTEER" ? "/account/event-volunteer" : "/account/overview"); }
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [signup]);
@@ -176,24 +177,29 @@ export function TeacherAuth({ mode }: Props) {
         const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error?.message || data.error || "The TPK service could not complete that request.");
         window.location.assign("/teacher/login?registered=1");
         return;
-      } else response = await fetch(`${apiBase}/api/teachers/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: login.identifier.trim(), password: login.password }) });
+      } else {
+        // Read both native fields together, including values filled by a password manager.
+        const fields=new FormData(event.currentTarget);
+        response = await fetch(`${apiBase}/api/teachers/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: String(fields.get("identifier")||"").trim(), password: fields.get("password") }) });
+      }
       const payload = await response.json().catch(() => ({}));
       const data = payload?.data?.teacher ? payload.data : payload;
       const errorMessage = typeof payload?.error === "string" ? payload.error : payload?.error?.message;
+      if (response.status===401) throw new Error("Those details didn’t match. Try your registered email, or choose Forgot password to reset it.");
       if (!response.ok) throw new Error(errorMessage || "The TPK sign-in service is temporarily unavailable.");
       if (!data?.teacher || !data?.sessionToken) throw new Error("The TPK sign-in service returned an incomplete session. Please try again.");
       saveTeacherSession({ ...teacherSessionFromResponse(data, data.sessionToken), lastActivityAt: Date.now() });
-      const next = new URLSearchParams(window.location.search).get("next");
-      window.location.replace(data.teacher.accessLevel === "EVENT_VOLUNTEER" ? "/account/event-volunteer" : next && next.startsWith("/account/") ? next : "/account/overview");
+
+      window.location.replace(data.teacher.accessLevel === "EVENT_VOLUNTEER" ? "/account/event-volunteer" : "/account/overview");
     } catch (reason) { const message = reason instanceof Error ? reason.message : ""; setError(/failed to fetch|load failed|networkerror/i.test(message) ? "The TPK sign-in service cannot be reached right now. Please try again shortly or contact a Super Admin." : (message || "Please try again.")); } finally { setBusy(false); }
   }
   const field = (key: keyof Values, label: string, type = "text", autoComplete?: string) => <label htmlFor={`teacher-${key}`}>{label}<input autoComplete={autoComplete} id={`teacher-${key}`} name={key} type={type} value={typeof values[key] === "string" ? values[key] : ""} onChange={(event) => update(key, event.currentTarget.value as never)} onInput={(event) => update(key, event.currentTarget.value as never)} required /></label>;
   const phoneField = (key: "whatsappNumber" | "mobileNumber", label: string, helper?: string) => <label htmlFor={`teacher-${key}`}>{label}<span className="teacher-phone-control"><AppSelect aria-label="Country code" className="teacher-country-select" defaultValue="NG"><option value="NG">NG +234</option></AppSelect><input autoComplete="tel-national" id={`teacher-${key}`} inputMode="numeric" maxLength={10} name={key} placeholder="809 866 6128" required={key === "whatsappNumber"} type="tel" value={normaliseNigerianSubscriber(values[key])} onChange={(event) => update(key, normaliseNigerianSubscriber(event.currentTarget.value))} onInput={(event) => update(key, normaliseNigerianSubscriber(event.currentTarget.value))} /></span>{helper && <small>{helper}</small>}</label>;
 
-  return <div className={`teacher-auth-page ${signup ? "joining" : "returning"}`}><ParentPhotoSlider audience="teacher" /><section className="teacher-auth-main">
+  return <div className={`teacher-auth-page ${signup ? "joining" : "returning"}`}>{signup?<ParentPhotoSlider audience="teacher" />:<div className="tpk-sunrise"><span>TPK Global</span><i aria-hidden="true"/></div>}<section className="teacher-auth-main">
     <header className="teacher-auth-top"><Link href="/"><FiArrowLeft /> Home</Link><span>Teacher portal</span></header>
     {signup && <nav className="teacher-auth-progress" aria-label="Teacher registration progress">{steps.map((label, index) => <span className={index < step ? "done" : index === step ? "active" : ""} key={label}><i>{index < step ? <FiCheck /> : index + 1}</i>{label}</span>)}</nav>}
-    <section className="teacher-auth-card"><h1>{signup ? "Join the TPK team" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? ["Choose your campus and enter your details.", "Add your contact details.", "Set a password for your teacher account."][step] : "Sign in to your teacher dashboard."}</p>
+    <section className="teacher-auth-card"><h1>{signup ? "Join the TPK team" : "Welcome back"}</h1><p className="teacher-auth-intro">{signup ? ["Choose your campus and enter your details.", "Add your contact details.", "Set a password for your teacher account."][step] : "Use your registered email or the WhatsApp number on your profile."}</p>
       <form className="teacher-auth-form" onSubmit={submit} ref={signup ? signupFormRef : undefined}>{signup ? <>
         {step === 0 && <><div className="teacher-photo-row"><ProfilePhotoEditor value={values.profilePhoto} onChange={(profilePhoto) => update("profilePhoto", profilePhoto)} /></div><div className="teacher-field-label">
           <span>Campus</span>
@@ -212,27 +218,24 @@ export function TeacherAuth({ mode }: Props) {
             <span className="login-field">
               <FiUser aria-hidden />
               <input placeholder="Email or phone number" autoComplete="username" id="teacher-identifier" name="identifier"
-                required value={login.identifier} onChange={event => setLogin({ ...login, identifier: event.currentTarget.value })}
-                onInput={event => setLogin({ ...login, identifier: event.currentTarget.value })} />
+                required autoCapitalize="none" spellCheck={false} />
             </span>
           </label>
           <div className="login-password">
             <div className="login-password-label">
               <label htmlFor="teacher-login-password">Password</label>
-              <Link className="forgot-password" href="mailto:admin@petrachurch.ng?subject=TPK%20password%20reset">Forgot password?</Link>
+              <Link className="forgot-password" href="/teacher/forgot-password">Forgot password?</Link>
             </div>
             <span className="teacher-password-field login-field">
               <FiLock aria-hidden />
               <input placeholder="Enter password" autoComplete="current-password" id="teacher-login-password" name="password"
-                type={showPassword ? "text" : "password"} required value={login.password}
-                onChange={event => setLogin({ ...login, password: event.currentTarget.value })}
-                onInput={event => setLogin({ ...login, password: event.currentTarget.value })} />
+                type={showPassword ? "text" : "password"} required autoCapitalize="none" spellCheck={false} />
               <button aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(shown => !shown)} type="button">
                 {showPassword ? <FiEyeOff /> : <FiEye />}
               </button>
             </span>
           </div>
-          <button className="teacher-auth-submit teacher-login-submit" disabled={busy || !loginReady} type="submit">
+          <button className="teacher-auth-submit teacher-login-submit" disabled={busy} type="submit">
             {busy ? "Signing in…" : "Sign in"}<FiArrowRight aria-hidden />
           </button>
         </>}

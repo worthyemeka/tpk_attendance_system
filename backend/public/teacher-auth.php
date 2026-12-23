@@ -89,13 +89,25 @@ if ($method === 'POST' && $path === '/api/teachers/register') {
     json_response(['message' => 'Account created. You can now sign in.'], 201);
 }
 
+if ($method==='POST' && preg_match('~^/api/teachers/(issue-reset|reset-password|change-password)$~D',$path,$matches)) {
+    require_once __DIR__.'/teacher-recovery.php';
+    recovery_handle($db,$matches[1],teacher_input());
+}
+
 if ($method === 'POST' && $path === '/api/teachers/login') {
     $v = teacher_input(); $identifier = trim((string)($v['identifier'] ?? $v['email'] ?? ''));
     if ($identifier === '' || empty($v['password'])) json_response(['error' => 'Email or WhatsApp number and password are required.'], 422);
-    $phone = tpk_normalize_nigerian_phone($identifier);
-    $s = $db->prepare("SELECT cp.code AS campus_code,s.id AS staff_user_id,s.is_active,s.account_status,s.access_level,s.team_status,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,p.password_hash FROM staff_users s JOIN teacher_profiles p ON p.staff_user_id=s.id JOIN campuses cp ON cp.id=s.campus_id WHERE (cp.code IN (?,?) OR s.access_level='EVENT_VOLUNTEER') AND (s.email=? OR p.whatsapp_number_normalized=?) LIMIT 1");
-    $s->execute([...TPK_TEACHER_CAMPUSES, strtolower($identifier), $phone]); $teacher = $s->fetch();
-    if (!$teacher || !password_verify($v['password'], $teacher['password_hash'])) json_response(['error' => 'Incorrect email, WhatsApp number, or password.'], 401);
+    $email = str_contains($identifier, '@');
+    $digits = preg_replace('/\D/', '', $identifier);
+    $phone = preg_match('/^[0-9+().\s-]+$/D', $identifier)
+        ? tpk_normalize_nigerian_phone(preg_replace('/^(?:00)?2340?(\d{10})$/D','0$1',strlen($digits)===10?'0'.$digits:$digits))
+        : null;
+    if (!$email && !$phone) json_response(['error'=>'Enter your registered email or Nigerian WhatsApp number.'],422);
+    $s = $db->prepare("SELECT cp.code AS campus_code,s.id AS staff_user_id,s.is_active,s.account_status,s.access_level,s.team_status,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,p.password_hash FROM staff_users s JOIN teacher_profiles p ON p.staff_user_id=s.id JOIN campuses cp ON cp.id=s.campus_id WHERE (cp.code IN (?,?) OR s.access_level='EVENT_VOLUNTEER') AND ".($email?"LOWER(TRIM(s.email))=?":"p.whatsapp_number_normalized=?")." LIMIT 2");
+    $s->execute([...TPK_TEACHER_CAMPUSES, ($email?strtolower($identifier):$phone)]);
+    $matches=$s->fetchAll();
+    $teacher=count($matches)===1?$matches[0]:null;
+    if (!$teacher || !is_string($v['password']) || !password_verify($v['password'], $teacher['password_hash'])) json_response(['error' => 'Incorrect email, WhatsApp number, or password.'], 401);
     if (!(bool)$teacher['is_active'] || $teacher['team_status'] === 'INACTIVE') json_response(['error' => 'This team account is inactive. Please speak with a TPK Super Admin.'], 403);
     if ($teacher['account_status'] !== 'VERIFIED') json_response(['error' => 'Please speak with a TPK Super Admin to verify your account.'], 403);
     $token = teacher_issue_session($db, (int)$teacher['staff_user_id']);

@@ -10,7 +10,7 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const expired = () => { setReady(false); router.replace(`/teacher/login?next=${encodeURIComponent(pathname + window.location.search)}`); };
+    const expired = () => { setReady(false); router.replace("/teacher/login"); };
     const session = readTeacherSession();
     if (!session) { expired(); return; }
     if(session.accessLevel==="EVENT_VOLUNTEER"&&pathname!=="/account/event-volunteer") { setReady(false);router.replace("/account/event-volunteer");return; }

@@ -1,0 +1,40 @@
+<?php
+// Run via CLI with a MariaDB database that permits session-local temporary tables.
+if (PHP_SAPI !== 'cli') exit;
+require getcwd().'/backend/config.php';
+require __DIR__.'/../public/workspace-roles.php';
+require __DIR__.'/../public/teacher-recovery.php';
+const TPK_TEACHER_CAMPUSES=WORKSPACE_CAMPUSES;
+function check(bool $ok): void { if (!$ok) throw new RuntimeException("Recovery test failed."); }
+$db=db();
+$db->exec(str_replace('CREATE TABLE IF NOT EXISTS','CREATE TEMPORARY TABLE',file_get_contents(__DIR__.'/../database/teacher_recovery_codes.sql')));
+$db->exec('CREATE TEMPORARY TABLE staff_workspace_roles(staff_user_id int,is_minister int,global_admin int)');
+$db->exec('CREATE TEMPORARY TABLE teacher_profiles(staff_user_id int,password_hash varchar(255))');
+$db->exec('CREATE TEMPORARY TABLE staff_sessions(staff_user_id int,revoked_at datetime)');
+$db->exec('CREATE TEMPORARY TABLE audit_logs(campus_id int,action varchar(100),entity_type varchar(100),entity_id int,metadata text)');
+$db->exec("INSERT INTO teacher_profiles VALUES(11,'fixture')");
+$db->exec('INSERT INTO staff_sessions VALUES(11,NULL),(12,NULL)');
+$db->exec('INSERT INTO staff_workspace_roles VALUES(13,1,1)');
+$admin=['staff_user_id'=>12,'campus_code'=>'PETRA-LEKKI','access_level'=>'TPK_SUPER_ADMIN'];
+$target=['id'=>11,'campus_code'=>'PETRA-LEKKI','campus_id'=>1,'email'=>'fixture@example.org','access_level'=>'TPK_ADMIN','password_hash'=>'fixture'];
+check(recovery_can_issue($db,$admin,$target));
+check(!recovery_can_issue($db,$admin,array_replace($target,['campus_code'=>'PETRA-MABUSHI'])));
+check(!recovery_can_issue($db,$admin,array_replace($target,['id'=>13,'access_level'=>'TPK_SUPER_ADMIN'])));
+check(!recovery_can_issue($db,array_replace($admin,['access_level'=>'TPK_ADMIN']),$target));
+$db->beginTransaction();
+$code=recovery_issue($db,$target,12);
+for($i=0;$i<5;$i++) check(!recovery_accept($db,$target,'wrong'));
+check(!recovery_accept($db,$target,$code));
+$code=recovery_issue($db,$target,12);
+$db->exec('UPDATE teacher_recovery_codes SET expires_at=NOW()');
+check(!recovery_accept($db,$target,$code));
+$code=recovery_issue($db,$target,12);
+check(!recovery_accept($db,array_replace($target,['email'=>'other@example.org']),$code));
+check(recovery_accept($db,array_replace($target,['id'=>'11','campus_id'=>'1']),strtolower($code)));
+$new=bin2hex(random_bytes(18));
+recovery_save($db,$target,$new);
+check(!recovery_accept($db,$target,$code));
+check(password_verify($new,$db->query("SELECT password_hash FROM teacher_profiles WHERE staff_user_id=11")->fetchColumn()));
+check((int)$db->query("SELECT staff_user_id FROM staff_sessions WHERE revoked_at IS NULL")->fetchColumn()===12);
+$db->rollBack();
+echo "Temporary recovery tests passed.\n";

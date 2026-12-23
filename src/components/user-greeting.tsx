@@ -20,5 +20,5 @@ export function UserGreeting() {
     return () => window.clearInterval(timer);
   }, []);
 
-  return <span>Good {timeGreeting(hour).toLowerCase()}, {[teacher.title, teacher.firstName].filter(Boolean).join(" ")}{teacher.accessLevel && <RoleBadge person={teacher}/>}</span>;
+  return <span>{timeGreeting(hour)}, {[teacher.title, teacher.firstName].filter(Boolean).join(" ")}{teacher.accessLevel && <RoleBadge person={teacher}/>}</span>;
 }

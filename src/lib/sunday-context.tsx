@@ -93,7 +93,7 @@ function updatePickerUrl(date: string, serviceId: number | undefined, week: stri
   else url.searchParams.delete("serviceSessionId");
   // History state distinguishes a picker selection from a link to a service.
   const tpkSundayPicker: PickerHistory = { path: url.pathname, date, serviceId, week };
-  window.history.replaceState({ tpkSundayPicker }, "", url);
+  window.history.replaceState({ tpkSundayPicker, tpkSection:window.history.state?.tpkSection }, "", url);
 }
 
 function monthOptions(items: ServiceSessionContext[], selectedDate?: string | null): MonthOption[] {

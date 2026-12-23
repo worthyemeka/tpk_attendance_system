@@ -150,7 +150,9 @@ export default function AccountOverview() {
   const viewingToday = sundayContext.selectedSundayDate === today;
   const count = (value: number) => loadState === "ready" ? String(value) : "—";
   const { metrics, classes } = dashboard;
-  const upcomingSundays = dashboard.upcomingRoster.filter(item => new Date(`${item.assignmentDate}T12:00:00Z`).getUTCDay() === 0);
+  const scheduled = dashboard.upcomingRoster.filter(item => item.assignmentDate>=today && new Date(`${item.assignmentDate}T12:00:00Z`).getUTCDay() === 0)
+    .sort((a,b)=>a.assignmentDate.localeCompare(b.assignmentDate));
+  const upcomingSundays = scheduled.filter(item=>item.assignmentDate===scheduled[0].assignmentDate);
   const personalAssignments = dashboard.personalAssignments?.length
     ? dashboard.personalAssignments
     : dashboard.personalAssignment
@@ -260,31 +262,24 @@ export default function AccountOverview() {
                   </p>
                 )}
               </section>
-              {superAdmin && <section className="panel roster-summary">
+              {superAdmin && <section className="panel next-team">
                 <div className="panel-heading">
                   <div>
-                    <h2>Next Sunday</h2>
-                    <p>Staffing for the next scheduled roster.</p>
+                    <h2>{upcomingSundays[0]?.assignmentDate===today?"This Sunday":"Next Sunday"}</h2>
+                    <p>{upcomingSundays.length ? new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(upcomingSundays[0].assignmentDate)):"No service scheduled yet"}</p>
                   </div>
                   <Link href="/account/roster" className="outline-button">
                     Manage roster <FiChevronRight />
                   </Link>
                 </div>
                 {upcomingSundays.length ? (
-                  <div className="upcoming-service-list">
-                    {upcomingSundays.map((item) => (
-                      <div
-                        key={`${item.assignmentDate}-${item.serviceSessionId}`}
-                      >
-                        <i><FiCalendar /></i><section><small>Sunday · {new Intl.DateTimeFormat("en-NG", {day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(`${item.assignmentDate}T12:00:00Z`))}</small><b>{item.serviceName || "Scheduled service"}</b><span>{item.teachers != null ? `${item.teachers} teacher${Number(item.teachers) === 1 ? "" : "s"} assigned` : "Staffing count unavailable"}</span></section><Link href={`/account/roster?date=${item.assignmentDate}`} aria-label={`View roster for ${item.assignmentDate}`}><FiChevronRight /></Link>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="account-empty">
-                    No upcoming roster entries are available yet.
-                  </p>
-                )}
+                  <div className="next-slots">{upcomingSundays.map(item=>
+                    <Link key={item.serviceSessionId} href={`/account/roster?date=${item.assignmentDate}&serviceSessionId=${item.serviceSessionId}`}>
+                      <i><FiCalendar/></i><span><b>{item.serviceName || "Scheduled service"}</b>
+                      <small>{item.teachers==null?"Staffing unavailable":`${item.teachers} teacher${Number(item.teachers)===1?"":"s"} assigned`}</small></span>
+                      <FiChevronRight/>
+                    </Link>)}</div>
+                ) : <div className="next-empty"><FiCalendar/> Assign teachers in the roster to see the team here.</div>}
               </section>}
           </>}
         </div>

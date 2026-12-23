@@ -88,10 +88,12 @@ function Group({
   title,
   items,
   onNavigate,
+  replace = false,
 }: {
   title: string;
   items: readonly Item[];
   onNavigate?: () => void;
+  replace?: boolean;
 }) {
   const pathname = usePathname();
   if (!items.length) return null;
@@ -102,6 +104,7 @@ function Group({
         <Link
           key={label}
           href={href}
+          replace={replace}
           onClick={onNavigate}
           className={pathname === href || (href !== "/account/global" && pathname.startsWith(href + "/")) ? "active" : ""}
           aria-current={pathname === href ? "page" : undefined}
@@ -129,7 +132,22 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   const [activeService, setActiveService] = useState<ActiveService | null>(null);
 
   const [profileImageFailed, setProfileImageFailed] = useState(false);
-  useProfileDialog(() => setSection(null), ".tpk-sheet", section !== null);
+  const dismissSection = () => {
+    if (window.history.state?.tpkSection) window.history.back();
+    setSection(null);
+  };
+  const showSection = (name: string) => {
+    const history = window.history;
+    if (!history.state?.tpkSection)
+      history.pushState({tpkSection:name,tpkSundayPicker:history.state?.tpkSundayPicker}, "", window.location.href);
+    setSection(name);
+  };
+  useEffect(() => {
+    const restore = (event:PopStateEvent) => setSection(event.state?.tpkSection ?? null);
+    window.addEventListener("popstate",restore);
+    return () => window.removeEventListener("popstate",restore);
+  },[]);
+  useProfileDialog(dismissSection, ".tpk-sheet", section !== null);
   useEffect(() => {
     const refreshSession = () => { setSession(readTeacherSession()); setProfileImageFailed(false); };
     const onStorage = (event: StorageEvent) => { if (event.key === "tpk-teacher" || event.key === null) refreshSession(); };
@@ -174,14 +192,14 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   }, [open]);
   useEffect(() => {
     if (!section) return;
-    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) setSection(null); };
+    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) dismissSection(); };
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, [section]);
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
   const globalLinks = superAdmin && session.globalAdmin && <>
-    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers]]} onNavigate={()=>setSection(null)}/>
+    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers]]} replace={!!section} onNavigate={()=>setSection(null)}/>
     <section className="side-group">
       <p className="side-label">Campuses</p>
       {Object.entries(teacherCampuses).map(([code, name])=>
@@ -238,16 +256,16 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
         {sections.map(({name, Icon, links}) => (
           <button key={name} type="button" aria-haspopup="dialog" aria-expanded={section === name}
             className={links.some(matches) || (name === "More" && (discussions || pathname.startsWith("/account/global"))) ? "current-section" : ""}
-            onClick={() => setSection(name)}><Icon/>{name}</button>
+            onClick={() => showSection(name)}><Icon/>{name}</button>
         ))}
       </nav>
-      {current && <div className="tpk-sheet-bg" onClick={e => {if (e.target === e.currentTarget) closeMobileNav();}}>
+      {current && <div className="tpk-sheet-bg" onClick={e => {if (e.target === e.currentTarget) dismissSection();}}>
         <div className="tpk-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
-          <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={closeMobileNav}><FiX/></button></header>
+          <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={dismissSection}><FiX/></button></header>
           <nav aria-label={current.name}>
             {current.name === "More" && globalLinks}
-            {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionsShown} onNavigate={closeMobileNav} />}
-            <Group title={current.name === "More" ? "Account" : ""} items={current.links} onNavigate={closeMobileNav} />
+            {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionsShown} replace onNavigate={closeMobileNav} />}
+            <Group title={current.name === "More" ? "Account" : ""} items={current.links} replace onNavigate={closeMobileNav} />
           </nav>
           {current.name === "More" && <button className="sheet-exit" type="button" onClick={signOut}><FiLogOut/> Sign out</button>}
         </div>

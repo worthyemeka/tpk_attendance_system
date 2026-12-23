@@ -310,7 +310,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
         <div>
           <p className="eyebrow">Sunday</p>
           <h1 className="illustrated-heading">{viewTitle} <TitleFlower colour="#bfaafa"/></h1>
-          {view !== "classrooms" && <p>Share how service went, celebrate wins and help the team prepare for next Sunday.</p>}
+          {view !== "classrooms" && <p>{view==="assembly"?"See who led assembly and share activities and notes.":"Share what worked and what the team can improve next Sunday."}</p>}
           {serviceDate && serviceLabel && <div className="cw-service-caption">
             <FiCalendar aria-hidden="true" />{formatDate(serviceDate)}<span>·</span>{serviceLabel}
           </div>}
@@ -573,16 +573,6 @@ function ServiceReviews({ role, service }: { role: ServiceReviewRole; service: N
 
   return <div className="class-detail">
     <section className="weekly-reviews" aria-label={`${title} reviews`}>
-      <header className="discussion-header">
-        <div className="discussion-title">
-          <i className="discussion-title-icon"><FiMessageCircle aria-hidden="true" /></i>
-          <div>
-            <p className="eyebrow">Service reflection</p>
-            <h2>{title} reviews</h2>
-            <p>{formatDate(service.serviceDate)} · {service.name}</p>
-          </div>
-        </div>
-      </header>
       {error && <p className="review-save-message" role="alert">{error}</p>}
       {!data && !error && <p role="status">Loading service reviews…</p>}
       {saved && <p className="review-save-message success" role="status">Review saved.</p>}
@@ -734,7 +724,7 @@ function AssemblyView({ groups, loading, isSuperAdmin, onRefresh }: { groups: As
   const attention = groups.reduce((sum, item) => sum + item.needAttention, 0);
   if (loading) return <p className="cw-empty">Loading Assembly…</p>;
   return <section className="assembly-view">
-    <div className="assembly-intro"><div><p className="eyebrow">Service ministry</p><h2>Assembly</h2><p>View the team, activities and notes for assembly during the selected service.</p></div>{groups.length > 1 && <AppSelect value={selectedGroup} onChange={(e) => setSelectedGroup(Number(e.target.value))}>{groups.map((item, index) => <option key={item.serviceSession?.id || index} value={index}>{item.serviceSession?.name || "Service"} · {formatDate(item.serviceSession?.serviceDate)}</option>)}</AppSelect>}</div>
+    {groups.length > 1 && <div className="assembly-intro"> <AppSelect value={selectedGroup} onChange={(e) => setSelectedGroup(Number(e.target.value))}>{groups.map((item, index) => <option key={item.serviceSession?.id || index} value={index}>{item.serviceSession?.name || "Service"} · {formatDate(item.serviceSession?.serviceDate)}</option>)}</AppSelect></div>}
     <section className="assembly-metrics"><Metric icon={<FiUsers />} value={children} title="Children in Service" text="Existing service attendance" tone="green" /><Metric icon={<FiUsers />} value={team} title="Assembly Team" text="Assigned for this service" tone="purple" /><Metric icon={<FiClipboard />} value={activities} title="Activities" text="Programme records" /><Metric icon={<FiAlertTriangle />} value={attention} title="Need Attention" text="Items needing review" tone="red" /></section>
     {groups.length > 1 && <div className="assembly-groups">{groups.map((item, index) => <button key={item.serviceSession?.id || index} className={index === selectedGroup ? "selected" : ""} onClick={() => setSelectedGroup(index)}>{item.serviceSession?.name || "Service"}<small>{formatDate(item.serviceSession?.serviceDate)}</small></button>)}</div>}
     <section className="assembly-panel"><header><div><p className="eyebrow">Assigned teachers</p><h3>Assembly Team</h3></div>{isSuperAdmin && <Link href="/account/roster">Manage in Team &amp; Roster <FiChevronRight /></Link>}</header><div className="assembly-team">{group?.team.map((teacher) => <article key={teacher.userId}><Avatar teacher={teacher} /><div><b>{teacher.name}</b><small>{teacher.dutyName || "Assembly"}</small></div></article>)}{!group?.team.length && <p className="cw-empty">No Assembly team assigned.</p>}</div></section>

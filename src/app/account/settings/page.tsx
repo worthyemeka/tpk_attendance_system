@@ -1,5 +1,6 @@
 "use client";
 
+import { TeacherPassword } from "@/components/teacher-password";
 import { ModuleSettings } from "@/components/module-visibility";
 import { teacherCampusName } from "@/lib/teacher-campuses";
 import { RoleBadge } from "@/components/role-badge";
@@ -8,7 +9,7 @@ import "./settings.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiCalendar, FiUserPlus, FiCheckCircle, FiChevronRight, FiLogOut, FiSettings, FiBell, FiSliders, FiGrid, FiUser, FiUsers } from "react-icons/fi";
+import { FiLock, FiCalendar, FiUserPlus, FiCheckCircle, FiChevronRight, FiLogOut, FiSettings, FiBell, FiSliders, FiGrid, FiUser, FiUsers } from "react-icons/fi";
 import { apiBase, authHeaders, clearTeacherSession, readTeacherSession, type TeacherSession } from "@/lib/session";
 import { AppearancePreference } from "@/components/dashboard-appearance";
 import { NotificationSettings } from "@/components/notification-settings";
@@ -39,7 +40,7 @@ export default function SettingsPage() {
 
   const [active, setActive] = useState("General");
   const options = [
-    {name:"General", Icon:FiSettings}, {name:"Notifications",Icon:FiBell},
+    {name:"General", Icon:FiSettings}, {name:"Passwords",Icon:FiLock}, {name:"Notifications",Icon:FiBell},
     ...(superAdmin ? [{name:"Page visibility",Icon:FiGrid}] : []), {name:"Appearance",Icon:FiSliders}
   ];
   const links = [
@@ -68,13 +69,17 @@ export default function SettingsPage() {
       </div>
       <div className="prefs-body">
         <section hidden={active!=="General"}>
-          <h2>General</h2>
+          <h2>{superAdmin?"Profile & campus":"My account"}</h2>
           {status?.serviceSession&&<p>{status.serviceSession.name} · {status.serviceSession.serviceDate}</p>}
           {links.map(({title,detail,Icon,path,color})=><Link key={path} href={"/account/"+path} className="prefs-row">
             <span style={{background:color}}><Icon/></span><div><b>{title}</b><small>{detail}</small></div><FiChevronRight/>
           </Link>)}
           <button className="prefs-exit" onClick={signOut}><FiLogOut/>Sign out of this device</button>
         </section>
+        {active==="Passwords"&&<div className="keys-panel">
+          <TeacherPassword mode="change-password"/>
+          {superAdmin&&<TeacherPassword mode="issue-reset"/>}
+        </div>}
         <div hidden={active!=="Notifications"}><NotificationSettings/></div>
         {superAdmin&&<div hidden={active!=="Page visibility"}><ModuleSettings/></div>}
         <div hidden={active!=="Appearance"}><AppearancePreference/></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BirthdayWish } from "./birthday-wish";
 import { StaffWorkspace } from "./module-visibility";
 import { PagePreloader } from "@/components/page-preloader";
 
@@ -7,6 +8,7 @@ import { AccountGuard } from "@/components/account-guard";
 import { SundayContextProvider } from "@/lib/sunday-context";
 import { usePathname } from "next/navigation";
 import { useEffect,useState } from "react";
+import { validateTeacherSession } from "@/lib/teacher-session-lifecycle";
 import { readTeacherSession } from "@/lib/session";
 import { DashboardAppearance } from "./dashboard-appearance";
 import { VolunteerNavigation } from "./event-volunteer-dashboard";
@@ -16,11 +18,21 @@ function AccountShell({children}:{children:React.ReactNode}){
   const[volunteer,setVolunteer]=useState<boolean|null>(null);
   useEffect(()=>setVolunteer(readTeacherSession()?.accessLevel==="EVENT_VOLUNTEER"),[]);
   if(volunteer===null)return <main className="route-loading"/>;
-  return <><DashboardAppearance/>{volunteer?<main className="volunteer-shell"><VolunteerNavigation/>{children}</main>:<SundayContextProvider><StaffWorkspace>{children}</StaffWorkspace></SundayContextProvider>}</>;
+  return <><DashboardAppearance/>{volunteer?<main className="volunteer-shell"><VolunteerNavigation/>{children}</main>:<SundayContextProvider><StaffWorkspace><BirthdayWish/>{children}</StaffWorkspace></SundayContextProvider>}</>;
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  useEffect(()=>{
+    if(pathname!=="/" || !readTeacherSession()) return;
+    let active=true;
+    void validateTeacherSession().then(person=>{
+      if(active && person && window.location.pathname==="/"){
+        window.location.replace(person.accessLevel==="EVENT_VOLUNTEER"?"/account/event-volunteer":"/account/overview");
+      }
+    }).catch(()=>{ /* Family links still work offline. */ });
+    return ()=>{active=false};
+  },[pathname]);
   const isAccountPage = pathname.startsWith("/account");
 
   return (

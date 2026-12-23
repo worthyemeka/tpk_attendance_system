@@ -87,14 +87,19 @@ export function TeacherQuickView({ teacher, close }: { teacher: TeacherQuickTarg
   const whatsappDigits = whatsapp?.replace(/\D/g, "").replace(/^0(?=\d{10}$)/, "234");
   const roles = sundayRoles.length ? sundayRoles : teacher.roles || [];
   const date = teacher.date ? new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${teacher.date}T12:00:00Z`)) : "Selected Sunday";
-  return <QuickDialog title="Teacher contact" close={close}><div className="quick-teacher-identity">{teacher.image ? <img src={mediaUrl(teacher.image)} alt="" /> : <i><FiUsers /></i>}<div><h3>{teacher.name}</h3><p>Serving with TribePetra Kids</p></div></div>
-    <div className="quick-duty"><small><FiCalendar />{date}</small><div className="quick-role-list">{loading ? <span>Loading duties…</span> : roles.length ? [...new Set(roles)].map(role => <b key={role}>{role}</b>) : <span>No role recorded for this Sunday</span>}</div></div>
-    <dl className="quick-contact" aria-busy={loading}>
-      <div><dt><FiPhone />Phone number</dt><dd>{loading ? "Loading…" : phone ? <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a> : "Not recorded"}</dd></div>
-      <div><dt><FaWhatsapp aria-hidden="true" />WhatsApp</dt><dd>{loading ? "Loading…" : whatsappDigits ? <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noreferrer">{whatsapp}</a> : "Not recorded"}</dd></div>
-      <div><dt><FiMail />Email address</dt><dd>{loading ? "Loading…" : contact?.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : "Not recorded"}</dd></div>
-      <div><dt>Emergency contact</dt><dd>{loading ? "Loading…" : contact?.emergencyContact || "Not recorded or not available to your role"}</dd></div>
-      <div><dt><FiPhone />Emergency phone</dt><dd>{loading ? "Loading…" : contact?.emergencyPhone ? <a href={`tel:${contact.emergencyPhone.replace(/[^+\d]/g, "")}`}>{contact.emergencyPhone}</a> : "Not recorded or not available to your role"}</dd></div>
-    </dl>{error && <p className="quick-error" role="alert">{error}</p>}
+  return <QuickDialog title="Teacher contact" close={close}><div className="contact-person">{teacher.image ? <img src={mediaUrl(teacher.image)} alt="" /> : <i><FiUsers /></i>}<div><h3>{teacher.name}</h3><p>TribePetra Kids</p></div></div>
+    <div className="contact-date"><small><FiCalendar />{date}</small><div className="quick-role-list">{loading ? <span>Loading duties…</span> : roles.length ? [...new Set(roles)].map(role => <b key={role}>{role}</b>) : <span>No role recorded for this Sunday</span>}</div></div>
+    <div className="contact-ways" aria-busy={loading}>
+      {loading ? <p>Loading contact details…</p> : <>
+        {phone&&<a href={`tel:${phone.replace(/[^+\d]/g,"")}`}><FiPhone/> Call <span>{phone}</span></a>}
+        {whatsappDigits&&<a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noreferrer"><FaWhatsapp/> WhatsApp <span>{whatsapp}</span></a>}
+        {contact?.email&&<a href={`mailto:${contact.email}`}><FiMail/> Email <span>{contact.email}</span></a>}
+        {!phone&&!contact?.email&&!error&&<p>No contact details available.</p>}
+        {(contact?.emergencyContact||contact?.emergencyPhone)&&<section>
+          <small>Emergency contact</small><b>{contact.emergencyContact}</b>
+          {contact.emergencyPhone&&<a href={`tel:${contact.emergencyPhone.replace(/[^+\d]/g,"")}`}>{contact.emergencyPhone}</a>}
+        </section>}
+      </>}
+    </div>{error && <p className="quick-error" role="alert">{error}</p>}
   </QuickDialog>;
 }
