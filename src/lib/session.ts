@@ -87,12 +87,12 @@ export function authHeaders(session = readTeacherSession()): HeadersInit {
   return headers;
 }
 
-export function openCampus(code: string) {
+export function openCampus(code: string, member?: number) {
   const user = readTeacherSession();
   if (!user?.globalAdmin || !Object.hasOwn(teacherCampuses, code)) return;
   window.sessionStorage.setItem("tpk:campus:" + user.staffUserId, code);
   for (const key of ["tpk:sunday-context","tpk:active-service","tpk:selected-service"]) window.localStorage.removeItem(key);
-  window.location.assign("/account/overview");
+  window.location.assign(member ? "/account/team?member=" + member : "/account/overview");
 }
 export function isSuperAdmin(session = readTeacherSession()) { return session?.accessLevel === "TPK_SUPER_ADMIN"; }
 export function isFollowUpLead(session = readTeacherSession()) { return session?.accessLevel === "TPK_FOLLOW_UP_ADMIN"; }

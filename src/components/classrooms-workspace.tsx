@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from "@/lib/decision";
 import { FilterToggle } from "./filter-toggle";
 import { TitleFlower } from "./person-record";
 import { RecordCard } from "./record-card";
@@ -551,7 +552,7 @@ function ServiceReviews({ role, service }: { role: ServiceReviewRole; service: N
   }
 
   async function deleteReview() {
-    if (!myReview || saving || !window.confirm("Delete your review and its pictures?")) return;
+    if (!myReview || saving || !await confirmAction("Delete your review and its pictures?")) return;
     setSaving(true);
     setError("");
     setSaved(false);
@@ -1278,7 +1279,7 @@ function ClassroomReviewCard({ review, isAuthor, onChanged }: {
 
   async function change(method: "PATCH" | "DELETE") {
     if (busy || !isAuthor) return;
-    if (method === "DELETE" && !window.confirm("Delete your review and its discussion?")) return;
+    if (method === "DELETE" && !await confirmAction("Delete your review and its discussion?")) return;
     setBusy(true);
     setError("");
     try {

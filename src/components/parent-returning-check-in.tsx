@@ -84,9 +84,7 @@ return <div className="pc-page"><ParentPhotoSlider /><main className="pc-workspa
           <span className="rest-icon"><FiCalendar aria-hidden /></span>
           <div><h2>Check-in is closed</h2>
             <p>Sundays, <strong>6 am – 2 pm</strong> WAT</p></div>
-          <footer><span>You can still register a child.</span>
-            <button type="button" onClick={checkAvailability} disabled={loading}><FiRefreshCw aria-hidden />Check again</button>
-          </footer>
+          <button type="button" aria-label="Check again" title="Check again" onClick={checkAvailability} disabled={loading}><FiRefreshCw aria-hidden /><span>Check again</span></button>
         </section>}
         {availability === "error" && <button className="family-retry" onClick={checkAvailability}>Check again</button>}
         <Find phone={phone} setPhone={setPhone} lookup={lookup} loading={loading}

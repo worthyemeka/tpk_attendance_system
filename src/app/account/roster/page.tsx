@@ -1,5 +1,6 @@
 "use client";
 
+import { useProfileDialog } from "@/components/use-profile-dialog";
 import { RoleBadge } from "@/components/role-badge";
 import { downloadCsv } from "@/lib/report-export";
 import { TitleFlower } from "@/components/person-record";
@@ -912,6 +913,7 @@ function AssignModal({
   onClose: () => void;
   onSave: (event: FormEvent) => void;
 }) {
+  useProfileDialog(onClose, ".assign-modal");
   const serviceOptions=services.filter(item=>item.serviceDate===modal.date);
   const availableDuties = duties.map(item=>item.code==="FIRST_SERVICE_TEAM"?{...item,name:"Service support"}:item).filter((item) =>
     modal.type === "SUNDAY"
@@ -930,8 +932,8 @@ function AssignModal({
     });
   return (
     <div className="modal-backdrop">
-      <form className="assign-modal" onSubmit={onSave}>
-        <button type="button" className="modal-close" onClick={onClose}>
+      <form className="assign-modal" role="dialog" aria-modal="true" aria-label="Assign duty" onSubmit={onSave}>
+        <button type="button" className="modal-close" aria-label="Close dialog" onClick={onClose}>
           <FiX />
         </button>
         <header>
@@ -1072,7 +1074,7 @@ function AssignModal({
                 </AppSelect>
               </label>
             )}
-            <label>Assign Teacher(s)</label>
+            <label>Choose teachers</label>
             <label className="teacher-search">
               <FiSearch />
               <input
@@ -1131,7 +1133,7 @@ function AssignModal({
             </small>
           </div>
           <aside className="assignment-preview">
-            <h3>Assignment Preview</h3>
+            <h3>Assignment preview</h3>
             <p>
               <FiCalendar />
               {modal.date
@@ -1219,6 +1221,7 @@ function TeacherProfileModal({
   onChange: () => void;
   onRemove: () => void;
 }) {
+  useProfileDialog(onClose, ".teacher-profile-modal");
   const [tab, setTab] = useState<"PROFILE" | "ROSTER">("PROFILE");
   const [deliveryBusy, setDeliveryBusy] = useState<"" | "IN_APP" | "WHATSAPP" | "EMAIL">("");
   const [deliveryNote, setDeliveryNote] = useState("");
@@ -1250,10 +1253,10 @@ function TeacherProfileModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <section
-        className="teacher-profile-modal"
+        className="teacher-profile-modal" role="dialog" aria-modal="true" aria-label="Teacher assignment"
         onClick={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose}>
+        <button className="modal-close" aria-label="Close dialog" onClick={onClose}>
           <FiX />
         </button>
         <header>
@@ -1400,9 +1403,10 @@ function PublishDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  useProfileDialog(onClose, ".publish-dialog");
   return (
     <div className="modal-backdrop">
-      <section className="publish-dialog">
+      <section className="publish-dialog" role="dialog" aria-modal="true" aria-label="Publish roster">
         <FiSend />
         <h2>Publish this roster?</h2>
         <p>

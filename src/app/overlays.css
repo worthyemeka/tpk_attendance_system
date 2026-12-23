@@ -1,0 +1,159 @@
+/* Shared modal, popover and drawer surfaces. Leave each workflow in charge of its width. */
+html body :is(.modal-backdrop,.backdrop:has(>aside[role=dialog]),.event-modal,.cw-modal,.curriculum-modal,.drawer-backdrop,.profile-backdrop,.child-drawer-backdrop,.guardian-drawer-backdrop,.family-drawer-backdrop,.teacher-child-backdrop,.guardian-editor-backdrop,.avatar-crop-overlay,.friendship-contact-backdrop,.friendship-welcome-backdrop,.video-trimmer-backdrop,.dashboard-quick-backdrop,.teacher-dialog-backdrop,.tpk-sheet-bg),
+dialog.tpk-decision::backdrop{
+  background:rgb(26 21 60 / .43)!important;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+html body :is(.modal,.assign-modal,.publish-dialog,.teacher-profile-modal,.child-modal,.qr-modal,.event-modal>section,.cw-modal>section,.curriculum-modal>section,.teacher-dialog,.avatar-crop-modal,.friendship-contact-dialog,.friendship-welcome,.archive-upload,.guardian-record-editor,.dashboard-quick-dialog,dialog.tpk-decision){
+  box-sizing:border-box;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 32px)!important;
+  border-radius:22px!important;box-shadow:0 24px 86px #110d343b,0 4px 12px #1a16401a!important;
+  border:1px solid #ebe9f3!important;overscroll-behavior:contain;overflow-y:auto;
+}
+html:not([data-event-appearance="event"]) body :is(.modal,.assign-modal,.publish-dialog,.teacher-profile-modal,.child-modal,.qr-modal,.event-modal>section,.cw-modal>section,.curriculum-modal>section,.teacher-dialog,.avatar-crop-modal,.friendship-contact-dialog,.friendship-welcome,.archive-upload,.guardian-record-editor,.dashboard-quick-dialog,dialog.tpk-decision){
+  background:#fff!important;color:#231f48!important;
+}
+html body :is(.modal,.assign-modal,.publish-dialog,.child-modal,.event-modal>section,.cw-modal>section,.teacher-dialog,.tpk-decision,.qr-modal,.curriculum-modal>section){
+  & :is(h2,h3):first-child{font:710 clamp(20px,2vw,25px)/1.25 var(--font-body);letter-spacing:-.035em;overflow-wrap:anywhere}
+  & :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select){max-width:100%;border-radius:12px}
+  & :focus-visible{outline:3px solid #8365d9;outline-offset:2px}
+  & :is(.primary,.solid-button){min-height:44px;border-radius:12px;font-weight:620}
+}
+html body :is(.notification-popover,.profile-menu,.tpk-month-picker-popover,.app-dropdown-menu){
+  box-shadow:0 12px 42px #231f481c,0 2px 6px #231f480a!important;border:1px solid #e4e1ee!important;border-radius:16px!important;
+}
+html body :is(.tpk-sheet,.sheet,.drawer,.teacher-drawer,.guardian-drawer,.report-drawer,.child-drawer,.family-drawer,.profile-panel){
+  box-shadow:0 10px 56px #1c12382b!important;overscroll-behavior:contain;
+  max-width:100vw;scrollbar-width:thin;scrollbar-color:#d6d1e7 transparent;
+}
+html body :is(.profile-panel,.report-drawer,.drawer,.backdrop>aside[role=dialog]){
+  border-radius:24px 0 0 24px!important;border:none!important;
+  & :is(.drawer-header,.profile-header,.guardian-header,.child-header,.family-drawer>header){background:linear-gradient(112deg,#f1eeff,#fff9ef)!important;border-bottom:0!important}
+  & h2{letter-spacing:-.035em;line-height:1.24;overflow-wrap:anywhere}
+  & :is(.drawer-close,.profile-close,.close-drawer,.profile-panel>.close){background:white!important;color:#231f48!important;border-radius:50%!important;width:40px!important;height:40px!important;border:1px solid #dfdbeb!important;box-shadow:0 2px 6px #231f4809!important}
+  &>nav{display:flex!important;padding:5px!important;gap:4px!important;background:#f2f1f8!important;border:none!important;overflow-x:auto}
+  &>nav button{flex:auto;border:0!important;background:transparent!important;color:#605d78!important;border-radius:11px!important;white-space:nowrap;min-height:42px!important;font:590 14px var(--font-body)!important;padding:6px 10px!important}
+  &>nav button:is(.active,.on,[aria-selected=true],[aria-pressed=true]){background:#fff!important;box-shadow:0 2px 5px #1a133c16!important;color:#37286d!important}
+}
+html body .profile-panel.teacher-drawer{
+  & .drawer-teacher-meta[hidden]{display:none!important}
+  & .drawer-header{padding:24px 62px 22px 22px!important;gap:14px!important}
+  & .drawer-header h2{font:720 clamp(20px,3vw,25px)/1.25 var(--font-body)!important;margin:0!important;color:#231f48!important}
+  & .drawer-header p{margin:4px 0 8px!important;font-size:14px!important;color:#625f78!important}
+  & .drawer-header .profile-kicker{display:none}
+  & .drawer-content{padding:20px!important}
+}
+@media(max-width:640px){
+  html body :is(.profile-panel,.report-drawer,.drawer,.backdrop>aside[role=dialog]){border-radius:0!important;width:100%!important}
+  html body .profile-panel.teacher-drawer .drawer-content{padding:14px!important}
+  html body .profile-panel.teacher-drawer .drawer-header{padding:18px 58px 16px 16px!important}
+}
+html body .team-all-link{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#58428c;font-weight:600;margin:8px 0 16px}
+dialog.tpk-decision{
+  padding:0;width:416px;margin:auto;
+  & form{display:grid;gap:16px;padding:clamp(18px,5vw,28px)}
+  & h2,& p{margin:0}
+  & p{line-height:1.55;color:#5c5773;font-size:15px}
+  & label{display:grid;gap:6px;font:590 14px var(--font-body)}
+  & input,& textarea{width:100%;min-height:44px;font:420 16px var(--font-body);padding:10px;border:1px solid #d8d5e6;border-radius:12px}
+  & footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+  & button{border:1px solid #dedbe8;border-radius:12px;background:white;min-height:44px;padding:0 16px;font:630 15px var(--font-body);color:#231f48}
+  & button[type=submit]{background:#231f48;color:white;border-color:transparent}
+}
+html body .profile-panel.teacher-drawer .drawer-actions{
+  border-top:1px solid #e7e4ef;background:#fff;gap:8px;
+  &>button{padding:7px 10px!important;font:590 13px/1.25 var(--font-body)!important;color:#231f48!important;background:#eee9ff!important;border:1px solid transparent!important;border-radius:12px!important;min-height:46px}
+  &>button:first-child>svg:first-child{display:none}
+  &>button.probation-remove{background:white!important;color:#8a4231!important;border-color:#e6dcd8!important}
+  & .action-menu{max-height:70dvh;overflow:auto;border:1px solid #e4def3!important;border-radius:18px!important;box-shadow:0 10px 40px #231f4826!important}
+}
+html body .probation-journey.probation-journey{
+  color:#231f48;min-width:0;gap:14px;
+  &>section{min-width:0;max-width:100%;box-shadow:none!important}
+  & :is(.progress-card,.orientation,.log-intro,.final){border-radius:17px!important;padding:16px!important}
+  & h3{font:690 17px/1.36 var(--font-body)!important;letter-spacing:-.02em!important;color:#231f48}
+  & p{font:430 14px/1.45 var(--font-body)!important;color:#605e75!important}
+  & button{font:600 14px/1.28 var(--font-body)!important;border-radius:11px;min-height:42px;height:auto;padding:8px 12px}
+  & button.primary{background:#231f48!important;color:white;border:0}
+  & .progress-card{background:#ede9ff!important;border:none!important;display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+  & .progress-card>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  & .progress-card b{font-size:14px;white-space:nowrap;color:#56438f}
+  & .progress-track span{flex:1;height:7px;border-radius:6px;background:#d4c9f5}
+  & .progress-track .complete{background:#7856cc}
+  & .progress-card p{margin:0!important;font-size:13px!important}
+  & .orientation{background:#fffaf0!important;border:1px solid #f0e7d0!important}
+  & .orientation.complete{background:#eefaf6!important;border-color:#d2ede4!important}
+  & .orientation-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  & .orientation-heading strong{padding:5px 10px;border-radius:20px;background:#ffebac;color:#70490d;border:0;font-size:12px}
+  & .orientation.complete .orientation-heading strong{background:#c7f2e1;color:#136244}
+  & .orientation-wait{flex-wrap:wrap;margin-top:10px}
+  & .orientation-wait button{background:#ffce49!important;border:none;color:#231f48;flex:auto}
+  & .log-intro{border:none!important;background:none!important;flex-wrap:wrap;padding:6px 0 0!important}
+  & .log-intro>div{min-width:min(225px,100%)}
+  & .weekly{padding:0!important;border:none!important}
+  & .weekly article{border-radius:15px!important;border:1px solid #e5e3ef!important}
+  & .weekly article.current{border-color:#bbacec!important}
+  & .weekly .week-toggle{padding:14px!important;background:#faf9ff!important}
+  & .week-toggle b{font-size:15px!important}
+  & .week-toggle :is(small,em),& .week-body label,& .modal label{font-size:13px!important;line-height:1.4}
+  & .week-body :is(label,input,textarea){min-width:0;max-width:100%}
+  & .final{background:#f6f5fa!important;border:none!important}
+  & .final.ready{background:#e4f7ef!important}
+  & .modal{gap:16px}
+  & .modal label{font-weight:560}
+  @media(max-width:540px){
+    & .orientation-wait button{width:100%}
+    & .fields{grid-template-columns:minmax(0,1fr)!important}
+    & :is(input,textarea){font-size:16px!important}
+    & .week-toggle em{font-size:11px!important}
+  }
+}
+html body .tpk-sheet{
+  border-radius:24px!important;border:1px solid #e3dfef!important;
+  & header button{background:#f1edfc;color:#231f48}
+  & .side-group a{min-height:46px;border-radius:13px}
+  & .side-group+.side-group{margin-top:8px;padding-top:6px;border-top:1px solid #ece9f4}
+}
+html body .sidebar .side-group a{border-radius:12px;transition:background-color .15s}
+html body .sidebar .side-label{letter-spacing:.065em}
+
+
+html body :is(.event-modal,.cw-modal,.curriculum-modal,.modal-backdrop,.teacher-dialog-backdrop,.profile-panel,.dashboard-quick-backdrop){
+  & :is(.close-modal,.modal-close,button[aria-label^="Close "]:has(svg:only-child)){display:grid;place-items:center;background:#f4f1fb;color:#30275b;border:1px solid #e9e4f6;border-radius:50%;width:40px;height:40px;flex:none}
+  & button:disabled{opacity:.56;cursor:not-allowed}
+}
+html body .profile-panel {scroll-padding-block:65px 92px}
+html body .profile-panel.teacher-drawer .probation-journey .weekly .week-toggle{display:grid!important;grid-template-columns:24px 1fr 16px!important;gap:5px 8px!important}
+html body .profile-panel.teacher-drawer .probation-journey .week-toggle>em{grid-column:2;grid-row:2;justify-self:start}
+html body .profile-panel.teacher-drawer .probation-journey .week-toggle>svg{grid-column:3;grid-row:1;display:block}
+/* Use the same field and action hierarchy inside the older workflow forms. */
+html:not([data-event-appearance=event]) body :is(.assign-modal,.teacher-profile-modal,.publish-dialog,.qr-modal,.event-modal>section,.cw-modal>section,.curriculum-modal>section,.teacher-dialog,.guardian-record-editor,.archive-upload,.child-modal,.dashboard-quick-dialog){
+  &>header{background:#faf9ff;border-bottom:1px solid #e8e5f0;color:#231f48}
+  &>header h2,&>h2{font:710 22px/1.25 var(--font-body)!important;letter-spacing:-.03em;color:#231f48}
+  &>header p:not(.eyebrow),&>p:not(.eyebrow){font:440 14px/1.45 var(--font-body);color:#615e77}
+  &>footer{border-top:1px solid #ebe8f5;background:white}
+  & :is(.solid-button,.outline-button){font:630 14px/1.3 var(--font-body)!important;border-radius:12px!important;min-height:44px;padding:10px 17px}
+  & .solid-button{background:#ffca40!important;color:#231f48!important;border:1px solid #eab536!important;box-shadow:0 2px 0 #eab536!important}
+  & .outline-button{background:white;color:#231f48;border:1px solid #dedce8}
+  & label{font:600 14px/1.45 var(--font-body)}
+}
+html body .assign-modal.assign-modal{
+  &>header>svg{color:#62499c}
+  & .assign-fields{gap:12px}
+  & .type-switch{background:#f2f0fa;padding:4px;border-radius:14px;border:0;gap:3px}
+  & .type-switch button{border:0!important;background:transparent;font:600 14px/1.2 var(--font-body);min-height:42px;color:#55516b;border-radius:11px!important}
+  & .type-switch button.selected{background:white;color:#352868;box-shadow:0 2px 6px #231f481a}
+  & .assignment-preview{background:#f4f1ff;border-radius:16px}
+  & .assignment-preview h3{font:680 18px/1.4 var(--font-body)!important}
+  & .teacher-picker :is(b,strong),& .assignment-preview :is(p,small){font-size:14px}
+  & .teacher-picker small{font-size:12px}
+  & .teacher-picker button{min-height:54px}
+  @media(max-width:550px){
+    & .assign-body{grid-template-columns:minmax(0,1fr);padding:14px}
+    & .type-switch button{font-size:13px}
+    &>footer{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+    &>footer button{flex:auto;min-width:0!important}
+  }
+}
+html body .teacher-profile-modal nav button.active{background:#eee9ff;color:#402b80;border-color:#7557c2}
+html body .teacher-profile-modal nav button{font-size:14px;min-height:46px}
+html body .publish-dialog>div{flex-wrap:wrap}

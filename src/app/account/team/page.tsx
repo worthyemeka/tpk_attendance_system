@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from "@/lib/decision";
 import { RoleBadge } from "@/components/role-badge";
 import { downloadCsv } from "@/lib/report-export";
 import { PersonRecord, TitleFlower } from "@/components/person-record";
@@ -197,7 +198,7 @@ export default function TeamPage() {
   }, [load]);
   useEffect(() => {
     const memberId = Number(searchParams.get("member"));
-    const member = members.find((item) => item.id === memberId);
+    const member = members.find((item) => Number(item.id) === memberId);
     if (member) {
       setSelected(member);
       setDrawerTab("OVERVIEW");
@@ -337,6 +338,7 @@ export default function TeamPage() {
   };
   return (
     <section className="team-page">
+      {session?.globalAdmin && <a className="team-all-link" href="/account/global/teachers"><FiUsers/> All teachers across campuses</a>}
       <header className="team-heading">
         <h1 className="illustrated-heading">TPK Team <TitleFlower colour="#88dcca" /></h1>
       </header>
@@ -508,9 +510,9 @@ export default function TeamPage() {
               `${personName(selected)} has started a four-week probation period.`,
             )
           }
-          removeProbation={() => {
+          removeProbation={async () => {
             if (
-              !window.confirm(
+              !await confirmAction(
                 `Remove ${personName(selected)} from probation? Their TPK status will return to active and onboarded.`,
               )
             ) return;
@@ -663,11 +665,11 @@ function TeacherDrawer({
           <Avatar member={member} />
           <div>
             <small className="profile-kicker">Teacher profile</small><h2>{displayName(member)}<RoleBadge person={member}/></h2>
-            <p>TPK Teacher</p>
+            <p>{member.globalAdmin?"Global Admin":member.accessLevel==="TPK_SUPER_ADMIN"?"Super Admin":"TPK Teacher"}</p>
             <OnboardingBadge member={member} />
           </div>
         </header>
-        <div className="drawer-teacher-meta">
+        <div hidden={tab==="ONBOARDING"} className="drawer-teacher-meta">
           <span><FiCalendar /><small>Joined TPK</small><b>{niceDate(member.joinedAt)}</b></span>
           <span><FiUsers /><small>Roster responsibility</small><b>{member.currentAssignment || "No role assigned this week"}</b></span>
           {isSuper && <span><FiMail /><small>Email</small><b>{member.email ? <a href={`mailto:${member.email}`}>{member.email}</a> : "Not added"}</b></span>}

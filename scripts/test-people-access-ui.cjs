@@ -8,10 +8,12 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const code = ts.transpileModule(fs.readFileSync('src/components/sidebar.tsx','utf8').replace(/<style jsx( global)?>/g, '<style>'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 }
 }).outputText;
-function nav(accessLevel, section) {
+function nav(accessLevel, section, globalAdmin=false) {
   const view = {};
-  const state = [{accessLevel, firstName:'Test',lastName:'Teacher'},false,section];
+  const state = [{accessLevel,globalAdmin, firstName:'Test',lastName:'Teacher'},false,section];
   new Function('exports','require',code)(view, name => {
+    if(name === './role-badge') return {RoleBadge:()=>null};
+    if(name === '@/lib/teacher-campuses') return {teacherCampuses:{'PETRA-LEKKI':'TPK Lekki','PETRA-MABUSHI':'TPK Abuja'}};
     if(name === 'react') return {...React,useState:initial=>[state.length?state.shift():initial,()=>{}],useEffect(){}};
     if(name === 'next/navigation') return {usePathname:()=>'/account/overview',useRouter:()=>({})};
     if(name === 'next/link') return {default:'a'};
@@ -42,3 +44,10 @@ for (const role of ['TPK_SUPER_ADMIN','TPK_FOLLOW_UP_ADMIN','TPK_ADMIN','EVENT_V
 }
 for(const file of ['app-shell','account-guard']) assert.ok(!fs.readFileSync('src/components/'+file+'.tsx','utf8').includes('PeopleRecordsGuard'));
 console.log('PASS: Staff and volunteer links on desktop and all four mobile menus.');
+
+for (const section of [null, 'More']) {
+  assert.match(nav('TPK_SUPER_ADMIN',section,true), /href="\/account\/global\/teachers"/);
+  for(const role of ['TPK_SUPER_ADMIN','TPK_ADMIN']){
+    assert.doesNotMatch(nav(role,section), /href="\/account\/global/);
+  }
+}

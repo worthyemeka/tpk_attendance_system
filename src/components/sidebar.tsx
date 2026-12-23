@@ -103,7 +103,7 @@ function Group({
           key={label}
           href={href}
           onClick={onNavigate}
-          className={pathname === href || pathname.startsWith(href + "/") ? "active" : ""}
+          className={pathname === href || (href !== "/account/global" && pathname.startsWith(href + "/")) ? "active" : ""}
           aria-current={pathname === href ? "page" : undefined}
           title={label}
         >
@@ -181,13 +181,13 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
   const globalLinks = superAdmin && session.globalAdmin && <>
-    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe]]} onNavigate={()=>setSection(null)}/>
+    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers]]} onNavigate={()=>setSection(null)}/>
     <section className="side-group">
       <p className="side-label">Campuses</p>
       {Object.entries(teacherCampuses).map(([code, name])=>
-        <a key={code} href="/account/overview" onClick={event=>{event.preventDefault();openCampus(code);}}>
+        <a key={code} aria-current={session.campusCode===code ? "location" : undefined} style={session.campusCode===code ? {fontWeight:750,boxShadow:"inset 3px 0 #ffca40"} : undefined} href="/account/overview" onClick={event=>{event.preventDefault();openCampus(code);}}>
           <i className="side-icon"><FiMapPin/></i><span>{name}</span>
-          {session.campusCode===code && <FiCheckSquare aria-label="Current campus" style={{marginLeft:"auto"}}/>}
+
         </a>)}
     </section>
   </>;
@@ -237,7 +237,7 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
         <Link href="/account/overview" aria-current={pathname === "/account/overview" ? "page" : undefined}><FiHome/>Home</Link>
         {sections.map(({name, Icon, links}) => (
           <button key={name} type="button" aria-haspopup="dialog" aria-expanded={section === name}
-            className={links.some(matches) || (name === "More" && (discussions || pathname === "/account/global")) ? "current-section" : ""}
+            className={links.some(matches) || (name === "More" && (discussions || pathname.startsWith("/account/global"))) ? "current-section" : ""}
             onClick={() => setSection(name)}><Icon/>{name}</button>
         ))}
       </nav>

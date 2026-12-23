@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FiArrowRight, FiBookOpen, FiHome, FiUsers, FiSmile, FiGlobe } from "react-icons/fi";
 import { TitleFlower } from "@/components/person-record";
@@ -13,18 +14,6 @@ type Campus = { code:string; children:number; families:number; teachers:number; 
 const metrics = [
   ["children","Children",FiSmile],["families","Families",FiHome],["teachers","Teachers",FiUsers],["classrooms","Classrooms",FiBookOpen],
 ] as const;
-
-function Landmark({lekki}:{lekki:boolean}) {
-  return <svg className="gw-art" viewBox="0 0 190 76" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <circle cx={lekki?136:60} cy={28} r={16} fill="#ffcd42" stroke="none"/>
-    {lekki ? <>
-      <path d="M0 57H190M70 56L84 4L87 56M75 56L84 19M38 57L83 10L153 57M51 57L81 23L131 57M61 57L79 34L111 57M25 57L83 6L172 57M14 64H57M75 65H124M140 68H180M40 71H88M29 57V62M145 57V64"/>
-    </> : <>
-      <path d="M4 63H183M14 62Q25 48 43 48Q57 34 72 37Q98 1 129 30Q138 39 151 42L179 63Z" fill="#b3ddcf"/>
-      <path d="M55 62Q67 40 91 39Q114 16 139 49Q150 50 159 62M95 62Q108 44 123 53M26 32H43M150 19H171"/>
-    </>}
-  </svg>;
-}
 
 export default function GlobalOverview(){
   const [campuses,setCampuses]=useState<Campus[]>([]);
@@ -52,10 +41,10 @@ export default function GlobalOverview(){
     <div className="gw-totals">{metrics.map(([key,label,Icon])=>
       <div key={key}><Icon/><strong>{campuses.reduce((sum,c)=>sum+c[key],0).toLocaleString()}</strong><span>{label}</span></div>)}
     </div>
-    <h2>Campuses</h2>
+    <div className="gw-links"><h2>Campuses</h2><Link href="/account/global/teachers">View all teachers <FiArrowRight/></Link></div>
     <div className="gw-grid">{campuses.map(c=>
       <article key={c.code}>
-        <div className="gw-place"><h3>{teacherCampusName(c.code)}</h3><Landmark lekki={c.code==="PETRA-LEKKI"}/></div>
+        <div className="gw-place"><h3>{teacherCampusName(c.code)}</h3></div>
         <dl>{metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{c[key]}</dd></div>)}</dl>
         <h4>Campus leadership</h4>
         {c.admins.map(person=><div className="gw-lead" key={person.id}>
