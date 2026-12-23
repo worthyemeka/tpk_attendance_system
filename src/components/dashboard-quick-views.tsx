@@ -1,29 +1,77 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiArrowLeft, FiCalendar, FiMail, FiPhone, FiSearch, FiUsers, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCalendar, FiChevronRight, FiShield, FiMail, FiPhone, FiSearch, FiUsers, FiX } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { apiBase, authHeaders, mediaUrl, readTeacherSession } from "@/lib/session";
 import { useProfileDialog } from "./use-profile-dialog";
 import "./dashboard-quick-views.css";
 
-export function QuickDialog({ title, close, children, wide = false }: { title: string; close: () => void; children: React.ReactNode; wide?: boolean }) {
+export function QuickDialog({ title, close, children, wide = false, heading }: { heading?: React.ReactNode; title: string; close: () => void; children: React.ReactNode; wide?: boolean }) {
   useProfileDialog(close, ".dashboard-quick-dialog");
   return createPortal(<div className="dashboard-quick-backdrop" onMouseDown={close}>
     <section role="dialog" aria-modal="true" aria-label={title} className={`dashboard-quick-dialog${wide ? " dashboard-quick-dialog--wide" : ""}`} onMouseDown={event => event.stopPropagation()}>
-      <header><div><small>TRIBEPETRA KIDS</small><h2>{title}</h2></div><button type="button" aria-label={`Close ${title}`} onClick={close}><FiX /></button></header>
+      <header>{heading ?? <div><small>TRIBEPETRA KIDS</small><h2>{title}</h2></div>}<button type="button" aria-label={`Close ${title}`} onClick={close}><FiX /></button></header>
       {children}
     </section>
   </div>, document.body);
 }
 
 type FoundChild = { id: number; firstName: string; lastName: string; className?: string; age?: number; guardianNames?: string; guardianPhones?: string; authorisedPickupNames?: string };
+function ChildIdentity({child}:{child:FoundChild}) {
+  const name = [child.firstName,child.lastName].filter(Boolean).join(" ");
+  const initials = name.split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase();
+  return <span className="match-identity">
+    <span className="match-initials" aria-hidden>{initials}</span>
+    <span className="match-copy"><b>{name}</b>
+      <span>{child.className || "Class not assigned"}{child.age != null && ` · Age ${child.age}`}</span>
+    </span>
+  </span>;
+}
+
+function ChildDetails({child, showContacts}:{child:FoundChild;showContacts:boolean}) {
+  const phones = child.guardianPhones?.split("·").map(value=>value.trim()).filter(value=>value && value!=="—");
+  const pickup = child.authorisedPickupNames;
+  return <div className="match-details">
+    <ChildIdentity child={child}/>
+    <section>
+      <span className="match-symbol"><FiUsers aria-hidden/></span>
+      <div><h3>Parent or guardian</h3>
+        <p>{child.guardianNames && child.guardianNames!=="—" ? child.guardianNames : "No guardian recorded"}</p>
+        {showContacts && (phones?.length ? phones.map(phone=>
+          <a key={phone} href={`tel:${phone.replace(/[^+\d]/g,"")}`} aria-label={`Call ${phone}`}>
+            <FiPhone aria-hidden/> {phone}
+          </a>) : <span>No phone number recorded</span>)}
+      </div>
+    </section>
+    {showContacts && <section>
+      <span className="match-symbol"><FiShield aria-hidden/></span>
+      <div><h3>Authorised pickup</h3>
+        {!pickup || pickup==="—" ? <span>Confirm with the guardian at pickup.</span> :
+          pickup==="No additional authorised pickup" ? <span>No additional pickup person listed.</span> : <p>{pickup}</p>}
+      </div>
+    </section>}
+  </div>;
+}
+
 export function FindChildDialog({ close }: { close: () => void }) {
   const session = useMemo(readTeacherSession, []);
   const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const lastMatch = useRef<number|null>(null);
+  const showContacts = !!session && session.accessLevel !== "TPK_ADMIN";
+  const searchLabel = showContacts ? "Child, guardian or phone number" : "Child or guardian name";
   const [items, setItems] = useState<FoundChild[]>([]);
   const [selected, setSelected] = useState<FoundChild | null>(null);
+  useEffect(()=>{
+    if (selected) back.current?.focus({preventScroll:true});
+    else if (lastMatch.current!==null) {
+      document.getElementById(`child-match-${lastMatch.current}`)?.focus();
+      lastMatch.current=null;
+    } else input.current?.focus();
+  },[selected]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -41,14 +89,38 @@ export function FindChildDialog({ close }: { close: () => void }) {
     }, 180);
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [query, session]);
-  return <QuickDialog title="Find a child" close={close}>
-    {selected ? <div className="quick-child-detail"><button className="quick-back" onClick={() => setSelected(null)}><FiArrowLeft />Back to results</button><h3>{selected.firstName} {selected.lastName}</h3><p>{selected.className || "Class not assigned"}{selected.age != null ? ` · Age ${selected.age}` : ""}</p><dl><div><dt>Parent / guardian</dt><dd>{selected.guardianNames || "Not recorded"}</dd></div>{session?.accessLevel!=="TPK_ADMIN"&&<><div><dt>Contact number</dt><dd>{selected.guardianPhones || "Not recorded"}</dd></div><div><dt>Authorised pickup person</dt><dd>{selected.authorisedPickupNames || "Confirm with the guardian at pickup"}</dd></div></>}</dl></div> : <>
-      <p className="quick-intro">Find a child’s name, campus and guardian details without leaving this page.</p>
-      <label className="quick-search"><FiSearch /><input autoFocus aria-label={session?.accessLevel==="TPK_ADMIN"?"Search child or guardian":"Search child, guardian or phone number"} placeholder={session?.accessLevel==="TPK_ADMIN"?"Child or guardian name":"Child, guardian or phone number"} value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <div className="quick-results" aria-live="polite" aria-busy={loading}>
-        {error ? <p role="alert" className="quick-error">{error}</p> : loading ? <p className="quick-empty">Searching children…</p> : !query.trim() ? <p className="quick-empty">Enter a name or phone number to get started.</p> : !items.length ? <p className="quick-empty">No children found. Try another name or phone number.</p> : <><small className="quick-count">{items.length === 30 ? "First 30 matches · refine your search for more" : `${items.length} child${items.length === 1 ? "" : "ren"} found`}</small>{items.map(child => <button key={child.id} className="quick-child-result" onClick={() => setSelected(child)}><i>{child.firstName[0]}{child.lastName[0]}</i><span><b>{child.firstName} {child.lastName}</b><small>{child.className || "Class not assigned"}</small><small>{child.guardianNames || "Guardian not recorded"}</small></span><span className="quick-view-label">View details</span></button>)}</>}
-      </div>
-    </>}
+  const heading = selected ?
+    <button type="button" className="match-back" ref={back} onClick={()=>setSelected(null)}>
+      <FiArrowLeft aria-hidden/> Back to results
+    </button> : <h2>Find a child</h2>;
+  return <QuickDialog title="Find a child" close={close} heading={heading}>
+    <div className="child-finder">
+      {selected ? <ChildDetails child={selected} showContacts={showContacts}/> : <>
+        <div className="finder-bar">
+          <div>
+            <FiSearch aria-hidden/>
+            <input ref={input} aria-label={`Search ${searchLabel.toLowerCase()}`} autoComplete="off"
+              placeholder={showContacts ? "Child, guardian or phone" : "Child or guardian"} value={query} onChange={event => setQuery(event.target.value)}/>
+            {query && <button type="button" aria-label="Clear search" onClick={()=>{setQuery("");input.current?.focus();}}><FiX/></button>}
+          </div>
+        </div>
+        <div className="finder-list" aria-live="polite" aria-busy={loading}>
+          {error ? <p role="alert" className="quick-error">{error}</p> :
+            loading ? <p>Looking for matches…</p> :
+            !query.trim() ? <p>Start typing to find a child in your campus directory.</p> :
+            !items.length ? <p>No matches. Check the spelling or try another name.</p> :
+            <>
+              <p>{items.length === 30 ? "First 30 matches · refine your search for more" : `${items.length} child${items.length === 1 ? "" : "ren"} found`}</p>
+              {items.map(child => <button type="button" key={child.id} id={`child-match-${child.id}`}
+                onClick={()=>{lastMatch.current=child.id;setSelected(child);}}>
+                <ChildIdentity child={child}/>
+                <span className="match-guardian"><FiUsers aria-hidden/>{child.guardianNames && child.guardianNames!=="—" ? child.guardianNames : "No guardian recorded"}</span>
+                <FiChevronRight aria-hidden/>
+              </button>)}
+            </>}
+        </div>
+      </>}
+    </div>
   </QuickDialog>;
 }
 

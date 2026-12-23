@@ -19,20 +19,26 @@ html body .key-form p{font:430 15px/1.5 var(--font-body);color:var(--tp-note)}
 html body .key-form p[role=alert]{color:#a23220}
 html body .key-form label{font:600 14px/1.5 var(--font-body);color:inherit;min-width:0}
 html body .key-form input:not([type=checkbox]){display:block;width:100%;font:450 16px/1.4 var(--font-body);padding:12px 14px;border:1px solid #cfccdd;border-radius:12px;background:#fff;color:inherit;margin-top:5px}
-html body :is(.key-form,.birthday-wish)>button{cursor:pointer;border:none!important;border-radius:13px!important;background:var(--tp-ink)!important;color:white!important;font:650 15px var(--font-body);padding:15px;min-height:48px;box-shadow:none!important}
+html body .key-form>button{cursor:pointer;border:none!important;border-radius:13px!important;background:var(--tp-ink)!important;color:white!important;font:650 15px var(--font-body);padding:15px;min-height:48px;box-shadow:none!important}
 .key-form p button{background:none;border:none;text-decoration:underline;color:var(--tp-ink);font:inherit;cursor:pointer}
 .key-form strong{font:700 clamp(18px,4vw,26px) monospace;background:#fff1bf;border-radius:12px;padding:12px;text-align:center}
 .keys-panel{display:grid;gap:28px}
 .keys-panel>.key-form+.key-form{border-top:1px solid var(--tp-edge);padding-top:26px}
 
 /* Birthday */
-html body dialog.birthday-wish{padding:0 0 25px;border:none;border-radius:28px;background:white;color:var(--tp-ink);text-align:center;width:min(390px,92vw);max-height:92dvh;overflow:auto;margin:auto;box-shadow:0 26px 80px #221f4844}
+html body dialog.birthday-wish{padding:0 0 13px;border:none;border-radius:28px;background:white;color:var(--tp-ink);text-align:center;width:min(390px,92vw);max-height:92dvh;overflow:auto;margin:auto;box-shadow:0 26px 80px #221f4844}
 .birthday-wish::backdrop{background:#1b163b88;backdrop-filter:blur(5px)}
-html body .birthday-wish svg{width:100%;height:auto;background:linear-gradient(#eae4ff 72%,#fff 72%);display:block}
+html body .birthday-wish>img{width:100%;height:auto;background:linear-gradient(#eae4ff 72%,#fff 72%);display:block}
 html body .birthday-wish h2{font:750 30px/1.15 var(--font-display);letter-spacing:-.045em;margin:14px 20px!important;overflow-wrap:anywhere}
 html body .birthday-wish p{margin:10px 28px;color:#565272;font:430 16px/1.5 var(--font-body)}
 .birthday-wish strong{display:block;font-size:15px;margin:16px 12px 22px}
-.birthday-wish button{width:84%}
+html body :is(.birthday-wish,.edit-person) .birthday-download{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;width:min(86%,340px);min-height:48px;
+  padding:12px 15px;background:var(--tp-ink);color:#fff;border:0;border-radius:14px;text-decoration:none;
+  font:630 16px/1.35 var(--font-body);cursor:pointer
+}
+html body .edit-person header .birthday-download{margin-top:12px;width:auto}
+html body .birthday-wish>button:not(.birthday-download){display:block;margin:6px auto 0;min-height:44px;border:0;background:none;color:#534886;font:610 15px var(--font-body);cursor:pointer}
 
 /* Updates */
 html body main.content .mail-room{max-width:820px;margin:10px auto;color:var(--tp-ink)}
@@ -67,7 +73,16 @@ html body main.content :is(.priority-panel,.next-team){border:1px solid var(--tp
 html body main.content :is(.priority-panel,.next-team) .panel-heading{padding:18px 20px!important;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0!important;background:#fff5d5;border:none!important}
 html body main.content .next-team .panel-heading{background:#ebe6ff}
 html body main.content :is(.priority-panel,.next-team) .panel-heading p{color:#544f71!important;font-size:14px;margin:4px 0 0}
-html body main.content .next-team .outline-button{border:0!important;background:#fff!important;color:var(--tp-ink)!important}
+html body main.content .next-team{container-type:inline-size}
+html body main.content .next-team .panel-heading{justify-content:space-between}
+html body main.content .next-team .next-manage{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  background:var(--tp-ink);color:white;border-radius:13px;padding:10px 15px 10px 18px;
+  font:610 14px/1.35 var(--font-body);text-decoration:none;white-space:nowrap;
+}
+html body main.content .next-team .next-manage svg{width:17px;height:17px;color:var(--tp-gold)}
+html body main.content .next-team .next-manage:hover{background:#423779}
+@container(max-width:350px){html body main.content .next-team .next-manage{width:100%}}
 html body .priority-panel .priority-row,html body .next-slots a{width:100%;display:grid!important;grid-template-columns:40px minmax(0,1fr) 14px;gap:13px;align-items:center;background:white!important;border-radius:0!important;box-shadow:none!important;border:0!important;color:var(--tp-ink)!important;cursor:pointer;text-align:left;font:500 15px/1.45 var(--font-body);text-decoration:none;padding:16px 18px!important}
 html body .priority-row+.priority-row,html body .next-slots a+a{border-top:1px solid var(--tp-edge)!important}
 html body .priority-panel .priority-row:hover,html body .next-slots a:hover{background:#f9f8ff!important}

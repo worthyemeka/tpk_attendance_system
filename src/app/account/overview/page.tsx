@@ -268,8 +268,8 @@ export default function AccountOverview() {
                     <h2>{upcomingSundays[0]?.assignmentDate===today?"This Sunday":"Next Sunday"}</h2>
                     <p>{upcomingSundays.length ? new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(upcomingSundays[0].assignmentDate)):"No service scheduled yet"}</p>
                   </div>
-                  <Link href="/account/roster" className="outline-button">
-                    Manage roster <FiChevronRight />
+                  <Link href="/account/roster" className="next-manage">
+                    Manage roster <FiChevronRight aria-hidden/>
                   </Link>
                 </div>
                 {upcomingSundays.length ? (
