@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FiArrowRight, FiBookOpen, FiHome, FiUsers, FiSmile, FiGlobe } from "react-icons/fi";
+import { FiArrowRight, FiBookOpen, FiHome, FiUsers, FiSmile, FiGlobe, FiShield } from "react-icons/fi";
 import { TitleFlower } from "@/components/person-record";
 import { RoleBadge } from "@/components/role-badge";
 import { apiBase, authHeaders, mediaUrl, openCampus, readTeacherSession, type TeacherSession } from "@/lib/session";
@@ -41,7 +41,7 @@ export default function GlobalOverview(){
     <div className="gw-totals">{metrics.map(([key,label,Icon])=>
       <div key={key}><Icon/><strong>{campuses.reduce((sum,c)=>sum+c[key],0).toLocaleString()}</strong><span>{label}</span></div>)}
     </div>
-    <div className="gw-links"><h2>Campuses</h2><Link href="/account/global/teachers">View all teachers <FiArrowRight/></Link></div>
+    <div className="gw-links"><h2>Campuses</h2><div className="gw-actions"><Link href="/account/global/teachers">View all teachers <FiArrowRight/></Link><Link href="/account/global/admin-control"><FiShield/>Admin Control</Link></div></div>
     <div className="gw-grid">{campuses.map(c=>
       <article key={c.code}>
         <div className="gw-place"><h3>{teacherCampusName(c.code)}</h3></div>

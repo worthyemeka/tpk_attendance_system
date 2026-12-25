@@ -45,7 +45,7 @@ if ($path === '/' && str_ends_with((string)($_SERVER['HTTP_HOST'] ?? ''), '.ts.n
     exit;
 }
 
-if (str_starts_with($path, '/api/v1/public/registrations') || str_starts_with($path, '/api/v1/public/pickup-tickets/') || str_starts_with($path, '/api/v1/public/check-in-requests/') || $path === '/api/v1/public/service-session/current') {
+if (str_starts_with($path, '/api/v1/public/registrations') || str_starts_with($path, '/api/v1/public/pickup-tickets/') || str_starts_with($path, '/api/v1/public/check-in-requests/') || $path === '/api/v1/public/service-session/current' || $path === '/api/v1/public/campuses') {
     require __DIR__ . '/public-registration.php';
     return;
 }

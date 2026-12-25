@@ -19,6 +19,7 @@ require_once __DIR__ . '/teacher-attendance.php';
 require_once __DIR__ . '/events.php';
 require_once __DIR__ . '/people-privacy.php';
 require_once __DIR__ . '/people-access.php';
+require_once __DIR__ . '/transfers.php';
 
 function api_ok(mixed $data, int $status = 200, ?array $meta = null): never {
     http_response_code($status); header('Content-Type: application/json; charset=utf-8');
@@ -181,8 +182,14 @@ function api_campus(PDO $db, int $id): never {
     $set=[];$params=[]; foreach($allowed as $key=>$value){$set[]="$key=?";$params[]=$value;} $params[]=$id; $db->prepare('UPDATE campuses SET '.implode(',',$set).' WHERE id=?')->execute($params); api_audit($db,$actor,'CAMPUS_UPDATED','Campus',$id,$allowed); api_ok(['id'=>$id,'updated'=>true]);
 }
 function api_list_classes(PDO $db): never {
-    $actor=api_actor($db); $allowed=null; $where=['c.is_active=1','c.campus_id=?'];$params=[(int)$actor['campus_id']];
-    if(isset($_GET['campusId'])){$where[]='c.campus_id=?';$params[]=(int)$_GET['campusId'];}
+    $actor=api_actor($db); $allowed=null; $where=['c.is_active=1','c.campus_id=?'];$campusId=(int)$actor['campus_id'];
+    if(isset($_GET['campusId'])){
+        $requested=(int)$_GET['campusId'];
+        if($requested<1)api_error('VALIDATION_ERROR','Choose a valid campus.',422);
+        if($requested!==$campusId&&$actor['access_level']!=='TPK_SUPER_ADMIN')api_error('FORBIDDEN','Only a TPK Super Admin can load classes for another campus.',403);
+        $campusId=$requested;
+    }
+    $params=[$campusId];
     if($allowed!==null){if(!$allowed)api_ok([]);$where[]='c.id IN ('.implode(',',array_fill(0,count($allowed),'?')).')';$params=array_merge($params,$allowed);}
     $s=$db->prepare('SELECT c.id,c.campus_id AS campusId,c.name,c.min_age AS minAge,c.max_age AS maxAge,c.age_label AS ageLabel,c.display_order AS displayOrder,c.is_active AS active FROM classes c WHERE '.implode(' AND ',$where).' ORDER BY c.display_order,c.name');$s->execute($params);api_ok($s->fetchAll());
 }
@@ -787,9 +794,29 @@ function api_pickup_dashboard(PDO $db): never {
     $checkedIn=(int)($summary['checkedIn']??0);$pickedUp=(int)($summary['pickedUp']??0);
     api_ok(['service'=>$current,'canOperate'=>$current?api_can_operate_sunday($db,$actor,(int)$current['id']):false,'checkedIn'=>$checkedIn,'pickedUp'=>$pickedUp,'stillPresent'=>max(0,$checkedIn-$pickedUp),'items'=>$items,'queue'=>$status,'scope'=>$scope,'month'=>$scope==='MONTH'?$month:null,'year'=>in_array($scope,['MONTH','YEAR'],true)?substr($scope==='MONTH'?$month:$year,0,4):null]);
 }
-function api_set_access(PDO $db,int $id): never { $actor=api_actor($db,true);
+function api_set_access(PDO $db,int $id): never {
+    $actor=api_actor($db,true);
     if(workspace_badges($db)[$id]['globalAdmin']??false)api_error('FORBIDDEN','Global access is managed separately.',403);
-    if($id===(int)$actor['id'])api_error('FORBIDDEN','A Super Admin cannot change their own access level.',403);$v=api_input();$next=$v['accessLevel']??'';if(!in_array($next,['TPK_SUPER_ADMIN','TPK_FOLLOW_UP_ADMIN','TPK_ADMIN'],true))api_error('VALIDATION_ERROR','Choose a valid team access level.',422);$s=$db->prepare('SELECT access_level FROM staff_users WHERE id=? AND campus_id=?');$s->execute([$id,$actor['campus_id']]);$previous=$s->fetchColumn();if($previous===false)api_error('STAFF_NOT_FOUND','Team member not found.',404);if($previous===$next)api_ok(['id'=>$id,'accessLevel'=>$next]);$db->beginTransaction();try{$db->prepare('UPDATE staff_users SET access_level=? WHERE id=?')->execute([$next,$id]);$db->prepare('INSERT INTO staff_access_audits(staff_user_id,previous_access_level,next_access_level,changed_by_staff_user_id) VALUES(?,?,?,?)')->execute([$id,$previous,$next,$actor['id']]);api_audit($db,$actor,'STAFF_ACCESS_UPDATED','StaffUser',$id,['from'=>$previous,'to'=>$next]);$db->commit();}catch(Throwable $e){$db->rollBack();throw $e;}api_ok(['id'=>$id,'accessLevel'=>$next]); }
+    if($id===(int)$actor['id'])api_error('FORBIDDEN','A Super Admin cannot change their own access level.',403);
+    $v=api_input();$next=$v['accessLevel']??'';
+    if(!in_array($next,['TPK_SUPER_ADMIN','TPK_FOLLOW_UP_ADMIN','TPK_ADMIN'],true))api_error('VALIDATION_ERROR','Choose a valid team access level.',422);
+    $db->beginTransaction();
+    try {
+        $s=$db->prepare("SELECT access_level FROM staff_users WHERE id=? AND campus_id=? AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE' FOR UPDATE");
+        $s->execute([$id,$actor['campus_id']]);$previous=$s->fetchColumn();
+        if($previous===false){$db->rollBack();api_error('STAFF_NOT_FOUND','Choose an active, verified teacher from this campus.',404);}
+        if($previous===$next){$db->commit();api_ok(['id'=>$id,'accessLevel'=>$next]);}
+        if($previous==='TPK_SUPER_ADMIN'&&$next!=='TPK_SUPER_ADMIN'){
+            $others=$db->prepare("SELECT id FROM staff_users WHERE campus_id=? AND access_level='TPK_SUPER_ADMIN' AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE' AND id<>? FOR UPDATE");
+            $others->execute([(int)$actor['campus_id'],$id]);
+            if(!$others->fetchColumn()){$db->rollBack();api_error('LAST_SUPER_ADMIN','Keep at least one active Super Admin on this campus.',409);}
+        }
+        $db->prepare('UPDATE staff_users SET access_level=? WHERE id=? AND campus_id=?')->execute([$next,$id,$actor['campus_id']]);
+        $db->prepare('INSERT INTO staff_access_audits(staff_user_id,previous_access_level,next_access_level,changed_by_staff_user_id) VALUES(?,?,?,?)')->execute([$id,$previous,$next,$actor['id']]);
+        api_audit($db,$actor,'STAFF_ACCESS_UPDATED','StaffUser',$id,['from'=>$previous,'to'=>$next]);$db->commit();
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    api_ok(['id'=>$id,'accessLevel'=>$next]);
+}
 function api_sub_units(PDO $db): never {
     $actor=api_actor($db);$s=$db->prepare("SELECT u.id,u.name,u.description,u.is_active AS isActive,COUNT(a.id) AS assignedCount FROM ministry_sub_units u LEFT JOIN staff_sub_unit_assignments a ON a.sub_unit_id=u.id WHERE u.campus_id=? GROUP BY u.id,u.name,u.description,u.is_active ORDER BY u.name");$s->execute([$actor['campus_id']]);api_ok(['subUnits'=>$s->fetchAll()]);
 }
@@ -910,8 +937,37 @@ function api_followups(PDO $db): never {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$sender=$db->prepare("SELECT COALESCE(NULLIF(TRIM(CONCAT(COALESCE(profile.title,''),' ',COALESCE(profile.first_name,''),' ',COALESCE(profile.last_name,''))),''),staff.name,'TPK Team') FROM follow_up_case_escalations escalation LEFT JOIN staff_users staff ON staff.id=escalation.sent_by_staff_user_id LEFT JOIN teacher_profiles profile ON profile.staff_user_id=staff.id WHERE escalation.follow_up_case_id=? AND escalation.status='SENT' ORDER BY escalation.sent_at DESC,escalation.id DESC LIMIT 1");foreach($rows as &$row){$sender->execute([(int)$row['id']]);$row['followUpSentBy']=$sender->fetchColumn()?:null;}unset($row);$childCount=$db->prepare("SELECT COUNT(DISTINCT linked.child_id) FROM follow_up_cases fc JOIN families f ON f.id=fc.family_id JOIN follow_up_case_children linked ON linked.follow_up_case_id=fc.id JOIN children linked_child ON linked_child.id=linked.child_id$filter");$childCount->execute($params);api_ok($rows,200,['childrenTotal'=>(int)$childCount->fetchColumn(),'page'=>$page,'limit'=>$limit,'total'=>$total,'totalPages'=>max(1,(int)ceil($total/$limit))]);
 }
 function api_followup(PDO $db,int $id): never {
-    $actor=api_actor($db);$case=api_followup_case_allowed($db,$actor,$id,api_method()==='GET');if(api_method()==='GET'){$children=$db->prepare("SELECT c.id,c.first_name AS firstName,c.last_name AS lastName,cl.name AS className,t.id AS sourceTaskId,t.task_type AS taskType,ss.service_date AS missedServiceDate,(SELECT MAX(prev.service_date) FROM attendance a JOIN service_sessions prev ON prev.id=a.service_session_id WHERE a.child_id=c.id AND a.status IN ('CHECKED_IN','PICKUP_REQUESTED','PICKED_UP')) AS lastAttended FROM follow_up_case_children cc JOIN children c ON c.id=cc.child_id LEFT JOIN classes cl ON cl.id=c.class_id LEFT JOIN follow_up_tasks t ON t.id=cc.source_task_id LEFT JOIN service_sessions ss ON ss.id=t.service_session_id WHERE cc.follow_up_case_id=? ORDER BY c.first_name");$children->execute([$id]);$case['children']=$children->fetchAll();$case['childrenCount']=count($case['children']);$g=$db->prepare('SELECT id,first_name AS firstName,last_name AS lastName,phone AS primaryPhone,secondary_phone AS secondaryPhone,email,relationship FROM guardians WHERE family_id=? AND is_primary=1 LIMIT 1');$g->execute([$case['familyId']]);$case['primaryContact']=$g->fetch()?:null;$events=$db->prepare("SELECT e.id,e.event_type AS eventType,e.reason,e.notes,e.expected_back AS expectedBack,e.created_at AS createdAt,COALESCE(u.name,'TPK Team') AS staffName FROM follow_up_case_events e LEFT JOIN staff_users u ON u.id=e.staff_user_id WHERE e.follow_up_case_id=? ORDER BY e.created_at DESC");$events->execute([$id]);$case['history']=$events->fetchAll();$esc=$db->prepare("SELECT e.id,e.status,e.note,e.created_at AS createdAt,COALESCE(u.name,'Leadership') AS recipientName FROM follow_up_case_escalations e LEFT JOIN staff_users u ON u.id=e.recipient_staff_user_id WHERE e.follow_up_case_id=? ORDER BY e.created_at DESC");$esc->execute([$id]);$case['escalations']=$esc->fetchAll();api_ok($case);}
-    $v=api_input();$event=strtoupper((string)($v['outcome']??''));$map=['CONTACTED'=>['CONTACTED','CONTACTED'],'NO_ANSWER'=>['COULDNT_REACH','NO_ANSWER'],'NUMBER_UNAVAILABLE'=>['COULDNT_REACH','NUMBER_UNAVAILABLE'],'TRY_AGAIN'=>['COULDNT_REACH','TRY_AGAIN'],'RESOLVED'=>['RESOLVED','RESOLVED']];if(!isset($map[$event]))api_error('VALIDATION_ERROR','Choose a valid follow-up outcome.',422);[$status,$eventType]=$map[$event];$reason=trim((string)($v['reason']??''));$notes=trim((string)($v['notes']??''));$expected=trim((string)($v['expectedBack']??''));if($expected!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$expected))api_error('VALIDATION_ERROR','Choose a valid expected return date.',422);$db->beginTransaction();try{$db->prepare('UPDATE follow_up_cases SET status=?,reason=?,notes=?,expected_back=?,last_contacted_at=NOW(),resolved_at=? WHERE id=?')->execute([$status,$reason?:null,$notes?:null,$expected?:null,$status==='RESOLVED'?date('Y-m-d H:i:s'):null,$id]);$db->prepare('INSERT INTO follow_up_case_events(follow_up_case_id,staff_user_id,event_type,reason,notes,expected_back) VALUES(?,?,?,?,?,?)')->execute([$id,$actor['id'],$eventType,$reason?:null,$notes?:null,$expected?:null]);if(in_array($status,['CONTACTED','RESOLVED'],true))$db->prepare("UPDATE follow_up_tasks t JOIN follow_up_case_children cc ON cc.source_task_id=t.id SET t.status='RESOLVED',t.resolved_at=NOW() WHERE cc.follow_up_case_id=? AND t.task_type IN ('MISSED_SERVICE','TWO_WEEK_ABSENCE') AND t.status IN ('OPEN','IN_PROGRESS')")->execute([$id]);api_audit($db,$actor,'FOLLOW_UP_RECORDED','FollowUpCase',$id,['outcome'=>$event]);$db->commit();}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}api_ok(['id'=>$id,'status'=>$status]);
+    $actor=api_actor($db);
+    $case=api_followup_case_allowed($db,$actor,$id,api_method()==='GET');
+    if(api_method()==='GET'){
+        $children=$db->prepare("SELECT c.id,c.first_name AS firstName,c.last_name AS lastName,cl.name AS className,t.id AS sourceTaskId,t.task_type AS taskType,ss.service_date AS missedServiceDate,(SELECT MAX(prev.service_date) FROM attendance a JOIN service_sessions prev ON prev.id=a.service_session_id WHERE a.child_id=c.id AND a.status IN ('CHECKED_IN','PICKUP_REQUESTED','PICKED_UP')) AS lastAttended FROM follow_up_case_children cc JOIN children c ON c.id=cc.child_id LEFT JOIN classes cl ON cl.id=c.class_id LEFT JOIN follow_up_tasks t ON t.id=cc.source_task_id LEFT JOIN service_sessions ss ON ss.id=t.service_session_id WHERE cc.follow_up_case_id=? ORDER BY c.first_name");
+        $children->execute([$id]);$case['children']=$children->fetchAll();$case['childrenCount']=count($case['children']);
+        $g=$db->prepare('SELECT id,first_name AS firstName,last_name AS lastName,phone AS primaryPhone,secondary_phone AS secondaryPhone,email,relationship FROM guardians WHERE family_id=? AND is_primary=1 LIMIT 1');$g->execute([$case['familyId']]);$case['primaryContact']=$g->fetch()?:null;
+        $events=$db->prepare("SELECT e.id,e.event_type AS eventType,e.reason,e.notes,e.expected_back AS expectedBack,e.created_at AS createdAt,COALESCE(u.name,'TPK Team') AS staffName FROM follow_up_case_events e LEFT JOIN staff_users u ON u.id=e.staff_user_id WHERE e.follow_up_case_id=? ORDER BY e.created_at DESC");$events->execute([$id]);$case['history']=$events->fetchAll();
+        $esc=$db->prepare("SELECT e.id,e.status,e.note,e.created_at AS createdAt,COALESCE(u.name,'Leadership') AS recipientName FROM follow_up_case_escalations e LEFT JOIN staff_users u ON u.id=e.recipient_staff_user_id WHERE e.follow_up_case_id=? ORDER BY e.created_at DESC");$esc->execute([$id]);$case['escalations']=$esc->fetchAll();api_ok($case);
+    }
+    $v=api_input();$event=strtoupper((string)($v['outcome']??''));
+    $map=['CONTACTED'=>['CONTACTED','CONTACTED'],'NO_ANSWER'=>['COULDNT_REACH','NO_ANSWER'],'NUMBER_UNAVAILABLE'=>['COULDNT_REACH','NUMBER_UNAVAILABLE'],'TRY_AGAIN'=>['COULDNT_REACH','TRY_AGAIN'],'RESOLVED'=>['RESOLVED','RESOLVED']];
+    if(!isset($map[$event]))api_error('VALIDATION_ERROR','Choose a valid follow-up outcome.',422);
+    [$status,$eventType]=$map[$event];$reason=trim((string)($v['reason']??''));$notes=trim((string)($v['notes']??''));$expected=trim((string)($v['expectedBack']??''));
+    if($expected!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$expected))api_error('VALIDATION_ERROR','Choose a valid expected return date.',422);
+    $transferChildId=0;$destinationId=0;
+    if($reason==='Campus transfer'){
+        $transferChildId=(int)($v['transferChildId']??0);$destinationId=(int)($v['destinationCampusId']??0);
+        $linked=$db->prepare('SELECT 1 FROM follow_up_case_children cc JOIN children c ON c.id=cc.child_id JOIN families f ON f.id=c.family_id WHERE cc.follow_up_case_id=? AND cc.child_id=? AND f.campus_id=? AND c.is_active=1');
+        $linked->execute([$id,$transferChildId,(int)$case['campusId']]);
+        if(!$linked->fetchColumn())api_error('VALIDATION_ERROR','Choose a current child in this follow-up before requesting a transfer.',422);
+        if(!$destinationId)api_error('VALIDATION_ERROR','Choose the campus the child is moving to.',422);
+    }
+    $db->beginTransaction();$transferId=null;
+    try{
+        $db->prepare('UPDATE follow_up_cases SET status=?,reason=?,notes=?,expected_back=?,last_contacted_at=NOW(),resolved_at=? WHERE id=?')->execute([$status,$reason?:null,$notes?:null,$expected?:null,$status==='RESOLVED'?date('Y-m-d H:i:s'):null,$id]);
+        $db->prepare('INSERT INTO follow_up_case_events(follow_up_case_id,staff_user_id,event_type,reason,notes,expected_back) VALUES(?,?,?,?,?,?)')->execute([$id,$actor['id'],$eventType,$reason?:null,$notes?:null,$expected?:null]);
+        if($reason==='Campus transfer')$transferId=api_transfer_create_record($db,$actor,'CHILD',$transferChildId,$destinationId,$notes);
+        if(in_array($status,['CONTACTED','RESOLVED'],true))$db->prepare("UPDATE follow_up_tasks t JOIN follow_up_case_children cc ON cc.source_task_id=t.id SET t.status='RESOLVED',t.resolved_at=NOW() WHERE cc.follow_up_case_id=? AND t.task_type IN ('MISSED_SERVICE','TWO_WEEK_ABSENCE') AND t.status IN ('OPEN','IN_PROGRESS')")->execute([$id]);
+        api_audit($db,$actor,'FOLLOW_UP_RECORDED','FollowUpCase',$id,['outcome'=>$event,'transferId'=>$transferId]);$db->commit();
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    api_ok(['id'=>$id,'status'=>$status,'transferId'=>$transferId]);
 }
 function api_followup_recipients(PDO $db): never {$actor=api_actor($db);$s=$db->prepare("SELECT s.id,COALESCE(NULLIF(TRIM(CONCAT(COALESCE(p.title,''),' ',COALESCE(p.first_name,''),' ',COALESCE(p.last_name,''))),''),s.name) AS name,COALESCE(NULLIF(p.mobile_number,''),NULLIF(p.whatsapp_number,''),'') AS phone FROM staff_users s JOIN teacher_profiles p ON p.staff_user_id=s.id WHERE s.campus_id=? AND s.access_level IN ('TPK_SUPER_ADMIN','TPK_FOLLOW_UP_ADMIN') AND s.is_active=1 AND s.account_status='VERIFIED' ORDER BY p.first_name,p.last_name,s.name");$s->execute([$actor['campus_id']]);api_ok($s->fetchAll());}
 function api_followup_assignees(PDO $db): never {
@@ -1071,6 +1127,8 @@ function api_archive_upload(PDO $db): never {
 if(api_method()==='OPTIONS') api_ok(null,204);
 try { $db=api_db();$path=api_path();$method=api_method();
     if ($method==='GET' && $path==='/api/v1/global/overview') workspace_overview($db);
+    if ($method==='GET' && $path==='/api/v1/global/admin-control') workspace_admin_control($db);
+    if ($method==='PATCH' && preg_match('#^/api/v1/global/admin-control/(\d+)$#',$path,$m)) workspace_admin_control_update($db,(int)$m[1]);
     event_history_routes($db,$path,$method);
     if(preg_match('#^/api/v1/public/events/([a-f0-9]{48})$#',$path,$m)&&in_array($method,['GET','POST'],true))api_public_event($db,$m[1],$method==='POST');
     if($method==='GET'&&$path==='/api/v1/events')api_events($db);
@@ -1204,6 +1262,10 @@ try { $db=api_db();$path=api_path();$method=api_method();
     if($method==='PUT'&&preg_match('#^/api/v1/staff/(\d+)/sub-units$#',$path,$m))api_set_staff_sub_units($db,(int)$m[1]);
     if($method==='GET'&&$path==='/api/v1/team/photos')api_teacher_photos($db);
     if($method==='GET'&&$path==='/api/v1/team')api_team($db);
+    if($method==='GET'&&$path==='/api/v1/transfers')api_transfer_list($db);
+    if($method==='GET'&&$path==='/api/v1/transfers/campuses')api_transfer_campuses($db);
+    if($method==='POST'&&$path==='/api/v1/transfers')api_transfer_create($db);
+    if($method==='POST'&&preg_match('#^/api/v1/transfers/(\d+)/decision$#',$path,$m))api_transfer_decision($db,(int)$m[1]);
     if($method==='GET'&&preg_match('#^/api/v1/staff/(\d+)/roster$#',$path,$m))api_staff_roster($db,(int)$m[1]);
     if($method==='GET'&&preg_match('#^/api/v1/staff/(\d+)/probation/journey$#',$path,$m))api_probation_journey($db,(int)$m[1]);
     if($method==='POST'&&preg_match('#^/api/v1/staff/(\d+)/probation/orientation$#',$path,$m))api_record_orientation($db,(int)$m[1]);

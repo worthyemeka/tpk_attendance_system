@@ -19,8 +19,9 @@ function recovery_can_issue(PDO $db, array $actor, array $person): bool {
     if ($actor['access_level']!=='TPK_SUPER_ADMIN' || (int)$person['id']===(int)$actor['staff_user_id']) return false;
     $role=workspace_role($db,(int)$actor['staff_user_id'],$actor['access_level']);
     $campus=$role['globalAdmin'] ? ($_SERVER['HTTP_X_TPK_CAMPUS'] ?? $actor['campus_code']) : $actor['campus_code'];
+    $targetGlobal=workspace_role($db,(int)$person['id'],$person['access_level'])['globalAdmin'];
     return $campus===$person['campus_code'] && in_array($campus,TPK_TEACHER_CAMPUSES,true)
-        && !workspace_role($db,(int)$person['id'],$person['access_level'])['globalAdmin'];
+        && (!$targetGlobal || $role['globalAdmin']);
 }
 
 function recovery_recipient(array $p): string {
@@ -92,7 +93,7 @@ function recovery_handle(PDO $db, string $action, array $input): void {
         if(!$target || !recovery_eligible($target) || !in_array($target['campus_code'],TPK_TEACHER_CAMPUSES,true)
             || ($issue && !recovery_can_issue($db,$actor,$target))){
             $db->rollBack();
-            json_response(['error'=>$issue?'Choose another active teacher in this campus. Global Admin accounts require direct support.':$invalid],422);
+            json_response(['error'=>$issue?'Choose an active account in this campus. A Global Admin reset must be issued by a different Global Admin.':$invalid],422);
         }
         if($issue){
             $code=recovery_issue($db,$target,(int)$actor['staff_user_id']);

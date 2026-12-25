@@ -23,7 +23,7 @@ export function PublicHome() {
           <Link className="welcome-button" href="/teacher/login"><FiUser/>Teacher sign in</Link>
         </header>
         <div className="welcome-intro">
-          <span>Petra Church · Mabushi</span>
+          <span>The Gate</span>
           <h1>A place to grow<br/>and belong.</h1>
           <p>Welcome to TribePetra Kids. Check your children in for Sunday or register your family for the first time.</p>
           <div>

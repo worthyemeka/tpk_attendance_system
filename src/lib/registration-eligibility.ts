@@ -1,5 +1,5 @@
-export const minimumRegistrationAge = 3;
-export const underThreeMessage = "Your child cannot register with TPK yet because they are not three years old. Children can join from their third birthday.";
+export const minimumRegistrationAge = 2;
+export const underThreeMessage = "Children can register with TPK from their second birthday.";
 
 export function campusToday(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);

@@ -7,8 +7,13 @@ function api_registration_family_lookup(PDO $db): never {
     $actor = api_actor($db, true);
     $phone = tpk_family_phone($_GET['phone'] ?? null);
     if (!$phone) api_error('VALIDATION_ERROR', 'Enter a complete Nigerian guardian phone number.', 422);
-    $query = $db->prepare('SELECT g.id AS guardianId,g.family_id AS familyId,g.first_name AS firstName,g.last_name AS lastName,g.phone,g.secondary_phone,f.surname AS familyName FROM guardians g JOIN families f ON f.id=g.family_id WHERE f.campus_id=? AND f.is_active=1 ORDER BY g.is_primary DESC,g.id');
-    $query->execute([$actor['campus_id']]);
+    $allCampuses = ($_GET['allCampuses'] ?? '') === '1';
+    if ($allCampuses) {
+        $query = $db->query('SELECT g.id AS guardianId,g.family_id AS familyId,g.first_name AS firstName,g.last_name AS lastName,g.phone,g.secondary_phone,f.surname AS familyName,f.campus_id AS campusId,cp.name AS campusName,cp.code AS campusCode FROM guardians g JOIN families f ON f.id=g.family_id JOIN campuses cp ON cp.id=f.campus_id WHERE f.is_active=1 ORDER BY cp.name,g.is_primary DESC,g.id');
+    } else {
+        $query = $db->prepare('SELECT g.id AS guardianId,g.family_id AS familyId,g.first_name AS firstName,g.last_name AS lastName,g.phone,g.secondary_phone,f.surname AS familyName FROM guardians g JOIN families f ON f.id=g.family_id WHERE f.campus_id=? AND f.is_active=1 ORDER BY g.is_primary DESC,g.id');
+        $query->execute([$actor['campus_id']]);
+    }
     $matches = [];
     foreach ($query->fetchAll() as $row) {
         if (tpk_family_phone($row['phone']) !== $phone && tpk_family_phone($row['secondary_phone'] ?? null) !== $phone) continue;
@@ -21,6 +26,12 @@ function api_registration_family_lookup(PDO $db): never {
 function api_register_children(PDO $db): never {
     $actor = api_actor($db, true);
     $input = api_input();
+    $targetCampusId = isset($input['campusId']) ? (int)$input['campusId'] : (int)$actor['campus_id'];
+    if ($targetCampusId < 1) api_error('VALIDATION_ERROR', 'Choose a campus for this registration.', 422);
+    if ($targetCampusId !== (int)$actor['campus_id'] && $actor['access_level'] !== 'TPK_SUPER_ADMIN') api_error('FORBIDDEN', 'Only a TPK Super Admin can register a child at another campus.', 403);
+    $campusCheck = $db->prepare('SELECT id FROM campuses WHERE id=?');
+    $campusCheck->execute([$targetCampusId]);
+    if (!$campusCheck->fetchColumn()) api_error('CAMPUS_NOT_FOUND', 'Choose a campus from the list.', 422);
     $familyId = (int)($input['familyId'] ?? 0);
     $guardianId = (int)($input['guardianId'] ?? 0);
     $guardian = $input['guardian'] ?? [];
@@ -45,7 +56,7 @@ function api_register_children(PDO $db): never {
             $zone = new DateTimeZone('Africa/Lagos');
             $age = (new DateTimeImmutable($dob, $zone))->diff(new DateTimeImmutable('today', $zone))->y;
             $class = $db->prepare('SELECT id FROM classes WHERE campus_id=? AND is_active=1 AND ? BETWEEN min_age AND max_age ORDER BY display_order,id LIMIT 1');
-            $class->execute([$actor['campus_id'], $age]);
+            $class->execute([$targetCampusId, $age]);
             $classId = (int)$class->fetchColumn();
             if (!$classId) api_error('CLASS_NOT_AVAILABLE', 'No active class matches this child’s age. Ask a Super Admin to check the class age ranges.', 422);
         }
@@ -65,14 +76,14 @@ function api_register_children(PDO $db): never {
     try {
         // Serialize registrations at this campus so repeated requests cannot create duplicate households.
         $lock = $db->prepare('SELECT id FROM campuses WHERE id=? FOR UPDATE');
-        $lock->execute([$actor['campus_id']]);
+        $lock->execute([$targetCampusId]);
         if ($familyId) {
             $saved = $db->prepare('SELECT g.id FROM guardians g JOIN families f ON f.id=g.family_id WHERE g.id=? AND g.family_id=? AND f.campus_id=? AND f.is_active=1 FOR UPDATE');
-            $saved->execute([$guardianId, $familyId, $actor['campus_id']]);
+            $saved->execute([$guardianId, $familyId, $targetCampusId]);
             if (!$saved->fetchColumn()) api_error('FAMILY_NOT_AVAILABLE', 'Choose a saved guardian from an active family at this campus.', 422);
         } else {
             $existing = $db->prepare('SELECT g.phone,g.secondary_phone FROM guardians g JOIN families f ON f.id=g.family_id WHERE f.campus_id=?');
-            $existing->execute([$actor['campus_id']]);
+            $existing->execute([$targetCampusId]);
             foreach ($existing->fetchAll() as $row) {
                 $numbers = array_filter([api_phone($row['phone']), api_phone($row['secondary_phone'] ?? null)]);
                 if (in_array($phone, $numbers, true) || ($secondary && in_array($secondary, $numbers, true))) api_error('REGISTERED_FAMILY_FOUND', 'This guardian number is already registered. Check the Children directory before adding duplicate household records. For an arrival, use Returning family in Desk Check-In.', 409);
@@ -82,7 +93,7 @@ function api_register_children(PDO $db): never {
                 $exists = $db->prepare('SELECT 1 FROM families WHERE family_code=?');
                 $exists->execute([$code]);
             } while ($exists->fetchColumn());
-            $db->prepare('INSERT INTO families(campus_id,family_code,surname,phone,email,home_address) VALUES(?,?,?,?,?,?)')->execute([$actor['campus_id'],$code,$last,$phone,$email ?: null,$address]);
+            $db->prepare('INSERT INTO families(campus_id,family_code,surname,phone,email,home_address) VALUES(?,?,?,?,?,?)')->execute([$targetCampusId,$code,$last,$phone,$email ?: null,$address]);
             $familyId = (int)$db->lastInsertId();
             $db->prepare('INSERT INTO guardians(family_id,first_name,last_name,phone,secondary_phone,email,relationship,is_primary,is_authorized) VALUES(?,?,?,?,?,?,?,?,?)')->execute([$familyId,$first,$last,$phone,$secondary ?: null,$email ?: null,$relationship,1,1]);
             $guardianId = (int)$db->lastInsertId();
@@ -101,11 +112,12 @@ function api_register_children(PDO $db): never {
             if ($care !== '') $db->prepare('INSERT INTO child_care_profiles(child_id,other_relevant_care_information) VALUES(?,?)')->execute([$childId,$care]);
             $registered[] = ['id'=>$childId,'firstName'=>$childFirst,'lastName'=>$childLast,'classId'=>$classId];
         }
-        api_audit($db,$actor,'CHILDREN_REGISTERED','Family',$familyId,['guardianId'=>$guardianId,'childIds'=>array_column($registered,'id'),'registrationOnly'=>true]);
+        $auditActor=$actor;$auditActor['campus_id']=$targetCampusId;
+        api_audit($db,$auditActor,'CHILDREN_REGISTERED','Family',$familyId,['guardianId'=>$guardianId,'childIds'=>array_column($registered,'id'),'registrationOnly'=>true,'campusId'=>$targetCampusId]);
         $db->commit();
     } catch (Throwable $error) {
         if ($db->inTransaction()) $db->rollBack();
         throw $error;
     }
-    api_ok(['familyId'=>$familyId,'guardianId'=>$guardianId,'children'=>$registered,'registrationOnly'=>true],201);
+    api_ok(['familyId'=>$familyId,'guardianId'=>$guardianId,'campusId'=>$targetCampusId,'children'=>$registered,'registrationOnly'=>true],201);
 }

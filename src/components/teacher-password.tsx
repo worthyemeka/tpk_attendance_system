@@ -43,7 +43,7 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     <button onClick={()=>setCode("")}>Hide code</button></div>;
   return <form className="key-form" key={String(first)} onSubmit={submit}>
     <h2>{issue?"Help a teacher sign in":first?"Forgot password?":reset?"Choose a new password":"Change my password"}</h2>
-    <p>{issue?"Verify the teacher in person or by calling their number on file. Only issue a code for another teacher on this campus.":first?"Enter the email on your teacher profile. You’ll need a one-time code from a campus Super Admin.":reset?"Ask a Super Admin to verify your identity and share a code privately. No email will be sent.":"You’ll sign in again on all devices after saving."}</p>
+    <p>{issue?"Verify the person in person or by calling their number on file. Issue a code only for another account in this campus. A Global Admin reset must be issued by a different Global Admin.":first?"Enter the email on your teacher profile. You’ll need a one-time code from a campus Super Admin.":reset?"Ask an authorised Super Admin to verify your identity and share a code privately. No email will be sent.":"You’ll sign in again on all devices after saving."}</p>
     {(first||issue)&&<label>{issue?"Teacher’s email":"Sign-in email"}<input required type="email" name="email" autoComplete={issue?"off":"username"}/></label>}
     {reset&&!first&&<><p>{email} <button type="button" onClick={()=>{setEmail("");setError("")}}>Change email</button></p>
       <label>One-time code<input type="text" required autoComplete="one-time-code" maxLength={32} name="code"/></label></>}

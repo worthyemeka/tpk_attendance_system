@@ -68,7 +68,20 @@ function public_session_for_request(PDO $db, int $campusId, int $requestedId, ?s
     }
     return public_current_session($db, $campusId);
 }
-function public_campus(PDO $db): array {
+function public_campuses(PDO $db): never {
+    $rows = $db->query('SELECT id,name,code FROM campuses ORDER BY name,id')->fetchAll();
+    foreach ($rows as &$row) $row['id'] = (int)$row['id'];
+    unset($row);
+    public_reply($rows);
+}
+function public_campus(PDO $db, ?int $requestedId = null): array {
+    if ($requestedId) {
+        $query = $db->prepare('SELECT id,name,code,timezone FROM campuses WHERE id=? LIMIT 1');
+        $query->execute([$requestedId]);
+        $row = $query->fetch();
+        if (!$row) public_error('CAMPUS_NOT_FOUND', 'Choose a campus from the list.', 422);
+        return $row;
+    }
     $row = $db->query('SELECT id,name,code,timezone FROM campuses ORDER BY id LIMIT 1')->fetch();
     if (!$row) public_error('CAMPUS_NOT_CONFIGURED', 'The check-in campus has not been configured.', 503);
     return $row;
@@ -82,8 +95,10 @@ function public_class_for_child(PDO $db, int $campusId, string $dob): ?int {
     $id = $statement->fetchColumn();
     return $id === false ? null : (int)$id;
 }
-function public_find_guardian(PDO $db, string $phone): ?array {
-    $rows = $db->query('SELECT id,family_id,phone,secondary_phone FROM guardians')->fetchAll();
+function public_find_guardian(PDO $db, int $campusId, string $phone): ?array {
+    $statement = $db->prepare('SELECT g.id,g.family_id,g.phone,g.secondary_phone FROM guardians g JOIN families f ON f.id=g.family_id WHERE f.campus_id=? AND f.is_active=1');
+    $statement->execute([$campusId]);
+    $rows = $statement->fetchAll();
     foreach ($rows as $row) {
         if (public_phone($row['phone']) === $phone || public_phone($row['secondary_phone'] ?? null) === $phone) return $row;
     }
@@ -98,7 +113,8 @@ function public_family_code(PDO $db): string {
     return $code;
 }
 function public_session_endpoint(PDO $db): never {
-    $campus = public_campus($db);
+    $requestedId = isset($_GET['campusId']) && ctype_digit((string)$_GET['campusId']) ? (int)$_GET['campusId'] : null;
+    $campus = public_campus($db, $requestedId);
     $now = new DateTimeImmutable('now', new DateTimeZone('Africa/Lagos'));
     $services = [];
     if ($now->format('w') === '0' && $now->format('H:i')>='06:00' && $now->format('H:i')<'14:00') {
@@ -112,7 +128,8 @@ function public_session_endpoint(PDO $db): never {
 }
 function public_registration(PDO $db): never {
     $payload = public_input();
-    $campus = public_campus($db);
+    $requestedId = isset($payload['campusId']) && filter_var($payload['campusId'], FILTER_VALIDATE_INT) ? (int)$payload['campusId'] : null;
+    $campus = public_campus($db, $requestedId);
     $guardian = $payload['guardian'] ?? [];
     $children = $payload['children'] ?? [];
     if (!is_array($guardian) || !is_array($children) || !$children) public_error('VALIDATION_ERROR', 'Provide one or more children and the parent or guardian details.', 422);
@@ -140,7 +157,8 @@ function public_registration(PDO $db): never {
             if ($receipt['response_json']) { $db->commit(); public_reply(json_decode($receipt['response_json'],true),202); }
         }
         if (!$registrationOnly && !$session) public_error('SERVICE_SESSION_NOT_OPEN','Check-in is closed. Your registration has not been saved yet. Choose registration only to save your child’s details.',409);
-        $existing = public_find_guardian($db, $phone);
+        $campusLock=$db->prepare('SELECT id FROM campuses WHERE id=? FOR UPDATE');$campusLock->execute([(int)$campus['id']]);
+        $existing = public_find_guardian($db, (int)$campus['id'], $phone);
         if ($existing) {
             public_error('REGISTERED_FAMILY_FOUND','This guardian is already registered. Use Add a sibling to your registered family for a new child, or Returning family for check-in. Your saved profiles have not been changed.',409);
         } else {
@@ -211,6 +229,7 @@ function public_checkin_request_status(PDO $db, string $token): never {
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') public_reply(null, 204);
 try {
     $db = db(); $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'); $path = public_path();
+    if ($method === 'GET' && $path === '/api/v1/public/campuses') public_campuses($db);
     if ($method === 'GET' && $path === '/api/v1/public/service-session/current') public_session_endpoint($db);
     if ($method === 'POST' && $path === '/api/v1/public/registrations') public_registration($db);
     if ($method === 'GET' && preg_match('#^/api/v1/public/pickup-tickets/([a-f0-9]{64})$#', $path, $match)) public_pickup_ticket($db, $match[1]);

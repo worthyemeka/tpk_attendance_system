@@ -1,8 +1,18 @@
 import { apiBase } from "@/lib/session";
 
 export type PublicService = { id: number; name: string; serviceType: string };
-export async function loadPublicServices(): Promise<PublicService[]> {
-  const response = await fetch(`${apiBase}/api/v1/public/service-session/current`, { cache: "no-store" });
+export type PublicCampus = { id:number; name:string; code:string };
+export async function loadPublicCampuses(): Promise<PublicCampus[]> {
+  const response = await fetch(`${apiBase}/api/v1/public/campuses`, { cache: "no-store" });
+  const result = await response.json();
+  if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error("We could not load the campus list. Please retry; your details are still on this page.");
+  const campuses = result.data.filter((row:unknown): row is PublicCampus => Boolean(row && typeof row === "object" && Number.isInteger(Number((row as PublicCampus).id)) && (row as PublicCampus).name && (row as PublicCampus).code)).map((row:PublicCampus)=>({...row,id:Number(row.id)}));
+  if (!campuses.length) throw new Error("No campuses are available for registration yet.");
+  return campuses;
+}
+export async function loadPublicServices(campusId?: number | null): Promise<PublicService[]> {
+  const query = campusId ? `?campusId=${encodeURIComponent(campusId)}` : "";
+  const response = await fetch(`${apiBase}/api/v1/public/service-session/current${query}`, { cache: "no-store" });
   const result = await response.json();
   if (!response.ok || !result.success) throw new Error("We could not check service availability. Please retry; your details are still on this page.");
   if (result.data === null) return [];

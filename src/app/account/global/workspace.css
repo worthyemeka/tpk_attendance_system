@@ -39,9 +39,11 @@
 @media(max-width:760px){.gw{padding:12px 0 80px}}
 
 .gw-links{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:14px}
+.gw-actions{display:flex;align-items:center;gap:14px}
 .gw-links h2{margin:0}
 .gw-links a,.gw-back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:600;color:#574099;min-height:42px}
 .gw-links a:hover,.gw-back:hover{text-decoration:underline}
+@container(max-width:530px){.gw-links{align-items:flex-start;flex-direction:column}.gw-actions{width:100%;flex-wrap:wrap;gap:8px}.gw-actions a{min-height:38px;padding:0 10px;border:1px solid #e6e1ef;border-radius:10px;background:#fff;font-size:12px}}
 
 .gw-teachers{
   & .gw-back,.gw-choices,.gw-choices button,.gw-filters label,.gw-id,.gw-id b{display:flex;align-items:center;gap:8px}

@@ -18,8 +18,10 @@ import {
   FiGift,
   FiLogOut,
   FiMoreHorizontal,
+  FiRepeat,
   FiHome,
   FiSettings,
+  FiShield,
   FiUser,
   FiUserCheck,
   FiUsers,
@@ -64,6 +66,7 @@ const superMinistry: readonly Item[] = [
   ["Team & Roster", "/account/roster", FiClock],
   ["Classes & Curriculum", "/account/classes", FiBookOpen],
   ["Reports", "/account/reports", FiBarChart2],
+  ["Transfers", "/account/transfers", FiRepeat],
 ];
 const adminMinistry: readonly Item[] = [
   ["Friendship Sunday", "/account/friendship", FiGift],
@@ -199,7 +202,7 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
   const globalLinks = superAdmin && session.globalAdmin && <>
-    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers]]} replace={!!section} onNavigate={()=>setSection(null)}/>
+    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers], ["Admin Control", "/account/global/admin-control", FiShield]]} replace={!!section} onNavigate={()=>setSection(null)}/>
     <section className="side-group">
       <p className="side-label">Campuses</p>
       {Object.entries(teacherCampuses).map(([code, name])=>

@@ -85,6 +85,7 @@ type Summary = {
 type ClassOption = { id: number; name: string };
 type Assignee = { id: number; name: string; roleLabel?: string; accessLevel?: string; profileImageUrl?: string | null };
 type FollowupRecipient = { id: number; name: string; phone: string };
+type TransferCampus = { id:number;name:string;code:string };
 const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const date = (v?: string) =>
   v
@@ -132,6 +133,10 @@ export function FollowupWorkspace() {
     ),
     [outcome, setOutcome] = useState("CONTACTED"),
     [reason, setReason] = useState(""),
+    [transferChildId,setTransferChildId] = useState(""),
+    [destinationCampusId,setDestinationCampusId] = useState(""),
+    [transferCampuses,setTransferCampuses] = useState<TransferCampus[]>([]),
+    [transferNotice,setTransferNotice] = useState(""),
     [notes, setNotes] = useState(""),
     [expectedBack, setExpectedBack] = useState(""),
     [error, setError] = useState(""),
@@ -231,10 +236,22 @@ export function FollowupWorkspace() {
       setDrawerTab("children");
       setOutcome("CONTACTED");
       setReason(b.data.reason || "");
+      setTransferChildId(String(b.data.children?.[0]?.id||""));
+      setDestinationCampusId("");
+      setTransferNotice("");
       setNotes(b.data.notes || "");
       setExpectedBack(b.data.expectedBack || "");
     } else setError(b.error?.message || "We could not open this follow-up.");
   }, [session]);
+  useEffect(()=>{
+    if(reason!=="Campus transfer"||!session)return;
+    const controller=new AbortController();
+    fetch(`${apiBase}/api/v1/transfers/campuses`,{headers:authHeaders(session),signal:controller.signal})
+      .then(async response=>{const body=await response.json();if(!response.ok||!body.success)throw new Error(body.error?.message||"We could not load the campus list.");return body.data;})
+      .then(data=>{if(!controller.signal.aborted)setTransferCampuses(data.items||[]);})
+      .catch(reason=>{if(!controller.signal.aborted)setError(reason instanceof Error?reason.message:"Campus list unavailable.");});
+    return()=>controller.abort();
+  },[reason,session]);
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get("caseId"));
     if (session && Number.isSafeInteger(id) && id > 0) {
@@ -249,14 +266,16 @@ export function FollowupWorkspace() {
           ...authHeaders(session),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ outcome, reason, notes, expectedBack }),
+        body: JSON.stringify({ outcome, reason, notes, expectedBack, ...(reason==="Campus transfer"?{transferChildId:Number(transferChildId),destinationCampusId:Number(destinationCampusId)}:{}) }),
       }),
       b = await r.json();
     if (!b.success) {
       setError(b.error?.message || "We could not save this follow-up.");
       return;
     }
+    const transferCreated=Boolean(b.data?.transferId);
     await open(detail.id);
+    if(transferCreated)setTransferNotice("Transfer request sent to your campus Super Admin for review.");
     void load();
   };
   const assign = async (staffUserId: number) => {
@@ -456,6 +475,12 @@ export function FollowupWorkspace() {
             setOutcome={setOutcome}
             reason={reason}
             setReason={setReason}
+            transferChildId={transferChildId}
+            setTransferChildId={setTransferChildId}
+            destinationCampusId={destinationCampusId}
+            setDestinationCampusId={setDestinationCampusId}
+            transferCampuses={transferCampuses}
+            transferNotice={transferNotice}
             notes={notes}
             setNotes={setNotes}
             expected={expectedBack}
@@ -503,6 +528,12 @@ function Drawer({
   setOutcome,
   reason,
   setReason,
+  transferChildId,
+  setTransferChildId,
+  destinationCampusId,
+  setDestinationCampusId,
+  transferCampuses,
+  transferNotice,
   notes,
   setNotes,
   expected,
@@ -521,6 +552,12 @@ function Drawer({
   setOutcome: (x: string) => void;
   reason: string;
   setReason: (x: string) => void;
+  transferChildId:string;
+  setTransferChildId:(x:string)=>void;
+  destinationCampusId:string;
+  setDestinationCampusId:(x:string)=>void;
+  transferCampuses:TransferCampus[];
+  transferNotice:string;
   notes: string;
   setNotes: (x: string) => void;
   expected: string;
@@ -664,9 +701,11 @@ function Drawer({
                   <option>Family was unavailable</option>
                   <option>School / activity conflict</option>
                   <option>Transport</option>
+                  <option>Campus transfer</option>
                   <option>Other</option>
                 </AppSelect>
               </label>
+              {reason==="Campus transfer"&&<div className="followup-transfer-fields"><label>Child moving<AppSelect value={transferChildId} onChange={event=>setTransferChildId(event.target.value)}><option value="">Choose a child</option>{detail.children.map(child=><option key={child.id} value={child.id}>{child.firstName} {child.lastName}</option>)}</AppSelect></label><label>Destination campus<AppSelect value={destinationCampusId} onChange={event=>setDestinationCampusId(event.target.value)}><option value="">Choose a campus</option>{transferCampuses.map(campus=><option key={campus.id} value={campus.id}>{campus.name}</option>)}</AppSelect></label><small>The child stays at this campus until both campus Super Admins approve.</small></div>}
               <label>
                 Notes
                 <textarea
@@ -683,7 +722,8 @@ function Drawer({
                   onChange={(e) => setExpected(e.target.value)}
                 />
               </label>
-              <button className="save" onClick={save}>
+              {transferNotice&&<p className="followup-transfer-notice" role="status">{transferNotice}</p>}
+              <button className="save" disabled={reason==="Campus transfer"&&(!transferChildId||!destinationCampusId)} onClick={save}>
                 Save Follow-Up
               </button>
             </div>}
