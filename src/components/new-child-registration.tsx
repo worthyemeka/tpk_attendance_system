@@ -2,6 +2,7 @@
 
 import { FamilyProgress } from "@/components/family-progress";
 import { ParentPhotoSlider } from "@/components/parent-photo-slider";
+import { AppSelect } from "@/components/app-dropdown";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiArrowRight, FiCheck, FiCheckCircle, FiHome, FiInfo, FiPlus, FiTrash2, FiUser, FiUsers } from "react-icons/fi";
 import { loadPublicCampuses, loadPublicServices, validRegistrationReceipt, type PublicCampus } from "@/lib/public-registration";
@@ -115,7 +116,7 @@ export function NewChildRegistration() {
       {error && <p className="new-reg-error" role="alert" tabIndex={-1} ref={element=>element?.scrollIntoView({block:"center",behavior:"smooth"})}>{error}</p>}
       {step<4 && <div className="new-info" role="status"><FiInfo/><span>{availability==="loading" ? "Checking service availability…" : registrationOnly ? "Register now and check in on Sunday." : availability==="error" ? "Service availability could not be checked." : "Register your children and request check-in for today."} <button type="button" onClick={()=>{setError("");void refreshServices(campusId).catch(reason=>setError(reason.message));}}>Check again</button></span></div>}
       {step<4&&<p><a href="/families/add-child">Already registered? Add a sibling →</a></p>}
-      {step===0&&<label className="new-campus-choice">Campus<select value={campusId??""} disabled={!campuses.length||availability==="loading"} onChange={event=>changeCampus(Number(event.target.value))}><option value="">Choose a campus</option>{campuses.map(item=><option value={item.id} key={item.id}>{item.code==="PETRA-LEKKI"?"TPK Lekki":item.code==="PETRA-MABUSHI"?"TPK Abuja":item.name}</option>)}</select><small>Choose the campus where your family attends.</small></label>}
+      {step===0&&<label className="new-campus-choice">Campus<AppSelect aria-label="Campus" value={String(campusId??"")} disabled={!campuses.length||availability==="loading"} onChange={event=>changeCampus(Number(event.target.value))} style={{height:42,minHeight:42,border:"1px solid #d8dee8",borderRadius:10,padding:"0 12px",background:"#fff",color:"#26354d",font:"600 12px/1.4 var(--font-body),sans-serif"}}><option value="">Choose a campus</option>{campuses.map(item=><option value={item.id} key={item.id}>{item.code==="PETRA-LEKKI"?"TPK Lekki":item.code==="PETRA-MABUSHI"?"TPK Abuja":item.name}</option>)}</AppSelect><small>Choose the campus where your family attends.</small></label>}
       {step === 0 && <ChildStep children={children} updateChild={updateChild} addChild={addChild} removeChild={removeChild} next={goNext} />}
       {step === 1 && <GuardianStep guardian={guardian} setGuardian={setGuardian} back={goBack} next={goNext} childSummary={childSummary} />}
       {step === 2 && <PickupStep pickupMode={pickupMode} setPickupMode={setPickupMode} picker={picker} setPicker={setPicker} service={service} services={services} setService={chooseService} back={goBack} next={goNext} />}
