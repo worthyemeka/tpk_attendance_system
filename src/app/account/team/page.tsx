@@ -1,5 +1,6 @@
 "use client";
 
+import {AdminInvite} from "@/components/admin-invite";
 import { confirmAction } from "@/lib/decision";
 import { RoleBadge } from "@/components/role-badge";
 import { downloadCsv } from "@/lib/report-export";
@@ -349,7 +350,8 @@ export default function TeamPage() {
           {notice}
         </p>
       )}
-      <div className="team-switch" role="group" aria-label="Filter by team status">
+      <AdminInvite/>
+    <div className="team-switch" role="group" aria-label="Filter by team status">
         {([["ALL", "All team", counts.all], ["ONBOARDED", "Onboarded", counts.onboarded],
           ["PROBATION", "Probation", counts.probation]] as const).map(([key, label, count]) => (
           <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>

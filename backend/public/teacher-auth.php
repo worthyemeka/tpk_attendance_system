@@ -5,7 +5,15 @@ require_once __DIR__ . '/staff-session.php';
 require_once __DIR__ . '/workspace-roles.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') json_response([]);
+require_once __DIR__.'/admin-invites.php';
 $db = db();
+if ($_SERVER['REQUEST_METHOD']==='POST' && parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/api/teachers/email-code'){
+    $email=strtolower(trim((string)(teacher_input()['email']??'')));
+    $member=$db->prepare("SELECT id FROM staff_users WHERE email=? AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE'");
+    $member->execute([$email]);
+    if($member->fetchColumn()&&filter_var($email,FILTER_VALIDATE_EMAIL))tpk_email_code($email);
+    json_response(['enabled'=>getenv('TPK_AUTH_MAIL_READY')==='1'&&getenv('TPK_SUPABASE_PUBLISHABLE_KEY')]);
+}
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 const TPK_TEACHER_CAMPUSES = ['PETRA-LEKKI', 'PETRA-MABUSHI'];
@@ -64,6 +72,9 @@ if ($method === 'POST' && $path === '/api/teachers/register') {
     }
     $db->beginTransaction();
     try {
+        $inviteCode=trim((string)($v['inviteCode']??''));
+        $invite=$inviteCode!==''?tpk_invite_claim($db,strtolower($email),$campusId,$inviteCode):null;
+        if($inviteCode!==''&&!$invite){$db->rollBack();json_response(['error'=>'Check your invitation code, email and campus.'],422);}
         $name = trim($firstName . ' ' . $lastName);
         $db->prepare("INSERT INTO staff_users(campus_id,name,email,role,access_level,team_status,account_status,is_active) VALUES(?,?,?,'VIEWER','TPK_ADMIN','ACTIVE','VERIFIED',1)")->execute([$campusId, $name, $email]);
         $staffId = (int)$db->lastInsertId();
@@ -79,6 +90,11 @@ if ($method === 'POST' && $path === '/api/teachers/register') {
             }
         }
         $db->prepare('UPDATE teacher_profiles SET whatsapp_verified_at=NOW() WHERE staff_user_id=?')->execute([$staffId]);
+        if($invite){
+            $db->prepare("UPDATE staff_users SET access_level='TPK_SUPER_ADMIN' WHERE id=?")->execute([$staffId]);
+            if($invite['global_admin'])$db->prepare('INSERT INTO staff_workspace_roles(staff_user_id,global_admin,is_minister) VALUES(?,1,0)')->execute([$staffId]);
+            audit($db,$campusId,'ADMIN_INVITE_ACCEPTED','StaffUser',$staffId,['global'=>(bool)$invite['global_admin']]);
+        }
         audit($db, $campusId, 'TEACHER_REGISTERED', 'StaffUser', $staffId, ['email' => $email]);
         $db->commit();
     } catch (Throwable $e) {
@@ -107,7 +123,7 @@ if ($method === 'POST' && $path === '/api/teachers/login') {
     $s->execute([...TPK_TEACHER_CAMPUSES, ($email?strtolower($identifier):$phone)]);
     $matches=$s->fetchAll();
     $teacher=count($matches)===1?$matches[0]:null;
-    if (!$teacher || !is_string($v['password']) || !password_verify($v['password'], $teacher['password_hash'])) json_response(['error' => 'Incorrect email, WhatsApp number, or password.'], 401);
+    if (!$teacher || !is_string($v['password']) || !password_verify($v['password'], $teacher['password_hash'])) json_response(['error' => 'Check your password and try your registered email. Accounts without a saved WhatsApp number need email sign-in.'], 401);
     if (!(bool)$teacher['is_active'] || $teacher['team_status'] === 'INACTIVE') json_response(['error' => 'This team account is inactive. Please speak with a TPK Super Admin.'], 403);
     if ($teacher['account_status'] !== 'VERIFIED') json_response(['error' => 'Please speak with a TPK Super Admin to verify your account.'], 403);
     $token = teacher_issue_session($db, (int)$teacher['staff_user_id']);

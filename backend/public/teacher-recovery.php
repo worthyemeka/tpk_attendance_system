@@ -100,7 +100,7 @@ function recovery_handle(PDO $db, string $action, array $input): void {
             $db->commit();
             json_response(['code'=>$code]);
         }
-        if(!$self && !recovery_accept($db,$target,(string)($input['code']??''))){
+        if(!$self && !(preg_match('/^\\d{6,10}$/D',trim($input['code'])) ? tpk_email_code($email,trim($input['code'])) : recovery_accept($db,$target,$input['code']))){
             $db->commit();
             json_response(['error'=>$invalid],422);
         }

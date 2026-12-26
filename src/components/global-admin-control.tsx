@@ -1,5 +1,6 @@
 "use client";
 
+import {AdminInvite} from "@/components/admin-invite";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiArrowLeft, FiCheck, FiGlobe, FiLock, FiSearch, FiShield, FiUsers } from "react-icons/fi";
@@ -74,6 +75,7 @@ export function GlobalAdminControl(){
   return <main className="global-admin-control gw">
     <Link className="gw-back" href="/account/global"><FiArrowLeft/>Global overview</Link>
     <header className="gac-heading"><div><p className="eyebrow"><FiGlobe/> Global Workspace</p><h1>Admin Control <TitleFlower colour="#ffca40"/></h1><p>Manage campus Super Admins and people with Global Workspace access.</p></div><span className="gac-secure"><FiLock/> Global Admin only</span></header>
+    <AdminInvite/>
     <div className="gac-summary">
       <article><i><FiGlobe/></i><strong>{globalCount}</strong><b>Global Super Admins</b><small>{campus?teacherCampusName(campus):"Across the selected campuses"}</small></article>
       <article><i><FiShield/></i><strong>{campusSuperCount}</strong><b>Campus Super Admins</b><small>Includes Global Super Admins</small></article>

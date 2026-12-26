@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS admin_invites (
+ email VARCHAR(150) NOT NULL PRIMARY KEY,
+ campus_id INT UNSIGNED NOT NULL,
+ global_admin BOOLEAN NOT NULL DEFAULT FALSE,
+ issuer INT UNSIGNED NOT NULL,
+ expires_at DATETIME NOT NULL,
+ FOREIGN KEY (issuer) REFERENCES staff_users(id) ON DELETE CASCADE,
+ FOREIGN KEY (campus_id) REFERENCES campuses(id)
+);

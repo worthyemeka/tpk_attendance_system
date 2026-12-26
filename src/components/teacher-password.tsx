@@ -12,6 +12,7 @@ export function TeacherPassword({mode}:{mode:Mode}) {
   const [recipient,setRecipient] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
+  const [mail,setMail]=useState(false);
   const first = reset && !email;
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +20,15 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     const form = event.currentTarget;
     const values = new FormData(form);
     setError("");
-    if(first) { setEmail(String(values.get("email")).trim()); return; }
+    if(first) {
+      const address=String(values.get("email")).trim();
+      setBusy(true);
+      try {
+        const result=await fetch(apiBase+"/api/teachers/email-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:address})});
+        setMail(Boolean((await result.json()).enabled));
+      }catch{setMail(false)}
+      setEmail(address);setBusy(false);return;
+    }
     if(!issue && values.get("password")!==values.get("confirm")) {
       setError("The new passwords don’t match."); return;
     }
@@ -43,7 +52,7 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     <button onClick={()=>setCode("")}>Hide code</button></div>;
   return <form className="key-form" key={String(first)} onSubmit={submit}>
     <h2>{issue?"Help a teacher sign in":first?"Forgot password?":reset?"Choose a new password":"Change my password"}</h2>
-    <p>{issue?"Verify the person in person or by calling their number on file. Issue a code only for another account in this campus. A Global Admin reset must be issued by a different Global Admin.":first?"Enter the email on your teacher profile. You’ll need a one-time code from a campus Super Admin.":reset?"Ask an authorised Super Admin to verify your identity and share a code privately. No email will be sent.":"You’ll sign in again on all devices after saving."}</p>
+    <p>{issue?"Verify the person in person or by calling their number on file. Issue a code only for another account in this campus. A Global Admin reset must be issued by a different Global Admin.":first?"Enter the email on your teacher profile. You’ll need a one-time code.":reset&&mail?"Check your email for a one-time code. If it doesn’t arrive, contact your administrator.":reset?"Ask an authorised Super Admin to verify your identity and share a code privately. No email will be sent.":"You’ll sign in again on all devices after saving."}</p>
     {(first||issue)&&<label>{issue?"Teacher’s email":"Sign-in email"}<input required type="email" name="email" autoComplete={issue?"off":"username"}/></label>}
     {reset&&!first&&<><p>{email} <button type="button" onClick={()=>{setEmail("");setError("")}}>Change email</button></p>
       <label>One-time code<input type="text" required autoComplete="one-time-code" maxLength={32} name="code"/></label></>}
