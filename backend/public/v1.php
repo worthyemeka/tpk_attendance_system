@@ -1262,6 +1262,14 @@ try { $db=api_db();$path=api_path();$method=api_method();
     if($method==='PUT'&&preg_match('#^/api/v1/staff/(\d+)/sub-units$#',$path,$m))api_set_staff_sub_units($db,(int)$m[1]);
     if($method==='GET'&&$path==='/api/v1/team/photos')api_teacher_photos($db);
     if($method==='GET'&&$path==='/api/v1/team')api_team($db);
+    if ($method==='POST' && $path==='/api/v1/directory/import') {
+        $actor=api_actor($db,true);
+        require_once __DIR__.'/directory-import.php';
+        try { $result=directory_import($db,(int)$actor['campus_id'],api_input()['rows']??[]); }
+        catch(InvalidArgumentException $e){api_error('INVALID_IMPORT',$e->getMessage(),422);}
+        api_audit($db,$actor,'DIRECTORY_IMPORTED','Campus',(int)$actor['campus_id'],$result);
+        api_ok($result);
+    }
     if($method==='GET'&&$path==='/api/v1/transfers')api_transfer_list($db);
     if($method==='GET'&&$path==='/api/v1/transfers/campuses')api_transfer_campuses($db);
     if($method==='POST'&&$path==='/api/v1/transfers')api_transfer_create($db);

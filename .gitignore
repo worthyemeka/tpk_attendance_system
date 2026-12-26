@@ -9,3 +9,5 @@ prisma/*.db
 /backend/storage/event-resources/
 /backend/storage/event-imports/
 /public/vendor/video-trimmer/
+
+/public/tpk-pdf.worker.min.mjs

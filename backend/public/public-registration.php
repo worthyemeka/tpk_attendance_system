@@ -69,14 +69,14 @@ function public_session_for_request(PDO $db, int $campusId, int $requestedId, ?s
     return public_current_session($db, $campusId);
 }
 function public_campuses(PDO $db): never {
-    $rows = $db->query('SELECT id,name,code FROM campuses ORDER BY name,id')->fetchAll();
+    $rows = $db->query("SELECT id,CASE WHEN code='PETRA-MABUSHI' THEN 'TPK Abuja' ELSE 'TPK Lekki' END AS name,code FROM campuses WHERE code IN ('PETRA-MABUSHI','PETRA-LEKKI') ORDER BY id")->fetchAll();
     foreach ($rows as &$row) $row['id'] = (int)$row['id'];
     unset($row);
     public_reply($rows);
 }
 function public_campus(PDO $db, ?int $requestedId = null): array {
     if ($requestedId) {
-        $query = $db->prepare('SELECT id,name,code,timezone FROM campuses WHERE id=? LIMIT 1');
+        $query = $db->prepare("SELECT id,name,code,timezone FROM campuses WHERE id=? AND code IN ('PETRA-MABUSHI','PETRA-LEKKI') LIMIT 1");
         $query->execute([$requestedId]);
         $row = $query->fetch();
         if (!$row) public_error('CAMPUS_NOT_FOUND', 'Choose a campus from the list.', 422);

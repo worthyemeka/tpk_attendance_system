@@ -1,5 +1,6 @@
 "use client";
 
+import DirectoryImport from "./directory-import";
 import { downloadCsv } from "@/lib/report-export";
 import { AppSelect } from "@/components/app-dropdown";
 import { printDownloaderFooter, reportHeader, reportStyles } from "@/lib/branded-print";
@@ -469,6 +470,7 @@ function FullChildDirectory({needsClassAssignment=false}: {needsClassAssignment?
             click={() => reset(() => setGender("FEMALE"))}
           />
         </section>
+        <DirectoryImport kind="child" />
         <section className="child-tools">
           <label className="child-search">
             <FiSearch />

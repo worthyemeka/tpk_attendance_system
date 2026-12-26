@@ -1,5 +1,6 @@
 "use client";
 
+import DirectoryImport from "./directory-import";
 import { downloadCsv } from "@/lib/report-export";
 import { FilterToggle } from "./filter-toggle";
 import { PersonRecord, TitleFlower } from "./person-record";
@@ -259,6 +260,7 @@ export function GuardianDirectory() {
             tone="amber"
           />
         </section>
+        <DirectoryImport kind="guardian" />
         <section className="guardian-tools">
           <label className="guardian-search">
             <FiSearch />

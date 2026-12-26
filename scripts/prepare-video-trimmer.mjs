@@ -15,3 +15,5 @@ for (const file of ['ffmpeg-core.js', 'ffmpeg-core.wasm']) {
   await copyFile(join(root, 'node_modules/@ffmpeg/core/dist/esm', file), join(target, file));
 }
 console.log('Private, on-device video trimmer assets prepared.');
+
+await (await import("node:fs/promises")).copyFile("node_modules/pdfjs-dist/build/pdf.worker.min.mjs","public/tpk-pdf.worker.min.mjs");
