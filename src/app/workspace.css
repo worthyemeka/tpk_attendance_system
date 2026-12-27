@@ -285,3 +285,8 @@ body main.content .overview-header h1 span{font:inherit!important;letter-spacing
   body .universal-operation-controls:not(:empty){flex:1 1 auto;justify-content:flex-end}
   body .universal-open {margin-right:auto}
 }
+.camera-button{display:inline-flex;align-items:center;gap:8px;margin-top:-14px;margin-bottom:16px;padding:9px 12px;border:1px solid #efb09d;border-radius:8px;background:#fff7f3;color:#c64a2d;font:800 11px var(--font-body);cursor:pointer}
+.scanner-panel{display:grid;gap:10px;margin:-4px 0 18px;padding:12px;border:1px solid #e8d8d0;border-radius:12px;background:#18253d;color:#fff}
+.scanner-panel video{width:100%;max-height:260px;border-radius:8px;background:#0b1322;object-fit:cover}
+.scanner-panel p{margin:0;color:#d9e0ed;font-size:11px}
+.scanner-close{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #74839d;border-radius:7px;background:transparent;color:#fff;font:800 11px var(--font-body);cursor:pointer}

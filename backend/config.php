@@ -89,10 +89,17 @@ function tpk_ensure_sunday_sessions(PDO $db, int $campusId, ?DateTimeImmutable $
             return $configured->fetchAll();
         }
     }
-    $specifications = [
-        ['First Service', 'FIRST_SERVICE', 1, '08:30:00', '10:15:00'],
-        ['Second Service', 'SECOND_SERVICE', 2, '10:30:00', '12:15:00'],
-    ];
+    $campusCode = (string)($db->query("SELECT code FROM campuses WHERE id=" . (int)$campusId . " LIMIT 1")->fetchColumn() ?: '');
+    // Lekki runs three Sunday services by default. Abuja currently runs one
+    // combined first service; an explicit Sunday plan can still override this
+    // deployment default for a particular date.
+    $specifications = $campusCode === 'PETRA-LEKKI'
+        ? [
+            ['First Service', 'FIRST_SERVICE', 1, '08:30:00', '10:15:00'],
+            ['Second Service', 'SECOND_SERVICE', 2, '10:30:00', '12:15:00'],
+            ['Third Service', 'SERVICE_3', 3, '12:30:00', '14:15:00'],
+        ]
+        : [['First Service', 'FIRST_SERVICE', 1, '09:00:00', '11:00:00']];
     /* Some Sundays are intentionally configured as a single-service Sunday.
        Keep this as deployment configuration so a one-off schedule correction
        is not overwritten the next time the Sunday-session guard runs. */
