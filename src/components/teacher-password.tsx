@@ -56,7 +56,7 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     {(first||issue)&&<label>{issue?"Teacher’s email":"Sign-in email"}<input required type="email" name="email" autoComplete={issue?"off":"username"}/></label>}
     {reset&&!first&&<><p>{email} <button type="button" onClick={()=>{setEmail("");setError("")}}>Change email</button></p>
       <label>One-time code<input type="text" required autoComplete="one-time-code" maxLength={32} name="code"/></label></>}
-    {!reset&&<label>Your current password<input type="password" required name="currentPassword" autoComplete="current-password"/></label>}
+    {!reset&&!issue&&<label>Your current password<input type="password" required name="currentPassword" autoComplete="current-password"/></label>}
     {!first&&!issue&&<><label>New password<input required type="password" minLength={10} name="password" placeholder="At least 10 characters" autoComplete="new-password"/></label>
       <label>Confirm new password<input required type="password" minLength={10} name="confirm" autoComplete="new-password"/></label></>}
     {issue&&<label><input required type="checkbox"/> I’ve verified this teacher’s identity.</label>}
