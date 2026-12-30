@@ -1,6 +1,7 @@
+import {supabaseRootCA} from "./node-supabase-ca.mjs";
 export const petraProjectRef="jxrlraznobohpqjldfwq";
 export function nodeConnectionOptions(env=process.env){
- const common={ssl:{rejectUnauthorized:true},max:2,connectionTimeoutMillis:5000,idleTimeoutMillis:10000};
+ const common={ssl:{ca:supabaseRootCA,rejectUnauthorized:true},max:2,connectionTimeoutMillis:5000,idleTimeoutMillis:10000};
  if(env.TPK_POSTGRES_PASSWORD){
   return {...common,host:"aws-1-eu-west-1.pooler.supabase.com",port:6543,database:"postgres",
    user:"tpk_node_app."+petraProjectRef,password:env.TPK_POSTGRES_PASSWORD};
