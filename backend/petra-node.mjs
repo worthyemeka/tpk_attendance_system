@@ -8,6 +8,7 @@ import {directoryRead,directoryReadPaths} from "./node-directory-reads.mjs";
 import {transferRead,transferCreate,transferDecision} from "./node-transfers.mjs";
 import {inviteAdmin,registerTeacher} from "./node-accounts.mjs";
 import {publicSession,publicRegister,publicRequestStatus,publicPickupTicket,publicLookup,publicCheckin} from "./node-public-registration.mjs";
+import {checkinRequests,approveCheckin} from "./node-checkins.mjs";
 
 pg.types.setTypeParser(1082,value=>value);
 const url=new URL(process.env.TPK_POSTGRES_URL);
@@ -132,7 +133,8 @@ async function handle(req,res){
  const directoryReadPath=req.method==="GET"&&directoryReadPaths.has(path);
  const transferPath=path==="/api/v1/transfers"||path==="/api/v1/transfers/campuses"||/^\/api\/v1\/transfers\/\d+\/decision$/.test(path);
  const invitePath=post&&path==="/api/v1/admin-invites";
- if(workspacePath||directoryReadPath||transferPath||invitePath||(post&&["/api/v1/directory/import","/api/v1/directory/import/preview"].includes(path))){
+ const checkinPath=(req.method==="GET"&&path==="/api/v1/check-in-requests")||(post&&/^\/api\/v1\/check-in-requests\/\d+\/approve$/.test(path));
+ if(workspacePath||directoryReadPath||transferPath||invitePath||checkinPath||(post&&["/api/v1/directory/import","/api/v1/directory/import/preview"].includes(path))){
  const {rows}=await pool.query("select s.id,s.campus_id,s.access_level,s.is_active,s.account_status,s.team_status,coalesce(r.global_admin,0) as global_admin from tpk.staff_sessions ss join tpk.staff_users s on s.id=ss.staff_user_id left join tpk.staff_workspace_roles r on r.staff_user_id=s.id where ss.token_hash=$1 and ss.revoked_at is null and ss.expires_at>now()",[hash(token)]);
  const actor=rows[0];
  if(!eligible(actor))return send(401,{success:false,error:{message:"Sign in again."}});
@@ -142,6 +144,11 @@ async function handle(req,res){
  const campus=await pool.query("select id from tpk.campuses where code=$1",[requested]);
  if(!campus.rowCount)return send(404,{success:false,error:{message:"Campus unavailable."}});
  actor.campus_id=campus.rows[0].id;
+ }
+ if(checkinPath){
+ const result=req.method==="GET"?await checkinRequests(pool,actor,new URL(req.url,"http://localhost").searchParams.get("serviceSessionId"))
+  :await approveCheckin(pool,actor,path.split("/").at(-2));
+ return result.error?send(result.status,{success:false,error:result.error}):send(result.status,{success:true,data:result.data});
  }
  if(invitePath){
  const result=await inviteAdmin(pool,actor,await body(req),authProvider,process.env.TPK_AUTH_MAIL_READY==="1"&&!!process.env.TPK_SUPABASE_PUBLISHABLE_KEY);

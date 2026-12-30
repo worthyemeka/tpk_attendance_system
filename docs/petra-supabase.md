@@ -10,7 +10,7 @@ The live site still uses the existing backend. The Node service is being ported 
 - Campus lists, class lists, directory summaries, global overview and Admin Control.
 - Transfer requests, source and destination decisions, archival and record moves.
 
-The optional teacher registration photo still needs the new storage integration. Service lookup uses existing scheduled sessions. Sunday session preparation must be ported before cutover.
+Sunday session preparation and the check-in approval queue are implemented in Node. The optional teacher registration photo still needs storage integration. Pickup notification delivery and the remaining check-in and pickup endpoints are pending.
 
 ## Verification
 

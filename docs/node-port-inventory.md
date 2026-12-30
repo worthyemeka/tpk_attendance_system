@@ -23,7 +23,7 @@ Literal paths found: 76. Lines with dynamic path matching: 73.
 | `/api/v1/assisted-check-ins` | Pending |
 | `/api/v1/assisted-check-ins/family` | Pending |
 | `/api/v1/campuses` | Ported, unverified |
-| `/api/v1/check-in-requests` | Pending |
+| `/api/v1/check-in-requests` | Ported, unverified |
 | `/api/v1/check-ins` | Pending |
 | `/api/v1/children` | Pending |
 | `/api/v1/children/attendance-report` | Pending |

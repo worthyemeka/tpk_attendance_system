@@ -11,7 +11,7 @@ const ported=new Set([
  "/api/v1/public/registrations","/api/v1/public/check-in/lookup","/api/v1/public/check-ins",
  "/api/v1/global/overview","/api/v1/global/admin-control","/api/v1/campuses","/api/v1/classes",
  "/api/v1/children/summary","/api/v1/guardians/summary","/api/v1/guardians/relationships",
- "/api/v1/families/summary","/api/v1/transfers","/api/v1/transfers/campuses"
+ "/api/v1/families/summary","/api/v1/check-in-requests","/api/v1/transfers","/api/v1/transfers/campuses"
 ]);
 const dynamic=php.split("\n").filter(line=>line.includes("preg_match(")&&line.includes("$path")).length;
 const files=(await readdir(new URL("backend/public/",root))).filter(f=>f.endsWith(".php"));

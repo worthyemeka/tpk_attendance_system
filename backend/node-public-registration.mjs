@@ -1,4 +1,5 @@
 import {createHash,randomBytes} from "node:crypto";
+import {ensureSundaySessions} from "./node-sunday-schedule.mjs";
 const fail=(status,code,message)=>({status,error:{code,message}});
 const ok=(data,status=200)=>({status,data});
 const clean=v=>String(v??"").trim().replace(/\s+/g," ");
@@ -35,7 +36,13 @@ async function sessions(db,campusId,at){
 export async function publicSession(pool,campusId){
  const cp=await campus(pool,campusId);
  if(!cp)return fail(422,"CAMPUS_NOT_FOUND","Choose a campus from the list.");
- const available=await sessions(pool,cp.id,clock());
+ const at=clock();
+ if(at.sunday&&at.time>="06:00"&&at.time<"14:00"){
+  const db=await pool.connect();
+  try{await db.query("begin");await ensureSundaySessions(db,cp.id,at.date);await db.query("commit")}
+  catch(e){await db.query("rollback");throw e}finally{db.release()}
+ }
+ const available=await sessions(pool,cp.id,at);
  return ok(available.length?{...available[0],services:available}:null);
 }
 export async function publicRegister(pool,payload){
@@ -70,6 +77,7 @@ export async function publicRegister(pool,payload){
   }
   let service=null;
   if(payload.registrationOnly!==true){
+   if(at.sunday&&at.time>="06:00"&&at.time<"14:00")await ensureSundaySessions(db,cp.id,at.date);
    const available=await sessions(db,cp.id,at);
    if(payload.serviceSessionId)service=available.find(s=>String(s.id)===String(payload.serviceSessionId));
    else service=available.find(s=>s.serviceType===clean(payload.serviceStay).toUpperCase())||available[0];
