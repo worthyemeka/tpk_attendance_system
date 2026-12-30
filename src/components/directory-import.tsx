@@ -11,6 +11,7 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
  const [message,setMessage]=useState("");
  const [done,setDone]=useState(false);
  const [confirming,setConfirming]=useState(false);
+ const [verified,setVerified]=useState<{incomplete:number[];skipped:number[];review:number[]}|null>(null);
  const names=new Set<string>();
  const summary=rows.reduce((counts,row)=>{
    const name=(row.child||row.guardian||"").trim();
@@ -43,6 +44,25 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
    }catch(e){setMessage(e instanceof Error?e.message:"Check the directory before retrying.")}
    finally{setBusy(false)}
  }
+ async function review(){
+   setBusy(true);setMessage("");setVerified(null);
+   try{
+     const res=await fetch(apiBase+"/api/v1/directory/import/preview",{method:"POST",headers:{...authHeaders(session),"Content-Type":"application/json"},body:JSON.stringify({rows})});
+     // Older deployments do not have the preview endpoint yet.
+     if(res.status!==404){
+       const payload=await res.json();
+       if(!res.ok||!payload.success)throw Error(payload.error?.message||"Could not review these records.");
+       setVerified(payload.data);
+     }
+     setConfirming(true);
+   }catch(e){setMessage(e instanceof Error?e.message:"Could not review these records.")}
+   finally{setBusy(false)}
+ }
+ const counts=verified?{
+   complete:rows.length-verified.incomplete.length-verified.skipped.length-verified.review.length,
+   missing:verified.incomplete.length,
+   duplicate:verified.skipped.length+verified.review.length
+ }:summary;
  return <div className="bulk">
  <button onClick={()=>dialog.current?.showModal()}><FiUploadCloud/> Import {kind==="child"?"children":"guardians"}</button>
  <dialog ref={dialog} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>{if(done)location.reload()}} aria-label="Directory import">
@@ -50,12 +70,12 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
  {!done&&<><p>Choose a CSV, Excel file, text PDF or Word table. Use the first sheet with {kind==="child"?"Child’s Full Name, Date of Birth, Parent/Guardian":"Guardian Name"}, Phone and Email headings.</p>
  <input type="file" disabled={busy} accept=".csv,.xls,.xlsx,.docx,.pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value=""}}/>
  {rows.length>0&&<p>Check all {rows.length} parsed rows below. Matching contacts link families. Use YYYY-MM-DD for class assignment. Pickup permissions need separate confirmation.</p>}</>}
- {confirming&&!done&&<div className="import-confirm-backdrop"><section className="import-confirm" role="alertdialog" aria-modal="true" aria-labelledby="import-confirm-title" aria-describedby="import-confirm-description"><p className="import-confirm-label">Ready to import</p><h3 id="import-confirm-title">Review these records</h3><p id="import-confirm-description">{rows.length} records were parsed from this file. These counts are a preview; the server checks existing records and contact conflicts when you proceed.</p><div className="import-counts"><span><strong>{summary.complete}</strong> Complete</span><span><strong>{summary.missing}</strong> Missing details</span><span><strong>{summary.duplicate}</strong> Possible duplicates</span></div><p className="import-help" role="note">You can always change incomplete records later from the child or guardian profile.</p><div className="import-confirm-actions"><button type="button" disabled={busy} onClick={()=>setConfirming(false)}>Go back</button><button type="button" disabled={busy} onClick={()=>void save()}>{busy?"Importing…":"Yes, import records"}</button></div></section></div>}
+ {confirming&&!done&&<div className="import-confirm-backdrop"><section className="import-confirm" role="alertdialog" aria-modal="true" aria-labelledby="import-confirm-title" aria-describedby="import-confirm-description"><p className="import-confirm-label">Ready to import</p><h3 id="import-confirm-title">Review these records</h3><p id="import-confirm-description">{rows.length} records were parsed from this file. {verified?"Existing records and contact conflicts have been checked.":"Counts are estimated. Existing records and contact conflicts are checked when you import."}</p><div className="import-counts"><span><strong>{counts.complete}</strong> Complete</span><span><strong>{counts.missing}</strong> Missing details</span><span><strong>{counts.duplicate}</strong> {verified?"Skipped or needs review":"Possible duplicates"}</span></div><p className="import-help" role="note">You can always change incomplete records later from the child or guardian profile.</p><div className="import-confirm-actions"><button type="button" disabled={busy} onClick={()=>setConfirming(false)}>Go back</button><button type="button" disabled={busy} onClick={()=>void save()}>{busy?"Importing…":"Yes, import records"}</button></div></section></div>}
  <p role="status">{busy?"Working…":message}</p>
  {rows.length>0&&<section>{rows.map((r,i)=><article key={i}><strong>{i+1}. {r.child||r.guardian}</strong><span>{[r.guardian,r.phone,r.second,r.email,r.dob,r.gender,r.relationship,r.needs,r.notes].filter(Boolean).join(" · ")||"Details missing"}</span>
  {!done&&<button disabled={busy} onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>Remove</button>}</article>)}</section>}
  <footer><button disabled={busy} onClick={()=>dialog.current?.close()}>{done?"Refresh directory":"Cancel"}</button>
- {!done&&rows.length>0&&<button disabled={busy} onClick={()=>setConfirming(true)}>Review import</button>}</footer>
+ {!done&&rows.length>0&&<button disabled={busy} onClick={()=>void review()}>Review import</button>}</footer>
  </dialog>
  <style jsx>{`
  .bulk{margin:12px 0;color:#241f49}

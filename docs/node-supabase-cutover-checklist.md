@@ -15,3 +15,15 @@ The finish line is **zero PHP or MySQL requests, jobs, or writes**. Oracle is th
 - [ ] Remove PHP routing, Oracle secrets, MySQL access and PHP cron only after the live checks pass. Confirm no requests or jobs reach the old stack and document ownership, backups and recovery for the new one.
 
 Current status: the Node service covers only a few routes, and the migration script is a rehearsal, not a completed transfer. The live app still relies on Oracle PHP. No cutover should be claimed until the boxes above are verified.
+
+## Progress on this pass
+
+- [x] Implement Node source for imports, public registration and check-in requests, teacher registration and invitations, global admin controls and transfers.
+- [x] Add isolated Postgres tests for import preview/commit, duplicate handling, public registration idempotency, admin invitations and two-campus transfers.
+- [x] Build and type-check the frontend.
+- [ ] Verify these routes against a copy of the actual Petra schema and data. The local tests use a synthetic schema.
+- [ ] Restore access to the Petra Supabase project and obtain a secure, read-only source export or connection. No live data has been copied in this pass.
+- [ ] Finish remaining routes, workers and private media storage. The registration photo upload is pending.
+- [ ] Configure production Node hosting, email delivery and shared rate limits, then perform the controlled cutover.
+
+See [the route inventory](node-port-inventory.md) for literal routes. Dynamic paths and method variants require additional review.

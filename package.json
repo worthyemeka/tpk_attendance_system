@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:node": "node --test tests/node/*.test.mjs"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
@@ -34,6 +35,7 @@
     "@types/react-dom": "^18.3.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@electric-sql/pglite": "0.6.0"
   }
 }
