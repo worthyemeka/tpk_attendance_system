@@ -1,6 +1,7 @@
 import {randomBytes,createHash} from "node:crypto";
 import pg from "pg";
 import {verifyNodeDatabase} from "./node-readiness.mjs";
+import {nodeConnectionOptions,petraProjectRef} from "./node-connection.mjs";
 import bcrypt from "bcryptjs";
 import {importDirectory} from "./node-directory.mjs";
 import {workspaceRead,workspaceUpdate} from "./node-workspace.mjs";
@@ -12,22 +13,11 @@ import {checkinRequests,approveCheckin} from "./node-checkins.mjs";
 import {pickupLookup,assistedPickupLookup,completePickup} from "./node-pickup.mjs";
 
 pg.types.setTypeParser(1082,value=>value);
-const projectRef="jxrlraznobohpqjldfwq";
+const projectRef=petraProjectRef;
 let pool;
 function getPool(){
  if(pool)return pool;
- const connection=process.env.TPK_POSTGRES_URL;
- if(!connection)throw Error("Database connection is not configured.");
- const url=new URL(connection);
- const direct=url.hostname==="db."+projectRef+".supabase.co";
- const pooled=url.hostname.endsWith(".pooler.supabase.com")&&url.username.endsWith("."+projectRef);
- if(!["postgres:","postgresql:"].includes(url.protocol)||(!direct&&!pooled)||!url.password||!url.username||!url.pathname.slice(1)){
-  throw Error("Database connection is not valid for the Petra project.");
- }
- // Do not allow connection-string options to override TLS verification.
- url.search="";
- pool=new pg.Pool({connectionString:url.href,ssl:{rejectUnauthorized:true},max:2,
-  connectionTimeoutMillis:5000,idleTimeoutMillis:10000});
+ pool=new pg.Pool(nodeConnectionOptions());
  pool.on("error",()=>{});
  return pool;
 }

@@ -10,11 +10,12 @@ without changing existing API routing. The endpoint is `/api/node-readiness`.
    administrator. It verifies the role before granting access to the listed TPK
    tables. It does not expose tables through the public API.
 3. In the Vercel project, add a **Sensitive** environment variable named
-   `TPK_POSTGRES_URL` for Preview and Production. Use the Supabase shared
-   transaction pooler connection string from Connect, with the username
-   `tpk_node_app.jxrlraznobohpqjldfwq` and the password URL-encoded. The host must
-   be the exact host shown in the dashboard. TLS certificate verification is
-   enforced by Node. Do not put this value in a NEXT_PUBLIC variable.
+   `TPK_POSTGRES_PASSWORD` for Preview and Production. Enter the password for
+   `tpk_node_app` directly into Vercel. Node uses the Petra transaction pooler
+   address and dedicated role configured in `backend/node-connection.mjs`.
+   TLS certificate verification is enforced. Never use a NEXT_PUBLIC variable.
+   Alternatively, `TPK_POSTGRES_URL` supports a URL-encoded connection string
+   for the same dedicated role and project.
 4. Redeploy a preview with `TPK_BACKEND_MODE=shadow`. Verify that
    `/api/node-readiness` returns `{"ready":true}`. It rejects privileged
    database roles. The published Auth key is configured separately as
