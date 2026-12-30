@@ -1,6 +1,6 @@
-import {createServer} from "node:http";
 import {randomBytes,createHash} from "node:crypto";
 import pg from "pg";
+import {verifyNodeDatabase} from "./node-readiness.mjs";
 import bcrypt from "bcryptjs";
 import {importDirectory} from "./node-directory.mjs";
 import {workspaceRead,workspaceUpdate} from "./node-workspace.mjs";
@@ -12,13 +12,26 @@ import {checkinRequests,approveCheckin} from "./node-checkins.mjs";
 import {pickupLookup,assistedPickupLookup,completePickup} from "./node-pickup.mjs";
 
 pg.types.setTypeParser(1082,value=>value);
-const url=new URL(process.env.TPK_POSTGRES_URL);
 const projectRef="jxrlraznobohpqjldfwq";
-if(url.hostname!=="db."+projectRef+".supabase.co"&&!(url.hostname.endsWith(".pooler.supabase.com")&&url.username==="postgres."+projectRef)){
- throw Error("TPK_POSTGRES_URL must point to the Petra Supabase project.");
+let pool;
+function getPool(){
+ if(pool)return pool;
+ const connection=process.env.TPK_POSTGRES_URL;
+ if(!connection)throw Error("Database connection is not configured.");
+ const url=new URL(connection);
+ const direct=url.hostname==="db."+projectRef+".supabase.co";
+ const pooled=url.hostname.endsWith(".pooler.supabase.com")&&url.username.endsWith("."+projectRef);
+ if(!["postgres:","postgresql:"].includes(url.protocol)||(!direct&&!pooled)||!url.password||!url.username||!url.pathname.slice(1)){
+  throw Error("Database connection is not valid for the Petra project.");
+ }
+ // Do not allow connection-string options to override TLS verification.
+ url.search="";
+ pool=new pg.Pool({connectionString:url.href,ssl:{rejectUnauthorized:true},max:2,
+  connectionTimeoutMillis:5000,idleTimeoutMillis:10000});
+ pool.on("error",()=>{});
+ return pool;
 }
-url.search="";
-const pool=new pg.Pool({connectionString:url.href,ssl:{rejectUnauthorized:true},max:5,connectionTimeoutMillis:5000});
+export async function databaseReady(){return verifyNodeDatabase(getPool());}
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const principal="select s.id,s.access_level,s.team_status,s.account_status,s.is_active,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,c.code,r.global_admin,r.is_minister";
 const joins=" from tpk.staff_users s join tpk.teacher_profiles p on p.staff_user_id=s.id join tpk.campuses c on c.id=s.campus_id left join tpk.staff_workspace_roles r on r.staff_user_id=s.id ";
@@ -60,7 +73,8 @@ function limited(key,max,windowMs){
  if(!entry||entry.until<=now){entry={count:0,until:now+windowMs};attempts.set(key,entry)}
  return ++entry.count>max;
 }
-async function handle(req,res){
+export async function handle(req,res){
+ const pool=getPool();
  const send=(status,data)=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(data))};
  const path=req.url.split("?")[0],post=req.method==="POST";
  if(path.startsWith("/api/v1/public/")&&path!=="/api/v1/public/campuses"){
@@ -201,5 +215,3 @@ async function handle(req,res){
  }
  send(404,{error:"Route unavailable."});
 }
-createServer((req,res)=>{handle(req,res).catch(e=>{res.writeHead(e instanceof SyntaxError?400:503,{"Content-Type":"application/json"});res.end(JSON.stringify({error:"Could not process this request."}))})}).listen(8100,"127.0.0.1");
-
