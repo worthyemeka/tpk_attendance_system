@@ -1,13 +1,17 @@
 // Run from a trusted host with a local MySQL tunnel and Petra's direct/session Postgres URL.
 import mysql from "mysql2/promise";
 import pg from "pg";
-const target=new URL(process.env.TPK_POSTGRES_URL);
+const localRehearsal=process.argv.includes("--rehearse-local");
+if(localRehearsal&&process.argv.includes("--commit"))throw Error("Local rehearsals cannot commit.");
+const target=localRehearsal?null:new URL(process.env.TPK_POSTGRES_URL);
 const source=new URL(process.env.TPK_MYSQL_URL);
 if(!["localhost","127.0.0.1"].includes(source.hostname)||source.pathname!=="/tpk_attendance_system")throw Error("Use a local tunnel to the TPK database");
 const ref="jxrlraznobohpqjldfwq";
-if(target.hostname!=="db."+ref+".supabase.co"&&!(target.hostname.endsWith(".pooler.supabase.com")&&target.username==="postgres."+ref))throw Error("Wrong Petra project");
-target.search="";
-const to=new pg.Client({connectionString:target.href,ssl:{rejectUnauthorized:true}});
+if(target&&target.hostname!=="db."+ref+".supabase.co"&&!(target.hostname.endsWith(".pooler.supabase.com")&&target.username==="postgres."+ref))throw Error("Wrong Petra project");
+if(target)target.search="";
+const localDb=localRehearsal?new (await import("@electric-sql/pglite")).PGlite():null;
+if(localDb)await localDb.exec("create role anon; create role authenticated;");
+const to=localDb?{connect:async()=>{},query:(...args)=>localDb.query(...args),end:()=>localDb.close()}:new pg.Client({connectionString:target.href,ssl:{rejectUnauthorized:true}});
 const from=await mysql.createConnection({host:source.hostname,port:Number(source.port||3306),user:decodeURIComponent(source.username),password:decodeURIComponent(source.password),database:"tpk_attendance_system",dateStrings:true,supportBigNumbers:true,bigNumberStrings:true,jsonStrings:true});
 const id=x=>'"'+x.replaceAll('"','""')+'"';
 const literal=x=>"'"+String(x).replaceAll("'","''")+"'";
@@ -24,6 +28,7 @@ function definition(c){
  if(t==="enum")str+=" check ("+id(c.COLUMN_NAME)+" in ("+c.COLUMN_TYPE.slice(5,-1)+"))";
  return str;
 }
+let currentTable="",phase="connect",normalizedDates=0;
 try{
  await to.connect();
  await query("SET time_zone='+00:00'");
@@ -34,10 +39,12 @@ try{
  await to.query("create schema tpk");
  await to.query("revoke all on schema tpk from public, anon, authenticated");
  const tables=await query("select TABLE_NAME n from information_schema.tables where table_schema=database() and TABLE_TYPE='BASE TABLE'");
+ const allColumns=await query("select * from information_schema.columns where table_schema=database() order by table_name,ordinal_position");
  const indexes=await query("select TABLE_NAME t,INDEX_NAME n,NON_UNIQUE u,COLUMN_NAME c from information_schema.statistics where table_schema=database() order by seq_in_index");
  const fks=await query("select k.TABLE_NAME t,k.CONSTRAINT_NAME n,k.COLUMN_NAME c,k.REFERENCED_TABLE_NAME r,k.REFERENCED_COLUMN_NAME rc,u.DELETE_RULE d,u.UPDATE_RULE a from information_schema.key_column_usage k join information_schema.referential_constraints u using(constraint_schema,constraint_name,table_name,referenced_table_name) where k.table_schema=database() order by k.ordinal_position");
  for(const {n} of tables){
- const cols=await query("select * from information_schema.columns where table_schema=database() and table_name="+mysql.escape(n)+" order by ordinal_position");
+ currentTable=n;phase="schema";
+ const cols=allColumns.filter(c=>c.TABLE_NAME===n);
  const fields=cols.filter(c=>!c.GENERATION_EXPRESSION);
  if(cols.length!==fields.length&&n!=="campus_transfers")throw Error("Generated column in "+n);
  const defs=fields.map(definition);
@@ -46,12 +53,21 @@ try{
  await to.query("create table "+dest(n)+" ("+defs.join()+")");
  await to.query("alter table "+dest(n)+" enable row level security");
  if(!["teacher_recovery_codes","staff_sessions","admin_invites"].includes(n)){
+ phase="copy";
  const names=fields.map(c=>c.COLUMN_NAME);
  const count=Number((await query("select count(*) n from `"+n+"`"))[0].n);
  const stream=from.connection.query("select "+names.map(x=>mysql.escapeId(x)).join()+" from "+mysql.escapeId(n)).stream();
  let batch=[];
  async function flush(){
- const values=batch.flatMap(r=>names.map(k=>r[k]));
+ const values=batch.flatMap(r=>fields.map(c=>{
+  const value=r[c.COLUMN_NAME];
+  if(["date","datetime","timestamp"].includes(c.DATA_TYPE)&&typeof value==="string"&&/^\d{4}-\d{2}-\d{2}/.test(value)&&
+    (value.slice(0,4)==="0000"||value.slice(5,7)==="00"||value.slice(8,10)==="00")){
+   if(c.IS_NULLABLE!=="YES")throw Error("Invalid required date");
+   normalizedDates++;return null;
+  }
+  return value;
+ }));
  const tuples=batch.map((_,i)=>"("+names.map((_,j)=>"$"+(i*names.length+j+1)).join()+")");
  await to.query("insert into "+dest(n)+" ("+names.map(id).join()+") values "+tuples.join(),values);batch=[];
  }
@@ -59,6 +75,7 @@ try{
  if(batch.length)await flush();
  if(Number((await to.query("select count(*) n from "+dest(n))).rows[0].n)!==count)throw Error("Count mismatch for "+n);
  }
+ phase="indexes";
  for(const col of fields.filter(c=>c.EXTRA.includes("auto_increment"))){
  const name=id(col.COLUMN_NAME);
  await to.query("select setval(pg_get_serial_sequence($1,$2),coalesce(max("+name+"),0)+1,false) from "+dest(n),[dest(n),col.COLUMN_NAME]);
@@ -68,14 +85,15 @@ try{
  await to.query("create "+(group[0].u?"":"unique ")+"index on "+dest(n)+" ("+group.map(k=>id(k.c)).join()+")");
  }
  }
+ currentTable="";phase="foreign keys";
  await to.query("create unique index on tpk.campus_transfers(entity_type,source_entity_id) where status in ('PENDING_SOURCE','PENDING_DESTINATION')");
  for(const group of Object.values(Object.groupBy(fks,k=>k.t+"."+k.n))){
  const k=group[0];
  await to.query("alter table "+dest(k.t)+" add foreign key ("+group.map(x=>id(x.c)).join()+") references "+dest(k.r)+" ("+group.map(x=>id(x.rc)).join()+") on delete "+k.d+" on update "+k.a);
  }
- const commit=process.argv.includes("--commit");
+ const commit=!localRehearsal&&process.argv.includes("--commit");
  await to.query(commit?"commit":"rollback");
- console.log(tables.length,commit?"tables copied":"tables rehearsed and rolled back");
-}catch(e){await to.query("rollback").catch(()=>{});console.error("Migration stopped",e.code||"validation",e.table||"",e.column||"");process.exitCode=1}
+ console.log(tables.length,commit?"tables copied":"tables rehearsed and rolled back","Invalid nullable dates normalized:",normalizedDates);
+}catch(e){await to.query("rollback").catch(()=>{});console.error("Migration stopped",e.code||"validation","table:",currentTable,"stage:",phase);process.exitCode=1}
 finally{await from.end();await to.end()}
 

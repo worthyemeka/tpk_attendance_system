@@ -23,7 +23,8 @@ Current status: the Node service covers only a few routes, and the migration scr
 - [x] Implement Sunday session preparation, the check-in approval queue, and pickup lookup and completion in Node, with synthetic Postgres tests.
 - [x] Build and type-check the frontend.
 - [ ] Verify these routes against a copy of the actual Petra schema and data. The local tests use a synthetic schema.
-- [ ] Restore access to the Petra Supabase project and obtain a secure, read-only source export or connection. No live data has been copied in this pass.
+- [x] Obtain a protected source export and rehearse conversion of 129 tables locally. One invalid nullable date was normalized.
+- [ ] Restore access to the Petra Supabase project. No data has been copied to live Supabase.
 - [ ] Finish remaining routes, workers and private media storage. The registration photo upload is pending.
 - [ ] Configure production Node hosting, email delivery and shared rate limits, then perform the controlled cutover.
 

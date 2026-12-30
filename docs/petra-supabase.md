@@ -27,3 +27,7 @@ The migration requires a secure server-side Postgres connection and a read-only 
 Configure a verified sender in Supabase Auth using the Petra email service. Set `TPK_SUPABASE_PUBLISHABLE_KEY` on the Node server and set `TPK_AUTH_MAIL_READY=1` only after an external delivery test. Use email templates that contain the one-time code. Never put database passwords or privileged keys in source or chat.
 
 The Node server listens on loopback port 8100. A production deployment still needs a secure hosting connection, private media storage, shared rate limiting, scheduled workers and verified routing. Keep the current backend authoritative until the final controlled switch.
+
+## Source verification
+
+On 30 December 2026, a read-only export of the confirmed TPK server was checked. A local rehearsal against the source copied and validated 129 tables, then rolled back. One invalid nullable date was converted to null. Staff sessions, recovery codes and admin invites are intentionally excluded. The `--rehearse-local` option uses an isolated local Postgres instance and a secure source tunnel. Live Petra Supabase access is still required.
