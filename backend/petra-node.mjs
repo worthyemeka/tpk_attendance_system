@@ -21,7 +21,7 @@ function getPool(){
  pool.on("error",()=>{});
  return pool;
 }
-export async function databaseReady(){return verifyNodeDatabase(getPool());}
+export async function databaseReady(){return verifyNodeDatabase(getPool(),code=>console.error("[TPK database readiness]",code));}
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const principal="select s.id,s.access_level,s.team_status,s.account_status,s.is_active,p.first_name,p.last_name,p.title,p.gender,p.profile_image_url,c.code,r.global_admin,r.is_minister";
 const joins=" from tpk.staff_users s join tpk.teacher_profiles p on p.staff_user_id=s.id join tpk.campuses c on c.id=s.campus_id left join tpk.staff_workspace_roles r on r.staff_user_id=s.id ";
