@@ -1,8 +1,15 @@
--- Run once as the Petra project's database administrator.
--- Creates a NOLOGIN role. Set its password and enable LOGIN separately using
--- a secure administrative connection. No password belongs in this file.
+-- Run once as the Petra project's database administrator after creating
+-- the restricted tpk_node_app login in the Supabase dashboard.
+-- No password belongs in this file.
 begin;
-create role tpk_node_app nologin nosuperuser nocreatedb nocreaterole noinherit noreplication nobypassrls;
+do $$ begin
+  if not exists(select 1 from pg_roles where rolname='tpk_node_app' and rolcanlogin
+    and not (rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls))
+    or exists(select 1 from pg_auth_members where member=(select oid from pg_roles where rolname='tpk_node_app')) then
+    raise exception 'Refusing to grant access to an absent or privileged role';
+  end if;
+end $$;
+alter role tpk_node_app noinherit;
 grant connect on database postgres to tpk_node_app;
 grant usage on schema tpk to tpk_node_app;
 alter role tpk_node_app set search_path = pg_catalog, tpk;

@@ -20,6 +20,7 @@ test("provisioned role is restricted and RLS remains enabled",async()=>{
    alter table tpk.staff_sessions enable row level security;
    alter table tpk.admin_invites enable row level security;
    alter table tpk.private_unlisted enable row level security;`);
+  await db.exec("create role tpk_node_app login nosuperuser nocreatedb nocreaterole noreplication nobypassrls");
   await db.exec(await readFile(new URL("../../backend/database/supabase/001-node-role.sql",import.meta.url),"utf8"));
   assert.equal(await verifyNodeDatabase(db),false);
   await db.exec("set role tpk_node_app");

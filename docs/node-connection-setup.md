@@ -4,14 +4,11 @@ The production switch is still pending. The Node route is available behind
 `TPK_BACKEND_MODE=node`. Use `shadow` to test the database readiness endpoint
 without changing existing API routing. The endpoint is `/api/node-readiness`.
 
-1. In the Petra Supabase project, review and run
-   `backend/database/supabase/001-node-role.sql` as the database administrator.
-   It creates a non-login, non-owner role with access only to the listed TPK
-   tables. It does not change existing roles or expose tables through the API.
-2. Set a strong password and enable LOGIN for `tpk_node_app` using a secure
-   administrative Postgres connection. Keep the password out of chat, source
-   control and saved SQL editor queries. With psql, use `\\password tpk_node_app`
-   followed by `ALTER ROLE tpk_node_app LOGIN;`.
+1. Create the `tpk_node_app` login in the Petra Supabase dashboard with a
+   strong password and all elevated permissions off. Keep the password private.
+2. Run `backend/database/supabase/001-node-role.sql` as the database
+   administrator. It verifies the role before granting access to the listed TPK
+   tables. It does not expose tables through the public API.
 3. In the Vercel project, add a **Sensitive** environment variable named
    `TPK_POSTGRES_URL` for Preview and Production. Use the Supabase shared
    transaction pooler connection string from Connect, with the username
