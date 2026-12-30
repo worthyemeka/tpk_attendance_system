@@ -57,8 +57,8 @@ Literal paths found: 76. Lines with dynamic path matching: 73.
 | `/api/v1/me/profile-photo` | Pending |
 | `/api/v1/me/roster` | Pending |
 | `/api/v1/notifications` | Pending |
-| `/api/v1/pickup-codes` | Pending |
-| `/api/v1/pickup-codes/assisted-lookup` | Pending |
+| `/api/v1/pickup-codes` | Ported, unverified |
+| `/api/v1/pickup-codes/assisted-lookup` | Ported, unverified |
 | `/api/v1/pickup-dashboard` | Pending |
 | `/api/v1/public/campuses` | Ported, unverified |
 | `/api/v1/public/check-in/lookup` | Ported, unverified |

@@ -20,7 +20,7 @@ Current status: the Node service covers only a few routes, and the migration scr
 
 - [x] Implement Node source for imports, public registration and check-in requests, teacher registration and invitations, global admin controls and transfers.
 - [x] Add isolated Postgres tests for import preview/commit, duplicate handling, public registration idempotency, admin invitations and two-campus transfers.
-- [x] Implement Sunday session preparation and the check-in approval queue in Node, with synthetic Postgres tests.
+- [x] Implement Sunday session preparation, the check-in approval queue, and pickup lookup and completion in Node, with synthetic Postgres tests.
 - [x] Build and type-check the frontend.
 - [ ] Verify these routes against a copy of the actual Petra schema and data. The local tests use a synthetic schema.
 - [ ] Restore access to the Petra Supabase project and obtain a secure, read-only source export or connection. No live data has been copied in this pass.
