@@ -14,7 +14,7 @@ The finish line is **zero PHP or MySQL requests, jobs, or writes**. Oracle is th
 - [ ] Freeze Oracle writes briefly, run a final incremental copy, recheck counts and relationships, switch every API/media rewrite and worker to Node/Supabase, then run live smoke checks. Keep a timed rollback path until verification passes.
 - [ ] Remove PHP routing, Oracle secrets, MySQL access and PHP cron only after the live checks pass. Confirm no requests or jobs reach the old stack and document ownership, backups and recovery for the new one.
 
-Current status: the Node service covers only a few routes, and the migration script is a rehearsal, not a completed transfer. The live app still relies on Oracle PHP. No cutover should be claimed until the boxes above are verified.
+Current status: a verified source snapshot is in the private Supabase schema. The live app still relies on Oracle PHP. No cutover should be claimed until the remaining routes, connection, data reconciliation and checks above are verified.
 
 ## Progress on this pass
 
@@ -24,7 +24,8 @@ Current status: the Node service covers only a few routes, and the migration scr
 - [x] Build and type-check the frontend.
 - [ ] Verify these routes against a copy of the actual Petra schema and data. The local tests use a synthetic schema.
 - [x] Obtain a protected source export and rehearse conversion of 129 tables locally. One invalid nullable date was normalized.
-- [ ] Restore access to the Petra Supabase project. No data has been copied to live Supabase.
+- [x] Import the prepared snapshot into the private Petra Supabase schema. Verify all 129 table counts and row security.
+- [ ] Configure the secure Node database connection and reconcile changes since the snapshot before cutover.
 - [ ] Finish remaining routes, workers and private media storage. The registration photo upload is pending.
 - [ ] Configure production Node hosting, email delivery and shared rate limits, then perform the controlled cutover.
 

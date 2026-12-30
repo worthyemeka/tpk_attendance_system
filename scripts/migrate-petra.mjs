@@ -1,7 +1,10 @@
 // Run from a trusted host with a local MySQL tunnel and Petra's direct/session Postgres URL.
 import mysql from "mysql2/promise";
 import pg from "pg";
+import {open,rename,unlink} from "node:fs/promises";
 const localRehearsal=process.argv.includes("--rehearse-local");
+const exportSql=process.argv.includes("--export-sql");
+if(exportSql&&!localRehearsal)throw Error("SQL export requires a local rehearsal.");
 if(localRehearsal&&process.argv.includes("--commit"))throw Error("Local rehearsals cannot commit.");
 const target=localRehearsal?null:new URL(process.env.TPK_POSTGRES_URL);
 const source=new URL(process.env.TPK_MYSQL_URL);
@@ -11,7 +14,27 @@ if(target&&target.hostname!=="db."+ref+".supabase.co"&&!(target.hostname.endsWit
 if(target)target.search="";
 const localDb=localRehearsal?new (await import("@electric-sql/pglite")).PGlite():null;
 if(localDb)await localDb.exec("create role anon; create role authenticated;");
-const to=localDb?{connect:async()=>{},query:(...args)=>localDb.query(...args),end:()=>localDb.close()}:new pg.Client({connectionString:target.href,ssl:{rejectUnauthorized:true}});
+const exportPath="/private/tmp/tpk-migration-20261230/petra-postgres.sql";
+const output=exportSql?await open(exportPath+".partial","w",0o600):null;
+function sqlValue(value){
+ if(value===null||value===undefined)return "null";
+ if(Buffer.isBuffer(value))return "decode("+pg.escapeLiteral(value.toString("hex"))+",'hex')";
+ if(typeof value==="number"||typeof value==="bigint")return String(value);
+ if(typeof value==="boolean")return value?"true":"false";
+ const text=typeof value==="object"?JSON.stringify(value):String(value);
+ // Preserve line endings when SQL is passed through a browser editor.
+ if(/[\r\n]/.test(text))return "E'"+text.replaceAll("\\","\\\\").replaceAll("'","''").replaceAll("\r","\\r").replaceAll("\n","\\n")+"'";
+ return pg.escapeLiteral(text);
+}
+async function localQuery(sql,values=[]){
+ const result=await localDb.query(sql,values);
+ if(output&&sql!=="rollback"&&(!/^select /i.test(sql)||/^select setval/i.test(sql))){
+  const statement=sql.replace(/\$(\d+)/g,(_,n)=>sqlValue(values[Number(n)-1]));
+  await output.write(statement+";\n");
+ }
+ return result;
+}
+const to=localDb?{connect:async()=>{},query:localQuery,end:()=>localDb.close()}:new pg.Client({connectionString:target.href,ssl:{rejectUnauthorized:true}});
 const from=await mysql.createConnection({host:source.hostname,port:Number(source.port||3306),user:decodeURIComponent(source.username),password:decodeURIComponent(source.password),database:"tpk_attendance_system",dateStrings:true,supportBigNumbers:true,bigNumberStrings:true,jsonStrings:true});
 const id=x=>'"'+x.replaceAll('"','""')+'"';
 const literal=x=>"'"+String(x).replaceAll("'","''")+"'";
@@ -93,7 +116,8 @@ try{
  }
  const commit=!localRehearsal&&process.argv.includes("--commit");
  await to.query(commit?"commit":"rollback");
+ if(output){await output.write("commit;\n");await output.close();await rename(exportPath+".partial",exportPath);}
  console.log(tables.length,commit?"tables copied":"tables rehearsed and rolled back","Invalid nullable dates normalized:",normalizedDates);
-}catch(e){await to.query("rollback").catch(()=>{});console.error("Migration stopped",e.code||"validation","table:",currentTable,"stage:",phase);process.exitCode=1}
+}catch(e){await to.query("rollback").catch(()=>{});if(output){await output.close().catch(()=>{});await unlink(exportPath+".partial").catch(()=>{});}console.error("Migration stopped",e.code||"validation","table:",currentTable,"stage:",phase);process.exitCode=1}
 finally{await from.end();await to.end()}
 

@@ -20,7 +20,7 @@ Regenerate the route inventory with `node scripts/inspect-node-cutover.mjs --wri
 
 ## Database and email
 
-Use the Petra Supabase project, `jxrlraznobohpqjldfwq`. The connected Supabase accounts available during this work did not list that project. Confirm access to the correct project before changing its schema.
+Use the Petra Supabase project, `jxrlraznobohpqjldfwq`. The signed-in Tribe Petra dashboard has access to this project. The separate Supabase connector accounts did not list it.
 
 The migration requires a secure server-side Postgres connection and a read-only export or tunnel to the current database. The rehearsal script `scripts/migrate-petra.mjs` requires `TPK_POSTGRES_URL` and `TPK_MYSQL_URL` in a secure environment. It creates a new private schema inside a transaction and rolls back unless explicitly run with `--commit`. Do not run the commit step against an unverified project. The script is not a replacement for a backup and restore test.
 
@@ -31,3 +31,7 @@ The Node server listens on loopback port 8100. A production deployment still nee
 ## Source verification
 
 On 30 December 2026, a read-only export of the confirmed TPK server was checked. A local rehearsal against the source copied and validated 129 tables, then rolled back. One invalid nullable date was converted to null. Staff sessions, recovery codes and admin invites are intentionally excluded. The `--rehearse-local` option uses an isolated local Postgres instance and a secure source tunnel. Live Petra Supabase access is still required.
+
+## Supabase snapshot verification
+
+The source snapshot was imported into the private `tpk` schema through the signed-in project dashboard. All 129 table counts matched the prepared snapshot, covering 9,635 records. Row security was enabled on all 129 tables. Staff sessions, recovery codes and admin invites were excluded. One invalid nullable date was converted to null. The live application is still on the old backend. Before cutover, configure a secure server database connection, finish the remaining Node endpoints and jobs, reconcile changes since the snapshot, and run the live checks.
