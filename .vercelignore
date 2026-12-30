@@ -1,5 +1,6 @@
 .deployment
-backend
+backend/*
+!backend/*.mjs
 docs
 .env
 sources
