@@ -10,10 +10,23 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
  const [done,setDone]=useState(false);
+ const [confirming,setConfirming]=useState(false);
+ const names=new Set<string>();
+ const summary=rows.reduce((counts,row)=>{
+   const name=(row.child||row.guardian||"").trim();
+   const contact=(row.phone||row.email||"").trim();
+   const key=[name.toLowerCase(),(row.guardian||"").trim().toLowerCase(),contact.toLowerCase()].join("|");
+   if(names.has(key)){counts.duplicate++;return counts}
+   names.add(key);
+   if(!name){counts.missing++;return counts}
+   const incomplete=kind==="child"? !row.guardian||!contact||!row.dob : !contact;
+   if(incomplete)counts.missing++;else counts.complete++;
+   return counts;
+ },{complete:0,missing:0,duplicate:0});
  const session=readTeacherSession();
  if(!session||!isSuperAdmin(session))return null;
  async function load(file:File){
-   setRows([]);setMessage("");setBusy(true);
+   setRows([]);setMessage("");setConfirming(false);setDone(false);setBusy(true);
    try{setRows(await (await import("@/lib/directory-file")).readDirectory(file,kind))}
    catch(e){setMessage(e instanceof Error?e.message:"Unable to read this file.")}
    finally{setBusy(false)}
@@ -26,7 +39,7 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
      if(!res.ok||!payload.success)throw Error(payload.error?.message||"Could not import this file.");
      const r=payload.data;
      setMessage(r.created+" children and "+r.guardians+" guardians added. "+r.skipped.length+" skipped."+(r.review.length?" Conflicting contacts left out on rows "+r.review.join(", ")+".":""));
-     setDone(true);
+     setDone(true);setConfirming(false);
    }catch(e){setMessage(e instanceof Error?e.message:"Check the directory before retrying.")}
    finally{setBusy(false)}
  }
@@ -36,12 +49,13 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
  <h2>Import to {session.campusCode==="PETRA-MABUSHI"?"TPK Abuja":session.campusCode==="PETRA-LEKKI"?"TPK Lekki":session.campusCode}</h2>
  {!done&&<><p>Choose a CSV, Excel file, text PDF or Word table. Use the first sheet with {kind==="child"?"Child’s Full Name, Date of Birth, Parent/Guardian":"Guardian Name"}, Phone and Email headings.</p>
  <input type="file" disabled={busy} accept=".csv,.xls,.xlsx,.docx,.pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value=""}}/>
- {rows.length>0&&<p>Check all {rows.length} rows. Matching contacts link families. Missing details can be edited later. Use YYYY-MM-DD for class assignment. Confirm pickup permissions separately.</p>}</>}
+ {rows.length>0&&<p>Check all {rows.length} parsed rows below. Matching contacts link families. Use YYYY-MM-DD for class assignment. Pickup permissions need separate confirmation.</p>}</>}
+ {confirming&&!done&&<div className="import-confirm-backdrop"><section className="import-confirm" role="alertdialog" aria-modal="true" aria-labelledby="import-confirm-title" aria-describedby="import-confirm-description"><p className="import-confirm-label">Ready to import</p><h3 id="import-confirm-title">Review these records</h3><p id="import-confirm-description">{rows.length} records were parsed from this file. These counts are a preview; the server checks existing records and contact conflicts when you proceed.</p><div className="import-counts"><span><strong>{summary.complete}</strong> Complete</span><span><strong>{summary.missing}</strong> Missing details</span><span><strong>{summary.duplicate}</strong> Possible duplicates</span></div><p className="import-help" role="note">You can always change incomplete records later from the child or guardian profile.</p><div className="import-confirm-actions"><button type="button" disabled={busy} onClick={()=>setConfirming(false)}>Go back</button><button type="button" disabled={busy} onClick={()=>void save()}>{busy?"Importing…":"Yes, import records"}</button></div></section></div>}
  <p role="status">{busy?"Working…":message}</p>
  {rows.length>0&&<section>{rows.map((r,i)=><article key={i}><strong>{i+1}. {r.child||r.guardian}</strong><span>{[r.guardian,r.phone,r.second,r.email,r.dob,r.gender,r.relationship,r.needs,r.notes].filter(Boolean).join(" · ")||"Details missing"}</span>
  {!done&&<button disabled={busy} onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>Remove</button>}</article>)}</section>}
  <footer><button disabled={busy} onClick={()=>dialog.current?.close()}>{done?"Refresh directory":"Cancel"}</button>
- {!done&&rows.length>0&&<button disabled={busy} onClick={save}>Import {rows.length} rows</button>}</footer>
+ {!done&&rows.length>0&&<button disabled={busy} onClick={()=>setConfirming(true)}>Review import</button>}</footer>
  </dialog>
  <style jsx>{`
  .bulk{margin:12px 0;color:#241f49}
@@ -53,5 +67,16 @@ export default function DirectoryImport({kind}:{kind:"child"|"guardian"}){
  article{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
  span{grid-column:1;margin:2px 0}article button{grid-column:2;grid-row:1/3;border:none;color:#96392c}
  footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}footer button:last-child{background:#251f4b;color:white}
+ .import-confirm-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#17133499}
+ .import-confirm{width:min(100%,480px);padding:26px;border:1px solid #ddd8ed;border-radius:22px;background:#fffdf9;box-shadow:0 24px 70px #17133438}
+ .import-confirm-label{margin:0;color:#ba4b2d;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+ .import-confirm h3{margin:6px 0 8px;font:800 26px var(--font-display),var(--font-body)}
+ .import-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+ .import-counts span{grid-column:auto;display:grid;gap:4px;margin:0;padding:14px 10px;border:1px solid #e8e2ef;border-radius:12px;background:#f8f6fc;color:#4a4565;font-size:12px}
+ .import-counts strong{color:#251f4b;font-size:24px}
+ .import-help{padding:11px 13px;border-radius:10px;background:#fff1df;color:#6d4b1f;font-size:13px}
+ .import-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+ .import-confirm-actions button:last-child{background:#251f4b;color:white}
+ @media(max-width:480px){.import-counts{grid-template-columns:1fr}.import-counts span{grid-template-columns:auto 1fr;align-items:center}.import-confirm{padding:20px}}
  `}</style></div>
 }
