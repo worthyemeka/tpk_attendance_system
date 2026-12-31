@@ -6,7 +6,13 @@ require_once __DIR__ . '/workspace-roles.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') json_response([]);
 require_once __DIR__.'/admin-invites.php';
+const TPK_TEACHER_CAMPUSES = ['PETRA-LEKKI', 'PETRA-MABUSHI'];
 $db = db();
+if ($_SERVER['REQUEST_METHOD']==='POST' && parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/api/teachers/recovery-relay') {
+    require_once __DIR__.'/teacher-recovery-relay.php';
+    tpk_recovery_relay($db,(string)file_get_contents('php://input'),(string)($_SERVER['HTTP_X_TPK_RECOVERY_SIGNATURE']??''));
+}
+
 if ($_SERVER['REQUEST_METHOD']==='POST' && parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/api/teachers/email-code'){
     $email=strtolower(trim((string)(teacher_input()['email']??'')));
     $member=$db->prepare("SELECT id FROM staff_users WHERE LOWER(TRIM(email))=? AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE' AND access_level<>'EVENT_VOLUNTEER' LIMIT 2");
@@ -18,7 +24,6 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && parse_url($_SERVER['REQUEST_URI'],PHP
 }
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
-const TPK_TEACHER_CAMPUSES = ['PETRA-LEKKI', 'PETRA-MABUSHI'];
 
 function teacher_input(): array { return $_POST ?: body(); }
 function teacher_request_origin(): string {
