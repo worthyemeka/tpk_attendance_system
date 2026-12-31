@@ -46,7 +46,12 @@ export async function recovery(request,action){
  if(!validEmail(email))return reply({error:"Enter a valid email."},422);
  let cfg;
  try{cfg=config();}catch{cfg=null;}
- if(!cfg)return reply({error:"Email recovery is temporarily unavailable."},503);
+ if(!cfg)return reply({error:"Email recovery is temporarily unavailable.",configuration:{
+  signingKey:(process.env.TPK_RECOVERY_RELAY_SECRET||"").length>=32,
+  authKey:!!process.env.TPK_SUPABASE_PUBLISHABLE_KEY,
+  backendUrl:!!process.env.PHP_API_URL,
+  secureBackend:(()=>{try{return new URL(process.env.PHP_API_URL).protocol==="https:";}catch{return false;}})()
+ }},503);
  try{
   const {eligible,version}=await relay(cfg,{action:"eligible",email});
   if(action==="send"){
