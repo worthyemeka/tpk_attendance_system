@@ -14,7 +14,13 @@ function tpk_email_code(string $email, ?string $code=null):bool {
     curl_setopt_array($curl,[CURLOPT_HTTPHEADER=>['apikey: '.$key,'Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode($request),CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>10]);
     $response=json_decode((string)curl_exec($curl),true);
     $status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+    $transportError=curl_errno($curl);
     curl_close($curl);
+    // Never log addresses, codes, API keys or provider response bodies.
+    if($status<200||$status>=300||$transportError){
+        error_log('[TPK auth mail] '.($code===null?'send':'verify').' status='.$status.' transport='.$transportError);
+        return false;
+    }
     return $status>=200&&$status<300&&($code===null||(!empty($response['user']['email_confirmed_at'])&&strtolower($response['user']['email']??'')===$email));
 }
 

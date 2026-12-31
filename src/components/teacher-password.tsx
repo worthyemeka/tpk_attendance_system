@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { apiBase, authHeaders, clearTeacherSession } from "@/lib/session";
 
 type Mode = "issue-reset" | "reset-password" | "change-password";
@@ -13,7 +13,34 @@ export function TeacherPassword({mode}:{mode:Mode}) {
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [mail,setMail]=useState(false);
+  const [retryAt,setRetryAt]=useState(0);
+  const [now,setNow]=useState(Date.now);
+  const [notice,setNotice]=useState("");
   const first = reset && !email;
+  useEffect(()=>{
+    if(!retryAt)return;
+    const timer=window.setInterval(()=>setNow(Date.now()),1000);
+    return ()=>window.clearInterval(timer);
+  },[retryAt]);
+  async function requestCode(address:string) {
+    const response=await fetch(apiBase+"/api/teachers/email-code",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:address})
+    });
+    const result=await response.json();
+    if(!response.ok)throw new Error("Email recovery is temporarily unavailable. Please try again.");
+    setMail(Boolean(result.enabled));
+    setEmail(address);
+    setNow(Date.now());
+    setRetryAt(Date.now()+60000);
+    setNotice(result.enabled?"If this email belongs to an active TPK account, a code will be sent. Check your spam folder too.":"Ask an authorised Super Admin to verify your identity and share a code privately.");
+  }
+  async function resendCode() {
+    if(busy||Date.now()<retryAt)return;
+    setBusy(true);setError("");setNotice("");
+    try { await requestCode(email); }
+    catch { setError("We couldn’t request a code. Please try again."); }
+    finally { setBusy(false); }
+  }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(busy) return;
@@ -23,11 +50,10 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     if(first) {
       const address=String(values.get("email")).trim();
       setBusy(true);
-      try {
-        const result=await fetch(apiBase+"/api/teachers/email-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:address})});
-        setMail(Boolean((await result.json()).enabled));
-      }catch{setMail(false)}
-      setEmail(address);setBusy(false);return;
+      try { await requestCode(address); }
+      catch { setError("We couldn’t request a code. Please try again."); }
+      finally {setBusy(false);}
+      return;
     }
     if(!issue && values.get("password")!==values.get("confirm")) {
       setError("The new passwords don’t match."); return;
@@ -54,7 +80,8 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     <h2>{issue?"Help a teacher sign in":first?"Forgot password?":reset?"Choose a new password":"Change my password"}</h2>
     <p>{issue?"Verify the person in person or by calling their number on file. Issue a code only for another account in this campus. A Global Admin reset must be issued by a different Global Admin.":first?"Enter the email on your teacher profile. You’ll need a one-time code.":reset&&mail?"Check your email for a one-time code. If it doesn’t arrive, contact your administrator.":reset?"Ask an authorised Super Admin to verify your identity and share a code privately. No email will be sent.":"You’ll sign in again on all devices after saving."}</p>
     {(first||issue)&&<label>{issue?"Teacher’s email":"Sign-in email"}<input required type="email" name="email" autoComplete={issue?"off":"username"}/></label>}
-    {reset&&!first&&<><p>{email} <button type="button" onClick={()=>{setEmail("");setError("")}}>Change email</button></p>
+    {reset&&!first&&<><p>{email} <button type="button" onClick={()=>{setEmail("");setError("");setNotice("");setRetryAt(0)}}>Change email</button></p>
+      {notice&&<p role="status">{notice}</p>}
       <label>One-time code<input type="text" required autoComplete="one-time-code" maxLength={32} name="code"/></label></>}
     {!reset&&!issue&&<label>Your current password<input type="password" required name="currentPassword" autoComplete="current-password"/></label>}
     {!first&&!issue&&<><label>New password<input required type="password" minLength={10} name="password" placeholder="At least 10 characters" autoComplete="new-password"/></label>
@@ -62,5 +89,8 @@ export function TeacherPassword({mode}:{mode:Mode}) {
     {issue&&<label><input required type="checkbox"/> I’ve verified this teacher’s identity.</label>}
     {error&&<p role="alert">{error}</p>}
     <button type="submit" disabled={busy}>{busy?"Please wait…":first?"Continue":issue?"Create one-time code":"Save new password"}</button>
+    {reset&&!first&&mail&&<button type="button" disabled={busy||now<retryAt} onClick={resendCode}>
+      {now<retryAt?"Resend code in "+Math.ceil((retryAt-now)/1000)+"s":"Resend code"}
+    </button>}
   </form>;
 }

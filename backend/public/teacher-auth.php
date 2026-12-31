@@ -9,9 +9,11 @@ require_once __DIR__.'/admin-invites.php';
 $db = db();
 if ($_SERVER['REQUEST_METHOD']==='POST' && parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/api/teachers/email-code'){
     $email=strtolower(trim((string)(teacher_input()['email']??'')));
-    $member=$db->prepare("SELECT id FROM staff_users WHERE email=? AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE'");
+    $member=$db->prepare("SELECT id FROM staff_users WHERE LOWER(TRIM(email))=? AND is_active=1 AND account_status='VERIFIED' AND team_status<>'INACTIVE' AND access_level<>'EVENT_VOLUNTEER' LIMIT 2");
     $member->execute([$email]);
-    if($member->fetchColumn()&&filter_var($email,FILTER_VALIDATE_EMAIL))tpk_email_code($email);
+    $matches=$member->fetchAll();
+    // Use the same response for unknown and known addresses.
+    if(count($matches)===1&&filter_var($email,FILTER_VALIDATE_EMAIL))tpk_email_code($email);
     json_response(['enabled'=>getenv('TPK_AUTH_MAIL_READY')==='1'&&getenv('TPK_SUPABASE_PUBLISHABLE_KEY')]);
 }
 $method = $_SERVER['REQUEST_METHOD'];
