@@ -100,11 +100,20 @@ export async function handle(req,res){
  const key=process.env.TPK_SUPABASE_PUBLISHABLE_KEY;
  if(!key)return send(503,{error:"Email recovery is unavailable."});
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(422,{error:"Enter a valid email."});
- const {rows}=await pool.query("select s.id from tpk.staff_users s join tpk.teacher_profiles p on p.staff_user_id=s.id where lower(trim(s.email))=$1 and s.is_active=1 and s.account_status='VERIFIED' and s.team_status<>'INACTIVE' limit 2",[email]);
+ const {rows}=await pool.query("select s.id from tpk.staff_users s join tpk.teacher_profiles p on p.staff_user_id=s.id where lower(trim(s.email))=$1 and s.is_active=1 and s.account_status='VERIFIED' and s.team_status<>'INACTIVE' and s.access_level<>'EVENT_VOLUNTEER' limit 2",[email]);
  const provider=authProvider;
  if(path.endsWith("email-code")){
- if(rows.length===1)await provider("otp",{email,create_user:true}).catch(()=>null);
- return send(200,{enabled:true});
+ const enabled=process.env.TPK_AUTH_MAIL_READY==="1";
+ if(enabled&&rows.length===1){
+  try{
+   const response=await provider("otp",{email,create_user:true});
+   if(!response.ok)console.error("[TPK recovery mail] provider status",response.status);
+  }catch{
+   console.error("[TPK recovery mail] provider connection failed");
+  }
+ }
+ // The response must not reveal whether the address belongs to an account.
+ return send(200,{enabled});
  }
  if(rows.length!==1||typeof input.password!=="string"||input.password.length<10||Buffer.byteLength(input.password)>72||!/^\d{6,10}$/.test(String(input.code||"")))return send(422,{error:"Check your email, code and password (10–72 bytes)."});
  const verified=await provider("verify",{email,type:"email",token:String(input.code)});

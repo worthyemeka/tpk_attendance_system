@@ -50,5 +50,12 @@ mail configuration are complete. No production emails are sent by the tests.
    `pg_net` is one option. Vercel cron frequency depends on the plan. Monitor
    failed deliveries and test all three reminder windows with test data.
 
+   The reviewed installation script is
+   `backend/ops/install-node-notification-schedule.sql`. It uses a named
+   Supabase Vault secret and never embeds the secret in the job definition.
+   Install it only after the cutover and mail gates have been verified.
+   Check both `cron.job_run_details` and `net._http_response` for successful
+   HTTP responses, since a successful cron invocation only queues the request.
+
 The worker returns counts only. A successful connection readiness check does
 not verify SMTP, delivery, or full application parity.
