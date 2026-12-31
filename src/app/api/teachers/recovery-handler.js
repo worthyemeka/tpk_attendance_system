@@ -4,7 +4,7 @@ const project="jxrlraznobohpqjldfwq";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const validEmail=email=>typeof email==="string"&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const config=()=>{
- const secret=process.env.TPK_RECOVERY_RELAY_SECRET;
+ const secret=process.env.TPK_RECOVERY_RELAY_KEY;
  const key=process.env.TPK_SUPABASE_PUBLISHABLE_KEY;
  const base=process.env.PHP_API_URL;
  if(!secret||secret.length<32||!key||!base){
