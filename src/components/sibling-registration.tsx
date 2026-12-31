@@ -7,8 +7,8 @@ import {campusToday,registrationEligibility,underThreeMessage} from "@/lib/regis
 import "./sibling-registration.css";
 type Match={familyId:number;guardianId:number;familyName:string;firstName:string;lastName:string};
 const blank={firstName:"",lastName:"",dateOfBirth:"",gender:"",careInformation:""};
-export function SiblingRegistration({staff=false}:{staff?:boolean}){
- const[phone,setPhone]=useState(""),[proof,setProof]=useState({firstName:"",lastName:"",dateOfBirth:""}),[matches,setMatches]=useState<Match[]>([]),[match,setMatch]=useState<Match|null>(null),[token,setToken]=useState("");
+export function SiblingRegistration({staff=false,initialPhone=""}:{staff?:boolean;initialPhone?:string}){
+ const[phone,setPhone]=useState(initialPhone),[proof,setProof]=useState({firstName:"",lastName:"",dateOfBirth:""}),[matches,setMatches]=useState<Match[]>([]),[match,setMatch]=useState<Match|null>(null),[token,setToken]=useState("");
  const[child,setChild]=useState(blank),[busy,setBusy]=useState(false),[error,setError]=useState(""),[saved,setSaved]=useState(false);
  const verified=staff?Boolean(match):Boolean(token);
  const panel=useRef<HTMLElement>(null);

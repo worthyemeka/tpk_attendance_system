@@ -921,21 +921,33 @@ function ChildEditForm({
     [schoolGrade, setSchoolGrade] = useState(child.schoolGrade || ""),
     [careInformation, setCareInformation] = useState(""),
     [careLoaded, setCareLoaded] = useState(false),
+    [careLoadFailed, setCareLoadFailed] = useState(false),
+    [careLoadAttempt, setCareLoadAttempt] = useState(0),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
     if (!session) return;
+    const controller = new AbortController();
+    setCareLoaded(false);
+    setCareLoadFailed(false);
     fetch(apiBase + "/api/v1/children/" + child.id + "/care-profile", {
       headers: authHeaders(session),
+      signal: controller.signal,
+      cache: "no-store",
     })
       .then(async response => {
         const body = await response.json();
         if (!response.ok || !body.success) throw new Error("Care information could not be loaded. Please close and reopen this record before editing.");
-        setCareInformation(body.data?.other_relevant_care_information || "");
-        setCareLoaded(true);
+        if (!controller.signal.aborted) {
+          setCareInformation(body.data?.other_relevant_care_information || "");
+          setCareLoaded(true);
+        }
       })
-      .catch(reason => setError(reason instanceof Error ? reason.message : "Care information could not be loaded."));
-  }, [child.id, session]);
+      .catch(() => {
+        if (!controller.signal.aborted) setCareLoadFailed(true);
+      });
+    return () => controller.abort();
+  }, [child.id, session, careLoadAttempt]);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (
@@ -946,9 +958,7 @@ function ChildEditForm({
       !gender
       || !careLoaded
     ) {
-      setError(
-        "Add the child’s name, date of birth, and gender before saving.",
-      );
+      setError(!careLoaded ? "Care information must finish loading before saving." : "Add the child’s name, date of birth, and gender before saving.");
       return;
     }
     setSaving(true);
@@ -1073,6 +1083,10 @@ function ChildEditForm({
             rows={4}
           />
         </label>
+        {careLoadFailed && <div className="full form-error" role="alert">
+          Care information could not be loaded. Your changes have not been saved.{" "}
+          <button type="button" onClick={() => setCareLoadAttempt(value => value + 1)}>Retry loading</button>
+        </div>}
         {error && <p className="form-error">{error}</p>}
       </section>
       <footer>
@@ -1080,7 +1094,7 @@ function ChildEditForm({
           Cancel
         </button>
         <button className="save" disabled={saving || !careLoaded} type="submit">
-          {saving ? "Saving…" : !careLoaded ? "Loading care information…" : "Save Changes"}
+          {saving ? "Saving…" : careLoadFailed ? "Care information unavailable" : !careLoaded ? "Loading care information…" : "Save Changes"}
         </button>
       </footer>
     </form>

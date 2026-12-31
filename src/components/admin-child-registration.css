@@ -4,3 +4,11 @@
 
 .registration-campus{display:grid;gap:7px;max-width:520px;margin:0 0 20px;font-size:13px;font-weight:750}.registration-campus small{font-size:11px;font-weight:500;color:#718097}.registration-campus .app-dropdown-host,.registration-campus select{width:100%;min-height:46px}
 .registration-phone-campus{display:block;padding:8px 10px;border-radius:8px;background:#f2efff;color:#5e4b8b!important;line-height:1.5}
+
+.registration-validation{margin:18px 0;padding:20px;border:1px solid #e8b9a9;border-radius:14px;background:#fff6f0;color:#763c2b;outline:none}
+.registration-validation h2{font-size:18px;margin:0 0 5px}
+.registration-validation p{font-size:14px;margin:0 0 10px}
+.registration-validation ul{padding-left:20px;margin:0;display:grid;gap:7px}
+.registration-validation li button,.registration-load-note button{background:none;border:0;padding:0;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+.registration-load-note{font-size:14px;color:#763c2b}
+.registration-phone-campus .registration-sibling-link{display:inline;background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px}
