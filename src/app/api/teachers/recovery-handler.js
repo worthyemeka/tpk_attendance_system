@@ -7,9 +7,15 @@ const config=()=>{
  const secret=process.env.TPK_RECOVERY_RELAY_SECRET;
  const key=process.env.TPK_SUPABASE_PUBLISHABLE_KEY;
  const base=process.env.PHP_API_URL;
- if(!secret||secret.length<32||!key||!base)return null;
+ if(!secret||secret.length<32||!key||!base){
+  console.error("[TPK recovery config]",{signingKey:!!secret&&secret.length>=32,authKey:!!key,backendUrl:!!base});
+  return null;
+ }
  const url=new URL(base);
- if(url.protocol!=="https:")return null;
+ if(url.protocol!=="https:"){
+  console.error("[TPK recovery config] backend URL must use HTTPS");
+  return null;
+ }
  return {secret,key,relay:base.replace(/\/$/,"")+"/api/teachers/recovery-relay"};
 };
 async function relay(cfg,values){
