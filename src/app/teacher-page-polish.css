@@ -1,0 +1,535 @@
+/* Teaching team cards */
+@media screen {
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card {
+    container: teaching-card / inline-size;
+  }
+  @container teaching-card (min-width: 360px) {
+    body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip > .class-teacher-tile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 52px;
+    padding: 7px 9px;
+    border: 1px solid #e7e2f0;
+    border-radius: 11px;
+    background: #f8f6fc;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip .teacher-photo {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #ded6ef;
+    background: #e9e1f8;
+    color: #52417d;
+    font-size: 11px;
+    object-fit: cover;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip b {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #30294e;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-teacher-heading {
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-teacher-heading span {
+    border-radius: 20px;
+    padding: 4px 9px;
+    background: #eee9f8;
+    color: #56467f;
+    font-weight: 600;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .cw-status.quiet {
+    color: #845219;
+    background: #fff1d5;
+    border: 1px solid #efd6a6;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .no-teacher {
+    padding: 7px 10px;
+    min-height: 36px;
+    border: 1px solid #eadbc7;
+    border-radius: 9px;
+    background: #fff7e9;
+    color: #805423;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > footer {
+    margin-top: auto;
+    padding-top: 12px !important;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-teacher-section {
+    margin-bottom: 16px;
+  }
+}
+
+/* Classes and curriculum */
+body main.content .curriculum-workspace .curriculum-class-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+body main.content .curriculum-workspace .curriculum-class-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #e1ddec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px #30254d09;
+}
+body main.content .curriculum-workspace .curriculum-class-card > header {
+  gap: 11px;
+  flex-wrap: wrap;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ede9f2;
+}
+body main.content .curriculum-workspace .curriculum-class-card > header > i {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border-color: #ded5f0;
+  background: #f0eafa;
+  color: #654d9b;
+}
+body main.content .curriculum-workspace .curriculum-class-card:nth-child(3n+2) > header > i {
+  background: #e3f4ec;
+  border-color: #c6e6d6;
+  color: #23765a;
+}
+body main.content .curriculum-workspace .curriculum-class-card:nth-child(3n+3) > header > i {
+  background: #fff1d5;
+  border-color: #efdbb4;
+  color: #91631e;
+}
+body main.content .curriculum-workspace .curriculum-class-card h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 0 0 3px;
+}
+body main.content .curriculum-workspace .curriculum-class-card .curriculum-class-counts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+  border: 0;
+}
+body main.content .curriculum-workspace .curriculum-class-counts > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  background: #f7f6fb;
+  border: 1px solid #eeebf4;
+  border-radius: 10px;
+}
+body main.content .curriculum-workspace .curriculum-class-counts i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  background: #eae4f6;
+  color: #604b91;
+  font-size: 15px;
+}
+body main.content .curriculum-workspace .curriculum-class-counts span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+body main.content .curriculum-workspace .curriculum-class-counts b {
+  font-size: 19px;
+  line-height: 1.1;
+}
+body main.content .curriculum-workspace .curriculum-class-counts small {
+  font-size: 11px;
+  line-height: 1.3;
+}
+body main.content .curriculum-workspace .curriculum-class-card > footer {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid #ede9f2;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+body main.content .curriculum-workspace .curriculum-class-card > footer > div {
+  width: auto;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+/* Events and attendance */
+body main.content .events-workspace .event-list-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 22px;
+  border: 1px solid #e4ddef;
+  border-radius: 16px;
+  background: #fff;
+  color: #30294e;
+}
+.event-empty-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #eee8fa;
+  color: #5a448b;
+  font-size: 20px;
+}
+body main.content .events-workspace .event-list-empty h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+body main.content .events-workspace .event-list-empty p { margin: 0; line-height: 1.55; }
+body main.content .events-workspace .event-list-empty button { margin-top: 12px; }
+body main.content .teacher-attendance .teacher-attendance-toolbar {
+  display: grid;
+  grid-template-columns: minmax(210px, 290px) minmax(180px, 1fr) auto;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #e4ddef;
+  border-radius: 15px;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar > label {
+  min-width: 0;
+  gap: 6px;
+  color: #50466d;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .app-select,
+body main.content .teacher-attendance .teacher-attendance-toolbar .app-dropdown-trigger {
+  width: 100%;
+  min-width: 0;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .app-dropdown-trigger {
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .app-dropdown-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .app-dropdown-trigger svg { flex: none; }
+body main.content .teacher-attendance .teacher-attendance-notice {
+  margin-top: 12px;
+  background: #f6f3fc;
+  border-color: #e6dff2;
+  color: #574d73;
+}
+body main.content .teacher-attendance .teacher-attendance-tabs { gap: 5px; }
+body main.content .teacher-attendance .teacher-attendance-tabs button {
+  padding: 10px 13px;
+  border-radius: 9px 9px 0 0;
+}
+body main.content .teacher-attendance .teacher-attendance-tabs button[aria-pressed=true] {
+  background: #f0eafa;
+  border-bottom-color: #7660af;
+  color: #503980;
+}
+body main.content .teacher-attendance .operations-table-frame { margin-top: 14px; }
+
+/* Discussion forms and history */
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-form {
+  border: 1px solid #e3dcef !important;
+  background: #f7f4fc !important;
+  border-radius: 15px !important;
+  padding: 16px !important;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-form-heading {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 0 14px !important;
+  border-bottom: 1px solid #e2daee !important;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-fields {
+  gap: 12px;
+  padding: 14px 0 !important;
+  background: transparent !important;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-field {
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid #e3dcef;
+  border-radius: 11px;
+  background: #fff;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-field textarea {
+  width: 100%;
+  min-height: 125px;
+  margin-top: 4px;
+  border: 1px solid #ded9e7;
+  border-radius: 9px;
+  background: #fff;
+  padding: 11px;
+  resize: vertical;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-actions {
+  padding: 12px 0 0 !important;
+  border-top: 1px solid #e2daee !important;
+  background: transparent !important;
+}
+html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .discussion-empty {
+  border: 1px dashed #d9d1e8;
+  background: #faf8fe;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+/* Notification choices */
+body main.content .notification-settings .notification-channel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid #e3dcef;
+  border-radius: 12px;
+  overflow: hidden;
+}
+body main.content .notification-settings .notification-channel {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: #f8f6fc;
+}
+body main.content .notification-settings .notification-channel + .notification-channel {
+  border-top: 1px solid #e3dcef;
+}
+body main.content .notification-settings .notification-channel > span {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+body main.content .notification-settings .notification-channel input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+}
+body main.content .notification-settings .notification-channel b {
+  font-size: 14px;
+  line-height: 1.35;
+}
+body main.content .notification-settings .notification-channel small {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+body main.content .notification-settings .notification-pref-row input,
+body main.content .notification-settings .notification-consent input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+body main.content .notification-settings .notification-consent {
+  align-items: flex-start;
+  margin-top: 14px;
+  background: #fff;
+}
+body main.content .notification-settings .notification-pref-row > label {
+  display: grid;
+  place-items: center;
+}
+
+/* Keep the account menu within its sidebar */
+body .sidebar .sidebar-footer-wrap .profile-menu {
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #514772;
+  border-radius: 14px;
+  background: #282243;
+  box-shadow: 0 12px 30px #110d2840;
+}
+body .sidebar .sidebar-footer-wrap .profile-menu-label {
+  color: #c0b5d8;
+  margin: 5px 8px 7px;
+}
+body .sidebar .sidebar-footer-wrap .profile-menu .profile-menu-item {
+  min-height: 48px;
+  gap: 9px;
+  padding: 7px;
+  border-radius: 9px;
+}
+body .sidebar .sidebar-footer-wrap .profile-menu-icon {
+  width: 30px;
+  height: 30px;
+  background: #ffffff12;
+  color: #e6ddfb;
+}
+body .sidebar .sidebar-footer-wrap .profile-menu-item small { color: #c5bcd8; }
+body .sidebar .sidebar-footer-wrap .profile-menu-signout { border-color: #ffffff20; }
+body .sidebar .sidebar-footer-wrap .profile-menu-signout .profile-menu-icon { background: #ff795420; color: #ffb599; }
+@media (min-width: 591px) and (max-width: 780px) {
+  body .sidebar .sidebar-footer-wrap .profile-menu {
+    position: fixed;
+    left: 76px;
+    right: auto;
+    bottom: 16px;
+    width: 232px;
+    max-width: calc(100vw - 88px);
+  }
+}
+@media (max-width: 800px) {
+  body main.content .teacher-attendance .teacher-attendance-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker { width: 100%; }
+  body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker-trigger { flex: 1; }
+}
+@media (max-width: 600px) {
+  body main.content .curriculum-workspace .curriculum-class-card { padding: 15px; }
+  body main.content .notification-settings .notification-channel > span { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-fields {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html:not([data-event-appearance="event"]) body main.content :is(.class-detail,.talk-space) .review-form {
+    padding: 12px !important;
+  }
+}
+
+/* Assembly, service and attendance discussions share the same reading rhythm. */
+html:not([data-event-appearance="event"]) body main.content .talk-space :is(.assembly-panel,.assembly-history-controls) {
+  border-radius: 15px !important;
+  border-color: #e3dcef !important;
+  box-shadow: 0 2px 8px #30254d08 !important;
+}
+html:not([data-event-appearance="event"]) body main.content .talk-space :is(.assembly-note-form,.assembly-form-context) {
+  padding: 14px;
+  border: 1px solid #e3dcef;
+  border-radius: 12px;
+  background: #f7f4fc;
+}
+html:not([data-event-appearance="event"]) body main.content .talk-space .review-list > article {
+  padding: 15px !important;
+  background: #fff;
+}
+
+body main.content .events-workspace .event-list-empty {
+  text-align: left;
+}
+body main.content .events-workspace .event-list-empty .event-empty-icon svg {
+  color: #5a448b;
+  font-size: 20px;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker {
+  min-width: 0;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker-arrow {
+  flex: 0 0 34px;
+  width: 34px;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker-trigger strong {
+  white-space: nowrap;
+}
+body main.content .teacher-attendance .teacher-attendance-toolbar .tpk-month-picker-trigger svg {
+  flex: none;
+}
+
+body main.content .notification-mobile-channel { display: none; }
+@media (max-width: 600px) {
+  body main.content .events-workspace .event-list-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body main.content .events-workspace .event-list-filters > label:first-child {
+    grid-column: 1 / -1;
+  }
+  body main.content .events-workspace .event-list-filters .app-dropdown-trigger {
+    padding-inline: 8px !important;
+    font-size: 12px !important;
+    gap: 4px;
+  }
+  body main.content .notification-settings .notification-pref-head { display: none; }
+  body main.content .notification-settings .notification-pref-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+  body main.content .notification-settings .notification-pref-row > span {
+    grid-column: 1 / -1;
+    font-weight: 700;
+  }
+  body main.content .notification-settings .notification-pref-row > label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    border: 1px solid #e3dcef;
+    border-radius: 8px;
+    background: #f8f6fc;
+  }
+  body main.content .notification-mobile-channel {
+    display: inline;
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  body main.content .events-workspace .event-list-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body main.content .events-workspace .event-list-filters > .app-select:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  html body main.content .events-workspace .event-list-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  html body main.content .events-workspace .event-list-filters > .event-search {
+    grid-area: 1 / 1 / 2 / -1 !important;
+  }
+}
+@media (max-width: 360px) {
+  html body main.content .events-workspace .event-list-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html body main.content .events-workspace .event-list-filters > .app-select:last-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (min-width: 361px) and (max-width: 600px) {
+  html body main.content .events-workspace .event-list-filters {
+    grid-template-columns: 80px repeat(2, minmax(0, 1fr)) !important;
+  }
+}

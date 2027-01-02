@@ -89,10 +89,10 @@ export function NotificationSettings() {
         </label>)}
       </div>
       <label className="notification-consent"><input type="checkbox" checked={Boolean(data.channels.whatsapp.consent)} onChange={event => setData(current => ({ ...current, channels: { ...current.channels, whatsapp: { ...current.channels.whatsapp, consent: event.target.checked } } }))} /><span>I agree to receive ministry-related WhatsApp messages from TribePetra Kids. I can withdraw consent at any time.</span></label>
-      <div className="notification-preference-table" role="table" aria-label="Notification categories">
+      {Object.keys(data.categoryNames).length > 0 && <div className="notification-preference-table" role="table" aria-label="Notification categories">
         <div className="notification-pref-row notification-pref-head" role="row"><b>Category</b><b>WhatsApp</b><b>Push</b><b>Email</b></div>
-        {Object.entries(data.categoryNames).map(([key, label]) => <div className="notification-pref-row" role="row" key={key}><span>{label}</span>{(["whatsapp", "push", "email"] as const).map(channel => <label key={channel} aria-label={`${label}: ${channel}`}><input type="checkbox" checked={Boolean(data.categories[key]?.[channel])} onChange={event => toggleCategory(key, channel, event.target.checked)} disabled={channel === "whatsapp" && !data.channels.whatsapp.consent} /></label>)}</div>)}
-      </div>
+        {Object.entries(data.categoryNames).map(([key, label]) => <div className="notification-pref-row" role="row" key={key}><span>{label}</span>{(["whatsapp", "push", "email"] as const).map(channel => <label key={channel} aria-label={`${label}: ${channel}`}><input type="checkbox" checked={Boolean(data.categories[key]?.[channel])} onChange={event => toggleCategory(key, channel, event.target.checked)} disabled={channel === "whatsapp" && !data.channels.whatsapp.consent} /><span className="notification-mobile-channel">{channel === "whatsapp" ? "WhatsApp" : channel === "push" ? "Push" : "Email"}</span></label>)}</div>)}
+      </div>}
       <p className="notification-essential-note">Duty assignments, duty changes, roster publication and urgent notices always remain in-app. TPK controls whether essential notices may also use WhatsApp.</p>
       {error && <p className="notification-settings-error" role="alert">{error}</p>}{message && <p className="notification-settings-message" role="status">{message}</p>}
       <button className="notification-settings-save" type="button" disabled={saving} onClick={saveAll}>{saving ? "Saving…" : "Save notification settings"}</button>

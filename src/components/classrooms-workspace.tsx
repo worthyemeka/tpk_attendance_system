@@ -208,7 +208,7 @@ function Status({ value, compact = false }: { value: string; compact?: boolean }
         value === "NOT_SUBMITTED" ? (
         <FiAlertTriangle />
       ) : null}
-      {compact && value === "RUNNING_SMOOTHLY" ? "Running smoothly" : compact && value === "NO_TEACHER_ASSIGNED" ? "Unassigned" : label(value)}
+      {compact && value === "RUNNING_SMOOTHLY" ? "Running smoothly" : compact && value === "NO_TEACHER_ASSIGNED" ? "No teacher assigned" : label(value)}
     </span>
   );
 }
@@ -217,8 +217,6 @@ export function ClassroomSummaryCard({ item, service }: {
   item: Classroom;
   service?: { id: number; serviceDate: string } | null;
 }) {
-  const [showAllTeachers, setShowAllTeachers] = useState(false);
-  const teachers = showAllTeachers ? item.teachers : item.teachers.slice(0, 2);
   const percentage = Math.max(0, Math.min(100, item.attendancePercentage || 0));
   return (
     <RecordCard className="class-card"
@@ -236,15 +234,21 @@ export function ClassroomSummaryCard({ item, service }: {
         <span>{percentage}% present</span>
       </div>
       <div className="class-teacher-section">
-        <div className="class-teacher-heading"><b>Teachers</b><span>{item.teachers.length} assigned</span></div>
-        {teachers.length ? <>
+        <div className="class-teacher-heading">
+          <b>Teaching team</b>
+          {item.teachers.length > 0 && <span>{item.teachers.length} assigned</span>}
+        </div>
+        {item.teachers.length > 0 ? (
           <div className="teacher-strip">
-            {teachers.map(teacher => <span key={teacher.userId}><Avatar teacher={teacher}/><b>{teacher.name}</b></span>)}
+            {item.teachers.map(teacher => (
+              <span className="class-teacher-tile" key={teacher.userId}>
+                <Avatar teacher={teacher}/><b>{teacher.name}</b>
+              </span>
+            ))}
           </div>
-          {item.teachers.length > 2 && <button className="class-teacher-toggle" type="button" aria-expanded={showAllTeachers} onClick={() => setShowAllTeachers(!showAllTeachers)}>
-            {showAllTeachers ? "Show fewer teachers" : `Show ${item.teachers.length - 2} more`}
-          </button>}
-        </> : <Link href="/account/roster" className="no-teacher">No teacher assigned <FiChevronRight aria-hidden="true" /></Link>}
+        ) : (
+          <Link href="/account/roster" className="no-teacher">Open roster to assign <FiChevronRight aria-hidden="true" /></Link>
+        )}
       </div>
     </RecordCard>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { TitleFlower } from "./person-record";
-import { DataTable, TableMessage } from "./data-table";
+import { DataTable } from "./data-table";
 import Link from "next/link";
 import { FormEvent,useCallback,useEffect,useRef,useState } from "react";
 import { FiArrowLeft,FiArrowRight,FiUserCheck,FiCalendar,FiCheck,FiCopy,FiDownload,FiPlus,FiEdit2,FiSearch,FiUsers,FiX } from "react-icons/fi";
@@ -46,8 +46,12 @@ export function EventsWorkspace(){
  useEffect(()=>{if(!id||tab!=="Attendance")return;const timer=setInterval(()=>{if(!busy&&!modal&&!pickup)void load();},15000);return()=>clearInterval(timer);},[id,tab,busy,modal,pickup,load]);
  function open(next:number){setId(next);setData(null);setTab("Overview");setQuery("");setMessage("");window.history.replaceState(null,"",next?`/account/events?event=${next}`:"/account/events");}
  async function act(path:string,body:unknown){if(busy)return;setBusy(true);setError("");try{const b=await request(`/${id}/${path}`,"POST",body);setMessage(path==="check-in"?`Checked in. Guardian pickup code: ${b.pickupCode}`:"Saved successfully.");setPickup(null);await load();}catch(e){setError(e instanceof Error?e.message:"Could not save.");}finally{setBusy(false);}}
- const filteredEvents=eventsInYear(items,selectedYear).filter(e=>(!status||eventLifecycle(e,now)===status)&&e.name.toLowerCase().includes(query.toLowerCase()));
+ const filteredEvents=eventsInYear(items,selectedYear).filter(e=>(!status||eventLifecycle(e,now)===status)&&e.name.toLowerCase().includes(query.trim().toLowerCase()));
  const programmes=byEventMonth(filteredEvents,selectedYear,selectedMonth);
+ const hasListFilters=Boolean(query.trim()||status||selectedMonth);
+ const availableYear=eventYears(items,now).filter(year=>eventsInYear(items,year).length>0).sort((a,b)=>Math.abs(a-selectedYear)-Math.abs(b-selectedYear)||b-a)[0];
+ function clearListFilters(){setSelectedMonth("");setQuery("");setStatus("");}
+
  const eventActions = (event: (typeof programmes)[number]) => (
    <div className="programme-actions">
      {canManage && <button onClick={() => {open(Number(event.id));setEditRequested(true);}} aria-label={`Edit ${event.name}`}>
@@ -103,7 +107,7 @@ const children=(data?.children||[]).filter(c=>!query||[c.name,c.guardianName,c.h
        {(canManage?["UPCOMING","LIVE","COMPLETED","ARCHIVED","DRAFT","CANCELLED"]:["UPCOMING","LIVE","COMPLETED","ARCHIVED","CANCELLED"]).map(x=><option key={x} value={x}>{statusLabel(x)}</option>)}
      </AppSelect>
    </div>
-   {loading ? <p role="status">Loading events…</p> : items.length>0 && !error &&
+   {loading ? <p role="status">Loading events…</p> : programmes.length>0 && !error &&
      <DataTable aria-label="Events and conferences" className="programme-list" layout="stack" actions compact={compactEvents}>
        <thead><tr>{["Event","Dates","Status","Registered","Volunteers","Actions"].map(title=><th key={title} scope="col">{title}</th>)}</tr></thead>
        <tbody>
@@ -120,10 +124,17 @@ const children=(data?.children||[]).filter(c=>!query||[c.name,c.guardianName,c.h
            <td data-label="Volunteers">{Number(e.summary?.volunteers||0)}</td>
            <td>{eventActions(e)}</td>
          </tr>)}
-         {!programmes.length && <TableMessage columns={6}>No events match this selection. <button onClick={()=>{setSelectedMonth("");setQuery("");setStatus("");}}>Clear filters</button></TableMessage>}
+
        </tbody>
      </DataTable>}
-   {!loading&&!items.length&&!error&&<section className="event-empty"><FiCalendar/><h2>Your next programme starts here</h2><p>{canManage?"Create an event, add its sessions, then open registration for families.":"Programmes will appear here when your Super Admin creates them."}</p></section>}</>:data&&<>
+   {!loading&&!error&&!programmes.length&&<section className="event-empty event-list-empty" role="status">
+     <span className="event-empty-icon"><FiCalendar aria-hidden="true"/></span>
+     <div>
+       <h2>{hasListFilters ? "No events match your filters" : items.length ? `No events in ${selectedYear} yet` : "No events yet"}</h2>
+       <p>{hasListFilters ? "Try another search, month or status." : items.length ? "Events from other years are available in the year selector." : canManage ? "Create an event and add its sessions to get started." : "Programmes will appear here when your Super Admin creates them."}</p>
+       {hasListFilters ? <button className="outline-button" onClick={clearListFilters}>Clear filters</button> : availableYear !== undefined && availableYear !== selectedYear ? <button className="outline-button" onClick={()=>setSelectedYear(availableYear)}>View {availableYear} events</button> : null}
+     </div>
+   </section>}</>:data&&<>
  {data.event.status==="DRAFT"&&data.canManage&&<div className="event-draft-banner"><FiEdit2/><div><b>This event is a private draft</b><p>Only Super Admins can see it. Finish planning, then make it live from Edit event.</p></div><button className="outline-button" onClick={()=>setModal("edit")}>Edit draft & publish</button></div>}
  <nav className="event-tabs" aria-label="Event sections">{(data.teenProgramme?tabs.filter(t=>t==="Registrations"||t==="Curriculum"):tabs).map(t=><button key={t} aria-current={tab===t?"page":undefined} onClick={()=>{setTab(t);setQuery("");}}>{t}</button>)}</nav>
  {!data.teenProgramme&&<div className="event-stats"><StatCard icon={<FiUsers/>} value={Number(data.summary.registered||0)} title="Registered children" description="" tone="green"/><StatCard icon={<FiCalendar/>} value={data.sessions.length} title="Sessions" description="" tone="blue"/><StatCard icon={<FiUsers/>} value={Number(data.summary.volunteers||0)} title="Volunteers" description="" tone="purple"/><StatCard icon={<FiCheck/>} value={Number(data.summary.registeredCampuses||0)} title="Total campuses registered" description="" tone="orange"/></div>}
