@@ -1,7 +1,7 @@
 import { teacherBrand } from "./teacher-campuses";
 import type { Metadata } from "next";
 
-export const SITE_NAME = "TribePetra Kids";
+export const SITE_NAME = "TribePetra Kids Global System";
 // Canonicals always use the public site, not a temporary deployment or query token.
 export const SITE_URL = new URL(process.env.SITE_URL || "https://tribepetra-kids.vercel.app").origin;
 const shareOrigin = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
@@ -26,7 +26,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   "/account/settings/sunday-schedule": { title: "Sunday Schedule", description: "Plan Sunday service dates, themes and times in the authorised TribePetra Kids schedule workspace.", keywords: ["Sunday schedule", "service planning", "service themes"] },
   "/account/events": { title: "Events & Conferences", description: "Plan conferences and VBS with event registration, temporary groups, volunteers, attendance, safe pickup and programme reports.", keywords: ["VBS registration", "children conferences", "event attendance"] },
   "/events/[key]": { title: "Event Registration", description: "Register children for an approved TribePetra Kids event and select their programme sessions with guardian and care information.", keywords: ["event registration", "programme sessions", "guest families"] },
-  "/": { title: "TribePetra Kids — Mabushi Regional Campus", description: "Welcome to TribePetra Kids at Petra Church, Mabushi Regional Campus. Register your family, check in your children and connect with our children's ministry team.", keywords: ["Petra Mabushi", "kids church", "family registration", "children check-in", "safe child pickup"], public: true },
+  "/": { title: "TribePetra Kids Global System", description: "The TribePetra Kids global check-in system for Petra Church. Register your family, check in your children and access your campus's ministry tools.", keywords: ["global check-in system", "kids church", "family registration", "children check-in", "safe child pickup"], public: true },
   "/account": { title: "Staff Dashboard", description: "Access the TribePetra Kids staff dashboard and your authorised ministry tools.", keywords: ["staff dashboard", "ministry operations"] },
   "/account/global/teachers": { title: "All teachers", description: "Review the TribePetra Kids teaching team by campus, find teachers on probation and open their onboarding records.", keywords: ["teaching team", "teacher onboarding", "campuses"] },
   "/account/global": { title: "Global Workspace", description: "See team and family totals, review campus leadership and open the selected TribePetra Kids campus.", keywords: ["campus leadership", "global overview", "campus dashboard"] },
@@ -73,12 +73,12 @@ export function pageMetadata(path: string): Metadata {
     type: "image/png", alt: teacherAccess ? page.title + " | " + teacherBrand : path === "/" ? page.title : page.title + " | TribePetra Kids" };
   const index = page.public === true && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
   const siteName = SITE_NAME;
-  const title = `${page.title} | ${siteName}`;
+  const title = route === "/" ? page.title : `${page.title} | TribePetra Kids`;
   // Never fetch names, contacts, medical details or pickup tokens for metadata.
   return {
     title: { absolute: path === "/" ? `${page.title} | Petra Church` : title },
     description: page.description,
-    keywords: [...brandKeywords, ...(teacherAccess ? [teacherBrand] : ["Mabushi Regional Campus", "Abuja"]), ...page.keywords],
+    keywords: [...brandKeywords, "global check-in system", ...(teacherAccess ? [teacherBrand] : []), ...page.keywords],
     alternates: path.includes("[") || !PAGE_SEO[path] ? null : { canonical: new URL(path, SITE_URL).href },
     robots: index ? { index: true, follow: true } : { index: false, follow: false, noarchive: true, nosnippet: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true, nosnippet: true } },
     openGraph: { type: "website", locale: "en_NG", siteName, title: page.title, description: page.description, images: [image], ...(index ? { url: new URL(path, SITE_URL).href } : {}) },

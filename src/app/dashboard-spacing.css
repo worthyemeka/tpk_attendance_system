@@ -145,11 +145,6 @@
     ):has(> article.tpk-stat-card:only-child) {
       grid-template-columns: minmax(0, 1fr) !important;
     }
-    html:not([data-event-appearance="event"]) body main.content :is(
-      .child-summary, .guardian-summary, .family-summary, .team-cards, .cw-metrics, .metrics
-    ):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card:last-child {
-      grid-column: 1 / -1;
-    }
     html:not([data-event-appearance="event"]) body main.content article.tpk-stat-card .tpk-stat-card__content {
       padding: 15px !important;
       gap: 5px 8px;
@@ -200,8 +195,43 @@
     html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:only-child) {
       grid-template-columns: minmax(0, 1fr) !important;
     }
-    html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card:last-child {
-      grid-column: 1 / -1;
-    }
+  }
+}
+
+/* Keep three-card summaries balanced, including Pick-Up, at every screen width. */
+@media screen and (max-width: 760px) {
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-items: stretch;
+  }
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card {
+    grid-column: auto !important;
+    height: 100%;
+    min-width: 0;
+  }
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card .tpk-stat-card__content {
+    grid-template-columns: minmax(0, 1fr) 26px;
+    align-content: start;
+    justify-items: start;
+    gap: 5px;
+    padding: clamp(10px, 2.8vw, 16px) !important;
+  }
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) .tpk-stat-card__icon {
+    grid-row: 1;
+    grid-column: 2;
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+  }
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) .tpk-stat-card__content strong {
+    grid-row: 1;
+    grid-column: 1;
+    font-size: clamp(23px, 6vw, 30px);
+  }
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) .tpk-stat-card__label {
+    margin-top: 0;
+    line-height: 1.3;
   }
 }

@@ -31,7 +31,7 @@ export async function GET(_: Request, { params }: { params: { card: string } }) 
     readFile(join(process.cwd(), "public/fonts/dm-serif-display.ttf")),
   ]);
   const [category, accent, tint] = group(route);
-  const title = route === "/" ? "TribePetra Kids" : PAGE_SEO[route].title;
+  const title = PAGE_SEO[route].title;
   return new ImageResponse(
     <div style={{display:"flex",width:"100%",height:"100%",background:"#fcf9f4",color:"#181917",alignItems:"center"}}>
       <svg width="1200" height="630" viewBox="0 0 1200 630" style={{position:"absolute",top:0,left:0}}>
@@ -48,7 +48,7 @@ export async function GET(_: Request, { params }: { params: { card: string } }) 
         <div style={{display:"flex",fontFamily:"Petra",fontSize:title.length>26?74:86,letterSpacing:-3,lineHeight:1.05,marginTop:22}}>{title}</div>
         <div style={{display:"flex",marginTop:38,alignItems:"center",fontFamily:"sans-serif",fontSize:26,color:"#535966"}}>
           <div style={{width:52,height:5,background:accent,borderRadius:8,marginRight:18}}/>
-          {route === "/" ? "Petra Church · Mabushi" : "TribePetra Kids"}
+          {route === "/" ? "Global check-in system · Petra Church" : "TribePetra Kids"}
         </div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
