@@ -1,0 +1,311 @@
+/* Shared controls keep their text and icons on the same baseline. */
+html:not([data-event-appearance="event"]) body :is(.parent-shell, main.content, .volunteer-shell, .teacher-auth-page, [role="dialog"]) .app-select > .app-dropdown-trigger,
+html:not([data-event-appearance="event"]) body .app-select > .app-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px !important;
+  min-height: 44px !important;
+  padding: 9px 12px 9px 14px !important;
+  border-radius: 12px !important;
+  text-align: left;
+}
+html body .app-select > .app-dropdown-trigger > span {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .app-select > .app-dropdown-trigger > svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0 !important;
+}
+html body .app-select > .app-dropdown-trigger > .app-option-badge {
+  flex: none;
+  margin: 0;
+}
+html:not([data-event-appearance="event"]) body main.content .service-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px !important;
+  padding-inline: 12px !important;
+  border-radius: 12px !important;
+}
+html body .service-menu-trigger .service-menu-label {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .service-menu-trigger > svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0 !important;
+}
+html body .app-dropdown-menu {
+  gap: 3px;
+  padding: 5px;
+  font: 500 14px/1.4 var(--font-body), sans-serif;
+}
+html body .app-dropdown-menu > button {
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+}
+html body .app-dropdown-menu > button > span { flex: 1; min-width: 0; }
+html body .app-dropdown-menu > button > svg { flex: none; margin: 0; }
+
+html:not([data-event-appearance="event"]) body :is(.parent-shell, main.content, .volunteer-shell, .teacher-auth-page, [role="dialog"]) input[type="checkbox"]:not(.gac-global-toggle input) {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  accent-color: #58489a;
+  cursor: pointer;
+  vertical-align: middle;
+}
+html:not([data-event-appearance="event"]) body label:not([class]):has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+html body input[type="checkbox"]:focus-visible {
+  outline: 2px solid #7762b3;
+  outline-offset: 3px;
+}
+
+/* Empty states and stacked record rows use the same inset as their headings. */
+html:not([data-event-appearance="event"]) body main.content .priority-panel > p {
+  margin: 0;
+  padding: 18px 20px;
+  line-height: 1.5;
+}
+html:not([data-event-appearance="event"]) body main.content .priority-panel .attention-clear {
+  padding: 18px 20px;
+  gap: 12px;
+  align-items: flex-start;
+}
+html body main.content .data-table[data-layout="stack"][data-actions] td:last-child :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d9d5e9;
+  border-radius: 10px;
+  background: #fff;
+  color: #493c80;
+  font: 600 14px/1.3 var(--font-body), sans-serif;
+  text-decoration: none;
+}
+html body main.content .data-table[data-layout="stack"][data-actions] td:last-child :is(button, a):hover {
+  background: #f2effc;
+  border-color: #b8aedb;
+}
+
+@container records (max-width: 890px) {
+  html:not([data-event-appearance="event"]) body main.content .data-table[data-layout="stack"] .data-table-viewport table tbody tr {
+    padding: 16px 18px !important;
+    margin-bottom: 14px;
+    border-radius: 16px;
+  }
+  html:not([data-event-appearance="event"]) body main.content .data-table[data-layout="stack"] .data-table-viewport table tbody tr > td[data-label]:not([colspan]) {
+    grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) !important;
+    gap: 8px 12px;
+    padding-block: 8px !important;
+  }
+  html body main.content .data-table[data-layout="stack"][data-actions] .data-table-viewport table tbody tr > td:last-child:not([colspan]) {
+    padding-top: 12px !important;
+    margin-top: 8px;
+  }
+}
+
+/* Navigation opens above the dock without dimming or locking the page. */
+.mobile-nav-panel { display: none; }
+@media (max-width: 960px) {
+  .mobile-nav-panel {
+    position: fixed;
+    z-index: 69;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    width: min(510px, calc(100% - 24px));
+    max-height: min(56dvh, 470px);
+    padding: 16px;
+    border: 1px solid #ddd8ec;
+    border-radius: 20px;
+    background: #fff;
+    color: #29234d;
+    box-shadow: 0 8px 32px #21163b26, 0 2px 5px #21163b0d;
+  }
+  .mobile-nav-panel > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 0 2px 12px;
+    border-bottom: 1px solid #eae7f2;
+  }
+  .mobile-nav-panel > header span { color: #68617c; font: 500 11px/1.3 var(--font-body); }
+  .mobile-nav-panel > header h2 { margin: 3px 0 0; color: inherit; font: 700 21px/1.2 var(--font-body); }
+  .mobile-nav-panel > header button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e1ddec;
+    border-radius: 12px;
+    background: #f6f4fc;
+    color: inherit;
+    cursor: pointer;
+  }
+  .mobile-nav-panel > nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 10px; }
+  .mobile-nav-panel .side-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+  }
+  .mobile-nav-panel .side-label {
+    grid-column: 1 / -1;
+    margin: 4px 4px 2px;
+    color: #68617c;
+    font: 600 11px/1.4 var(--font-body);
+    letter-spacing: .04em;
+  }
+  .mobile-nav-panel .side-group a, .mobile-nav-panel .mobile-nav-signout {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: #f7f6fb;
+    color: #29234d;
+    text-decoration: none;
+    font: 550 14px/1.35 var(--font-body);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .mobile-nav-panel .side-icon { display: grid; place-items: center; flex: 0 0 19px; font-style: normal; }
+  .mobile-nav-panel .side-icon svg { width: 18px; height: 18px; }
+  .mobile-nav-panel .side-group a.active { background: #eee9ff; border-color: #d6ccf6; }
+  .mobile-nav-panel .side-group a:hover { border-color: #c9bce9; }
+  .mobile-nav-panel .mobile-nav-signout { width: 100%; margin-top: 6px; color: #913b2a; cursor: pointer; }
+  .mobile-nav-panel :is(a,button):focus-visible { outline: 2px solid #6956aa; outline-offset: 2px; }
+  body:has(:is([role="dialog"][aria-modal="true"], .modal-backdrop, .profile-overlay, .notification-popover)) .mobile-nav-panel { display: none; }
+  html[data-event-appearance="event"] .mobile-nav-panel {
+    background: var(--theme-panel);
+    color: var(--theme-ink);
+    border-color: var(--theme-edge);
+  }
+}
+@media (max-width: 360px) {
+  .mobile-nav-panel .side-group { grid-template-columns: 1fr; }
+}
+
+/* Some record tables use a plain button for the final action. */
+html body main.content .data-table[data-layout="stack"] tbody tr > td:last-child > button,
+html body main.content .data-table[data-layout="stack"] tbody tr > td:last-child > a:is(.record-profile-action, .records-view-action) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d9d5e9;
+  border-radius: 10px;
+  background: #fff;
+  color: #493c80;
+  font: 600 14px/1.3 var(--font-body), sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+html body main.content .data-table[data-layout="stack"] tbody tr > td:last-child > button:hover {
+  background: #f2effc;
+  border-color: #b8aedb;
+}
+@container records (max-width: 890px) {
+  html body main.content .data-table[data-layout="stack"] tbody tr:has(> td:last-child > button) > td:last-child {
+    display: flex !important;
+    justify-content: flex-end;
+    padding: 10px 0 0 !important;
+    margin-top: 8px;
+    border-top: 1px solid var(--row-line) !important;
+  }
+  html body main.content .data-table[data-layout="stack"] tbody tr:has(> td:last-child > button) > td:last-child::before {
+    display: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  /* Desktop rail rules hide labels at narrow widths. The panel always shows them. */
+  body .mobile-nav-panel .side-group a > span,
+  body .mobile-nav-panel .side-group .side-label {
+    display: block !important;
+  }
+  body .mobile-nav-panel .side-group a {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  body .mobile-nav-panel .side-group a > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep a standalone selector from stretching across an entire laptop page. */
+html:not([data-event-appearance="event"]) body .app-select {
+  max-width: min(100%, 26rem);
+}
+html:not([data-event-appearance="event"]) body :is(.teacher-phone-control, .directory-sort, .records-view-controls, .directory-view-controls) .app-select {
+  max-width: 100%;
+}
+
+/* Use the same inset for the heading and the empty state. */
+html:not([data-event-appearance="event"]) body main.content .priority-panel .panel-heading {
+  background: #fbf8f0;
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #eee8dc !important;
+}
+html:not([data-event-appearance="event"]) body main.content .next-team .panel-heading {
+  padding: 16px 20px !important;
+  background: #f5f1ff;
+  border-bottom: 1px solid #e7e0f5 !important;
+}
+
+/* Native checkbox semantics with a consistent visual size and focus state. */
+@media (forced-colors: none) {
+  html:not([data-event-appearance="event"]) body :is(.parent-shell, main.content, .volunteer-shell, .teacher-auth-page, [role="dialog"]) input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    border: 1.5px solid #a69eb9;
+    border-radius: 5px;
+    background: #fff;
+  }
+  html:not([data-event-appearance="event"]) body :is(.parent-shell, main.content, .volunteer-shell, .teacher-auth-page, [role="dialog"]) input[type="checkbox"]:checked {
+    border-color: #58489a;
+    background: #58489a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  }
+  html:not([data-event-appearance="event"]) body :is(.parent-shell, main.content, .volunteer-shell, .teacher-auth-page, [role="dialog"]) input[type="checkbox"]:indeterminate {
+    border-color: #58489a;
+    background: #58489a linear-gradient(#fff,#fff) center / 9px 2px no-repeat;
+  }
+  html body input[type="checkbox"]:disabled { opacity: .55; cursor: not-allowed; }
+}

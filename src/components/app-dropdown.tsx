@@ -21,7 +21,6 @@ export const AppSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTML
   const [value, setValue] = useState("");
   const [label, setLabel] = useState("");
   const [active, setActive] = useState(0);
-  const [fieldStyle, setFieldStyle] = useState<CSSProperties>({});
   const [position, setPosition] = useState<CSSProperties>({});
   const typeahead = useRef({ text: "", at: 0 });
 
@@ -36,15 +35,6 @@ export const AppSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTML
       copy.querySelectorAll("select,button,input,textarea,.app-dropdown-trigger").forEach(control => control.remove());
       return copy.textContent?.trim();
     }).filter(Boolean).join(" ") || field.name || "Select an option");
-    const resize = () => {
-      const css = getComputedStyle(field);
-      const nextStyle = { height: field.offsetHeight, font: css.font, borderRadius: css.borderRadius, paddingLeft: css.paddingLeft, marginTop: css.marginTop, marginBottom: css.marginBottom };
-      setFieldStyle(current => JSON.stringify(current) === JSON.stringify(nextStyle) ? current : nextStyle);
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(field);
-    return () => observer.disconnect();
   }, [props]);
 
   useLayoutEffect(() => {
@@ -64,7 +54,15 @@ export const AppSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTML
     document.addEventListener("pointerdown", outside);
     return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); document.removeEventListener("pointerdown", outside); };
   }, [open]);
-  useEffect(() => { if (open) optionRefs.current[active]?.focus({ preventScroll: true }); }, [open, active]);
+  useEffect(() => {
+    if (!open) return;
+    const option = optionRefs.current[active], list = menu.current;
+    if (!option || !list) return;
+    option.focus({ preventScroll: true });
+    const item = option.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [open, active]);
   useEffect(() => { if (props.disabled) setOpen(false); }, [props.disabled]);
 
   const choose = (index: number) => {
@@ -94,7 +92,7 @@ export const AppSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTML
       onInvalid={event => { onInvalid?.(event); event.preventDefault(); trigger.current?.focus(); reveal(); }}
       onFocus={event => { onFocus?.(event); trigger.current?.focus(); }}
     >{children}</select>
-    <button ref={trigger} type="button" role="combobox" className="app-dropdown-trigger" style={fieldStyle} aria-label={label} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]} aria-expanded={open} aria-controls={`${id}-options`} aria-haspopup="listbox" aria-required={props.required} disabled={props.disabled}
+    <button ref={trigger} type="button" role="combobox" className="app-dropdown-trigger" title={selected} aria-label={label} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]} aria-expanded={open} aria-controls={`${id}-options`} aria-haspopup="listbox" aria-required={props.required} disabled={props.disabled}
       onClick={() => open ? setOpen(false) : reveal()}
       onKeyDown={event => { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) { event.preventDefault(); reveal(); } }}
     ><span>{selected}</span>{choices.find(choice=>choice.value===value)?.badge && <small className="app-option-badge">{choices.find(choice=>choice.value===value)?.badge}</small>}<FiChevronDown aria-hidden="true" /></button>

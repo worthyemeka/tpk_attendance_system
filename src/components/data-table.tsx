@@ -19,14 +19,14 @@ export function DataTable({layout="auto", numbered, actions, compact, children, 
   // headers retain horizontal scrolling and keyboard navigation.
   useEffect(()=>{
     const table=viewport.current?.querySelector("table");
-    if(layout!=="auto" || compact || !table) return;
+    if(layout==="scroll" || compact || !table) return;
     const head=table.tHead;
     const labels=head?.rows.length===1 ? Array.from(head.rows[0].cells,cell=>cell.textContent?.trim()||"") : [];
     const rows=Array.from(table.tBodies).flatMap(body=>Array.from(body.rows)).filter(row=>row.cells.length>1);
     const eligible=labels.length>=3 && labels.every((label,i)=>label || i===labels.length-1)
       && rows.length>0 && rows.every(row=>row.cells.length===labels.length &&
         Array.from(row.cells).every(cell=>cell.colSpan===1 && cell.rowSpan===1));
-    setSimple(eligible);
+    if(layout==="auto") setSimple(eligible);
     if(!eligible) return;
     const added:HTMLTableCellElement[]=[];
     for(const row of rows)Array.from(row.cells).forEach((cell,i)=>{

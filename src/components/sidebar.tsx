@@ -39,7 +39,6 @@ import {
 } from "@/lib/session";
 import { subscribeToActiveService, type ActiveService } from "@/lib/active-service";
 import { NotificationBell } from "@/components/notification-bell";
-import { useProfileDialog } from "@/components/use-profile-dialog";
 import "./sidebar-refinement.css";
 import { LuDoorOpen, LuPresentation, LuSchool, LuShieldCheck } from "react-icons/lu";
 
@@ -135,22 +134,40 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
   const [activeService, setActiveService] = useState<ActiveService | null>(null);
 
   const [profileImageFailed, setProfileImageFailed] = useState(false);
-  const dismissSection = () => {
-    if (window.history.state?.tpkSection) window.history.back();
+  const dockRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const dismissSection = (restoreFocus = true) => {
     setSection(null);
+    if (restoreFocus) dockRef.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus({ preventScroll: true });
   };
-  const showSection = (name: string) => {
-    const history = window.history;
-    if (!history.state?.tpkSection)
-      history.pushState({tpkSection:name,tpkSundayPicker:history.state?.tpkSundayPicker}, "", window.location.href);
-    setSection(name);
-  };
+  const showSection = (name: string) => setSection(current => current === name ? null : name);
   useEffect(() => {
-    const restore = (event:PopStateEvent) => setSection(event.state?.tpkSection ?? null);
-    window.addEventListener("popstate",restore);
-    return () => window.removeEventListener("popstate",restore);
-  },[]);
-  useProfileDialog(dismissSection, ".tpk-sheet", section !== null);
+    if (!section) return;
+    panelRef.current?.querySelector<HTMLAnchorElement>("nav a")?.focus({ preventScroll: true });
+    const outside = (event: Event) => {
+      const target = event.target as Node;
+      if (!dockRef.current?.contains(target) && !panelRef.current?.contains(target)) setSection(null);
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setSection(null);
+      dockRef.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus({ preventScroll: true });
+    };
+    const resize = () => {
+      if (!window.matchMedia("(max-width: 960px)").matches) setSection(null);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", keydown);
+    window.addEventListener("resize", resize);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", keydown);
+      window.removeEventListener("resize", resize);
+    };
+  }, [section]);
   useEffect(() => {
     const refreshSession = () => { setSession(readTeacherSession()); setProfileImageFailed(false); };
     const onStorage = (event: StorageEvent) => { if (event.key === "tpk-teacher" || event.key === null) refreshSession(); };
@@ -193,20 +210,14 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
       document.removeEventListener("keydown", dismissWithEscape, true);
     };
   }, [open]);
-  useEffect(() => {
-    if (!section) return;
-    const resize = () => { if (!window.matchMedia("(max-width: 960px)").matches) dismissSection(); };
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, [section]);
   if (!session) return null;
   const superAdmin = session.accessLevel === "TPK_SUPER_ADMIN";
   const globalLinks = superAdmin && session.globalAdmin && <>
-    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers], ["Admin Control", "/account/global/admin-control", FiShield]]} replace={!!section} onNavigate={()=>setSection(null)}/>
+    <Group title="Global Workspace" items={[["Global overview", "/account/global", FiGlobe], ["All teachers", "/account/global/teachers", FiUsers], ["Admin Control", "/account/global/admin-control", FiShield]]} onNavigate={()=>setSection(null)}/>
     <section className="side-group">
       <p className="side-label">Campuses</p>
       {Object.entries(teacherCampuses).map(([code, name])=>
-        <a key={code} aria-current={session.campusCode===code ? "location" : undefined} style={session.campusCode===code ? {fontWeight:750,boxShadow:"inset 3px 0 #ffca40"} : undefined} href="/account/overview" onClick={event=>{event.preventDefault();openCampus(code);}}>
+        <a key={code} aria-current={session.campusCode===code ? "location" : undefined} style={session.campusCode===code ? {fontWeight:750,boxShadow:"inset 3px 0 #ffca40"} : undefined} href="/account/overview" onClick={event=>{event.preventDefault();setSection(null);openCampus(code);}}>
           <i className="side-icon"><FiMapPin/></i><span>{name}</span>
 
         </a>)}
@@ -254,25 +265,25 @@ export function Sidebar({hidden=[]}:{hidden?:string[]} = {}) {
           <Link className="dock-profile" href="/account/profile" aria-label="My profile">{initials(session)}</Link>
         </div>
       </div>
-      <nav className="tpk-dock" style={{gridTemplateColumns:`repeat(${sections.length+1},minmax(0,1fr))`}} aria-label="Dashboard sections">
-        <Link href="/account/overview" aria-current={pathname === "/account/overview" ? "page" : undefined}><FiHome/>Home</Link>
+      <nav ref={dockRef} className="tpk-dock" style={{gridTemplateColumns:`repeat(${sections.length+1},minmax(0,1fr))`}} aria-label="Dashboard sections">
+        <Link href="/account/overview" onClick={closeMobileNav} aria-current={pathname === "/account/overview" ? "page" : undefined}><FiHome/>Home</Link>
         {sections.map(({name, Icon, links}) => (
-          <button key={name} type="button" aria-haspopup="dialog" aria-expanded={section === name}
+          <button key={name} type="button" aria-expanded={section === name} aria-controls={section === name ? "mobile-navigation-panel" : undefined}
             className={links.some(matches) || (name === "More" && (discussions || pathname.startsWith("/account/global"))) ? "current-section" : ""}
             onClick={() => showSection(name)}><Icon/>{name}</button>
         ))}
       </nav>
-      {current && <div className="tpk-sheet-bg" onClick={e => {if (e.target === e.currentTarget) dismissSection();}}>
-        <div className="tpk-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
-          <header><h2 id="sheet-name">{current.name}</h2><button type="button" aria-label="Close navigation" onClick={dismissSection}><FiX/></button></header>
-          <nav aria-label={current.name}>
-            {current.name === "More" && globalLinks}
-            {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionsShown} replace onNavigate={closeMobileNav} />}
-            <Group title={current.name === "More" ? "Account" : ""} items={current.links} replace onNavigate={closeMobileNav} />
-          </nav>
-          {current.name === "More" && <button className="sheet-exit" type="button" onClick={signOut}><FiLogOut/> Sign out</button>}
-        </div>
-      </div>}
+      {current && <section ref={panelRef} id="mobile-navigation-panel" className="mobile-nav-panel" aria-label={current.name}>
+        <header><div><span>Dashboard navigation</span><h2>{current.name}</h2></div>
+          <button type="button" aria-label="Close navigation" onClick={() => dismissSection()}><FiX /></button>
+        </header>
+        <nav aria-label={current.name}>
+          {current.name === "More" && globalLinks}
+          {peopleDirectoryVisible && current.name === "More" && <Group title="Discussions" items={discussionsShown} onNavigate={closeMobileNav} />}
+          <Group title={current.name === "More" ? "Account" : ""} items={current.links} onNavigate={closeMobileNav} />
+        </nav>
+        {current.name === "More" && <button className="mobile-nav-signout" type="button" onClick={signOut}><FiLogOut/> Sign out</button>}
+      </section>}
       <aside className="sidebar" id="dashboard-navigation">
         <div className="sidebar-scroll">
           <Link className="brand" href="/account/overview">
