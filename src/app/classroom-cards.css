@@ -1,0 +1,215 @@
+/* Classroom summaries use the available workspace width, including beside the sidebar. */
+@media screen {
+  body main.content .cw-page .cw-service-group {
+    container: classroom-cards / inline-size;
+    min-width: 0;
+  }
+  body main.content .cw-page .cw-service-group .class-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+    margin-top: 16px;
+  }
+  @container classroom-cards (min-width: 690px) {
+    body main.content .cw-page .cw-service-group .class-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container classroom-cards (min-width: 1080px) {
+    body main.content .cw-page .cw-service-group .class-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.record-card.class-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px;
+    gap: 0;
+    border: 1px solid var(--line, #e3e2ea);
+    border-top: 3px solid #a895d7;
+    border-radius: 16px;
+    background: var(--paper, #fff);
+    box-shadow: 0 2px 6px rgb(34 30 56 / 4%);
+    overflow: hidden;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card:nth-child(3n+2) { border-top-color: #75b8a5; }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card:nth-child(3n+3) { border-top-color: #d5a75a; }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 0 16px !important;
+    margin: 0;
+    border: 0;
+    background: transparent !important;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > header > div {
+    flex: 1 1 115px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > header h3 {
+    margin: 0;
+    font: 700 21px/1.25 var(--font-body);
+    letter-spacing: -.035em;
+    color: var(--ink);
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > header p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font: 400 13px/1.4 var(--font-body);
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .cw-status {
+    width: auto;
+    max-width: 100%;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font: 600 12px/1.3 var(--font-body);
+    white-space: normal;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .cw-status svg { flex: none; }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .record-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 0 !important;
+    gap: 0;
+    min-width: 0;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 12px 6px;
+    border: 0;
+    border-radius: 12px;
+    background: #f5f4fa;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-numbers b {
+    display: grid;
+    gap: 4px;
+    padding: 0 4px;
+    color: var(--ink);
+    font: 700 23px/1.2 var(--font-body);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-numbers b + b { border-left: 1px solid #dfddea; }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .class-numbers small {
+    margin: 0;
+    color: var(--muted);
+    font: 500 12px/1.35 var(--font-body);
+  }
+  body main.content .cw-page .cw-service-group .class-attendance-meter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 16px;
+    color: var(--muted);
+    font: 500 12px/1.3 var(--font-body);
+  }
+  body main.content .cw-page .cw-service-group .class-attendance-meter progress {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 6px;
+    margin: 0;
+    border-radius: 10px;
+  }
+  body main.content .cw-page .cw-service-group .class-attendance-meter span { white-space: nowrap; }
+  body main.content .cw-page .cw-service-group .class-teacher-section {
+    padding-top: 15px;
+    border-top: 1px solid var(--line, #e3e2ea);
+  }
+  body main.content .cw-page .cw-service-group .class-teacher-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--ink);
+    font: 600 14px/1.4 var(--font-body);
+  }
+  body main.content .cw-page .cw-service-group .class-teacher-heading span {
+    color: var(--muted);
+    font: 400 12px/1.4 var(--font-body);
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-strip b {
+    min-width: 0;
+    font: 500 14px/1.4 var(--font-body);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card .teacher-photo {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 50%;
+  }
+  body main.content .cw-page .cw-service-group .class-teacher-toggle,
+  body main.content .cw-page .cw-service-group .no-teacher {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--link, #51428a);
+    font: 600 13px/1.4 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > footer {
+    display: flex;
+    justify-content: flex-end;
+    margin: 16px 0 0;
+    padding: 12px 0 0 !important;
+    border-top: 1px solid var(--line, #e3e2ea);
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > footer a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 13px;
+    border: 1px solid #ddd8ed;
+    border-radius: 10px;
+    background: #f4f1fc;
+    color: #4d3c81;
+    font: 600 13px/1.3 var(--font-body);
+    text-decoration: none;
+  }
+  body main.content .cw-page .cw-service-group .class-grid > article.class-card > footer a:hover { background: #e9e2fa; }
+  body main.content .cw-page .cw-service-group :is(.class-teacher-toggle, .no-teacher, .class-card footer a):focus-visible {
+    outline: 2px solid var(--link, #51428a);
+    outline-offset: 3px;
+  }
+  @container classroom-cards (max-width: 420px) {
+    body main.content .cw-page .cw-service-group .class-grid > article.record-card.class-card { padding: 16px; }
+    body main.content .cw-page .cw-service-group .class-grid { gap: 12px; margin-top: 12px; }
+  }
+}

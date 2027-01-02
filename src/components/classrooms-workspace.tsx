@@ -184,7 +184,7 @@ function Avatar({ teacher }: { teacher: Teacher }) {
     <i className="teacher-photo">{initials(teacher.name)}</i>
   );
 }
-function Status({ value }: { value: string }) {
+function Status({ value, compact = false }: { value: string; compact?: boolean }) {
   const tone =
     value === "ASSIGNED" ||
     value === "RUNNING_SMOOTHLY" ||
@@ -208,8 +208,45 @@ function Status({ value }: { value: string }) {
         value === "NOT_SUBMITTED" ? (
         <FiAlertTriangle />
       ) : null}
-      {label(value)}
+      {compact && value === "RUNNING_SMOOTHLY" ? "Running smoothly" : compact && value === "NO_TEACHER_ASSIGNED" ? "Unassigned" : label(value)}
     </span>
+  );
+}
+
+export function ClassroomSummaryCard({ item, service }: {
+  item: Classroom;
+  service?: { id: number; serviceDate: string } | null;
+}) {
+  const [showAllTeachers, setShowAllTeachers] = useState(false);
+  const teachers = showAllTeachers ? item.teachers : item.teachers.slice(0, 2);
+  const percentage = Math.max(0, Math.min(100, item.attendancePercentage || 0));
+  return (
+    <RecordCard className="class-card"
+      heading={<><div><h3>{item.name}</h3><p>{item.ageLabel || "Age range not set"}</p></div><Status value={item.status} compact/></>}
+      footer={<Link aria-label={`Open ${item.name}`} href={`/account/classrooms/${item.id}${service ? `?serviceSessionId=${service.id}&date=${service.serviceDate}` : ""}`}>
+        Open class <FiChevronRight aria-hidden="true" />
+      </Link>}>
+      <div className="class-numbers">
+        <b>{item.present}<small>Present</small></b>
+        <b>{item.absent}<small>Absent</small></b>
+        <b>{item.registered}<small>Registered</small></b>
+      </div>
+      <div className="class-attendance-meter">
+        <progress aria-label={`${item.name} attendance`} max={100} value={percentage}/>
+        <span>{percentage}% present</span>
+      </div>
+      <div className="class-teacher-section">
+        <div className="class-teacher-heading"><b>Teachers</b><span>{item.teachers.length} assigned</span></div>
+        {teachers.length ? <>
+          <div className="teacher-strip">
+            {teachers.map(teacher => <span key={teacher.userId}><Avatar teacher={teacher}/><b>{teacher.name}</b></span>)}
+          </div>
+          {item.teachers.length > 2 && <button className="class-teacher-toggle" type="button" aria-expanded={showAllTeachers} onClick={() => setShowAllTeachers(!showAllTeachers)}>
+            {showAllTeachers ? "Show fewer teachers" : `Show ${item.teachers.length - 2} more`}
+          </button>}
+        </> : <Link href="/account/roster" className="no-teacher">No teacher assigned <FiChevronRight aria-hidden="true" /></Link>}
+      </div>
+    </RecordCard>
   );
 }
 
@@ -387,46 +424,7 @@ export function ClassroomsOverview({ view = "classrooms" }: { view?: MinistryTab
         <>{classroomGroups.map((group, groupIndex) => <section className="cw-service-group" key={group.serviceSession?.id || groupIndex}>
           {localScope === "ALL" && data.groups?.length ? <h3>{group.serviceSession?.name || "Service"} · {formatDate(group.serviceSession?.serviceDate)} <small>{group.items.length} classrooms</small></h3> : null}
           <div className="class-grid">{group.items.map((item) => (
-            <RecordCard className="class-card" key={`${group.serviceSession?.id || "service"}-${item.id}`}
-              heading={<><div><h3>{item.name}</h3><p>{item.ageLabel || "Age range not set"}</p></div>
-                <Status value={item.status}/></>}
-              footer={<>
-                <span>{item.attendancePercentage}% present</span>
-                <Link aria-label={`Open ${item.name}`} href={`/account/classrooms/${item.id}${group.serviceSession?.id ? `?serviceSessionId=${group.serviceSession.id}&date=${group.serviceSession.serviceDate}` : ""}`}>
-                  Open class <FiChevronRight />
-                </Link>
-              </>}>
-              <p className="teacher-heading">Teachers</p>
-              <div className="teacher-strip">
-                {item.teachers.length ? (
-                  item.teachers.map((teacher) => (
-                    <span key={teacher.userId}>
-                      <Avatar teacher={teacher} />
-                      <b>{teacher.name}</b>
-                    </span>
-                  ))
-                ) : (
-                  <Link href="/account/roster" className="no-teacher">
-                    No teacher assigned <FiChevronRight />
-                  </Link>
-                )}
-              </div>
-              <div className="class-numbers">
-                <b>
-                  {item.present}
-                  <small>Present</small>
-                </b>
-                <b>
-                  {item.absent}
-                  <small>Absent</small>
-                </b>
-                <b>
-                  {item.registered}
-                  <small>Registered</small>
-                </b>
-              </div>
-              <progress aria-label={`${item.name} attendance`} max={100} value={item.attendancePercentage}/>
-            </RecordCard>
+            <ClassroomSummaryCard key={`${group.serviceSession?.id || "service"}-${item.id}`} item={item} service={group.serviceSession}/>
           ))}{!group.items.length && <p className="cw-empty">No classrooms match these filters.</p>}</div>
         </section>)}</>
       )}
