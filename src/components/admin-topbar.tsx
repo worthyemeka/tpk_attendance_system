@@ -5,7 +5,8 @@ import { teacherCampusName } from "@/lib/teacher-campuses";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FiCheck, FiChevronDown, FiCalendar, FiMapPin, FiCopy, FiGrid, FiX } from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiCalendar, FiMapPin, FiGrid } from "react-icons/fi";
+import { ParentCheckInQr } from "@/components/parent-check-in-qr";
 import { NotificationBell } from "@/components/notification-bell";
 import { apiBase, authHeaders, readTeacherSession } from "@/lib/session";
 import { useSundayContext, serviceDisplayLabel, type ServiceSessionContext } from "@/lib/sunday-context";
@@ -38,7 +39,6 @@ export function AdminTopbar() {
   const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState<ContextMenu>(null);
   const [qr, setQr] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [canViewCheckIn, setCanViewCheckIn] = useState(false);
   const [canAssistedCheckIn, setCanAssistedCheckIn] = useState(false);
   const session = readTeacherSession();
@@ -74,7 +74,6 @@ export function AdminTopbar() {
 
   const state = serviceState(context.selectedService);
   const stateLabel = state === "LIVE" ? "Check-in open" : state === "COMPLETED" ? "Completed" : state === "UPCOMING" ? "Opens Sun · 6 AM" : "No service configured";
-  const link = typeof window === "undefined" ? "/check-in/parent" : `${window.location.origin}/check-in/parent`;
   const isPickupPage = pathname === "/account/pick-up";
   const selectedMonthKey = context.selectedYear && context.selectedMonth ? `${context.selectedYear}-${String(context.selectedMonth).padStart(2, "0")}` : "";
   const selectedSunday = context.sundays.find((item) => item.date === context.selectedSundayDate);
@@ -133,19 +132,9 @@ export function AdminTopbar() {
         {canAssistedCheckIn && <Link className="universal-assist" href={isPickupPage ? "/account/pick-up#assisted" : "/account/check-in/assisted"}><span className="assist-full">{isPickupPage ? "Assisted Pick-Up" : "Assisted Check-In"}</span><span className="assist-compact">Assisted</span></Link>}
       </div>
     </div>
-    {canViewCheckIn && qr && <div className="modal-backdrop"><div className="qr-modal">
-      <button className="close-modal" aria-label="Close QR code" onClick={() => setQr(false)}><FiX /></button>
-      <p className="eyebrow">Parent Check-In</p><h2>Scan to check in</h2>
-      <p>Place this QR on the entrance poster. It opens the public, password-free form.</p>
-      <img className="qr-image" src="/brand/TribePetra_Kids_CheckIn_QR.png" alt="TribePetra Kids parent check-in QR code" /><code>{link}</code>
-      <div className="modal-actions">
-        <button className="quiet-button" onClick={async () => { await navigator.clipboard?.writeText(link); setCopied(true); }}><FiCopy />{copied ? "Link copied" : "Copy link"}</button>
-        <Link className="solid-button" href="/account/check-in/assisted">Open parent form</Link>
-      </div>
-    </div></div>}
+    {canViewCheckIn && qr && <ParentCheckInQr close={() => setQr(false)} />}
     <style jsx global>{`
       .overview .service-controls,.checkin-page .checkin-actions{display:none}.overview-header{padding-top:0;margin-bottom:20px}.checkin-page{padding-top:0}.overview h1{font-size:32px;letter-spacing:-.8px}.overview h1 span{font-size:25px}.overview .intro{font-size:15px;margin-top:5px}.checkin-page h1{font-size:34px}.checkin-header>div>p:last-child{font-size:15px;margin-top:5px}.followup-detail td{white-space:normal!important;background:#fff8f3;padding:14px!important}.followup-detail b{display:block;color:#262626;margin-bottom:7px;font-size:11px}.followup-detail textarea{width:100%;min-height:64px;border:1px solid #e3d8ce;border-radius:7px;background:#fffdfa;padding:9px;font:12px var(--font-body);resize:vertical;margin-bottom:9px}.followup-detail .solid-button{height:35px;padding:0 11px}.followup-detail small{display:block;color:#687184;font-size:11px;margin-top:9px}@media(max-width:590px){.overview h1{font-size:29px}.overview .intro{font-size:14px}}
-      .qr-image{display:block;width:176px;height:176px;object-fit:contain;margin:20px auto;border:12px solid #fff}
     `}</style>
   </section>;
 }

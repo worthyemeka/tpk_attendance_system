@@ -1,0 +1,207 @@
+/* Shared spacing for the teacher workspace. Event appearances retain their palette. */
+@media screen {
+  html:not([data-event-appearance="event"]) body main.content {
+    --section-space: clamp(20px, 2vw, 30px);
+    --card-space: clamp(16px, 1.6vw, 24px);
+    --grid-space: clamp(16px, 1.6vw, 24px);
+  }
+
+  html:not([data-event-appearance="event"]) body main.content > :not(.universal-service-bar, style, script, .modal-backdrop) {
+    min-width: 0;
+  }
+
+  html:not([data-event-appearance="event"]) body main.content :is(
+    .children-records-grid, .team-member-grid, .records-grid, .class-grid,
+    .person-grid, .teacher-roster-cards
+  ) {
+    gap: var(--grid-space) !important;
+    align-items: stretch;
+  }
+
+  html:not([data-event-appearance="event"]) body main.content :is(
+    .child-summary, .guardian-summary, .family-summary, .team-cards,
+    .cw-metrics, .metrics, .report-cards, .pickup-metrics, .teacher-attendance-stats,
+    .event-stats, .curriculum-stats
+  ) {
+    gap: var(--grid-space) !important;
+    margin-block: 0 var(--section-space);
+  }
+
+  html:not([data-event-appearance="event"]) body main.content .overview {
+    container: teacher-overview / inline-size;
+    display: grid;
+    gap: var(--section-space);
+    min-width: 0;
+  }
+  html:not([data-event-appearance="event"]) body main.content .overview > * {
+    min-width: 0;
+    margin-block: 0 !important;
+  }
+  html:not([data-event-appearance="event"]) body main.content .overview .dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--grid-space);
+    align-items: start;
+  }
+  html:not([data-event-appearance="event"]) body main.content .overview :is(.left-column, .right-column) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--grid-space);
+    align-content: start;
+    margin: 0;
+    min-width: 0;
+  }
+  @container teacher-overview (min-width: 900px) {
+    html:not([data-event-appearance="event"]) body main.content .overview .dashboard-grid {
+      grid-template-columns: minmax(0, 1.6fr) minmax(300px, .95fr);
+    }
+  }
+
+  html:not([data-event-appearance="event"]) body main.content .overview :is(
+    .attendance-panel, .team-summary, .relations-summary, .actions-panel, .recent-panel, .assignment-card
+  ) {
+    padding: var(--card-space) !important;
+    border-radius: 20px;
+  }
+  html:not([data-event-appearance="event"]) body main.content .overview .panel-heading {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  html:not([data-event-appearance="event"]) body main.content .overview .assignment-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  html:not([data-event-appearance="event"]) body main.content :is(.records-grid, .team-member-grid, .children-records-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  }
+  html:not([data-event-appearance="event"]) body main.content .data-table .data-table-viewport {
+    border-radius: 18px;
+  }
+  html:not([data-event-appearance="event"]) body main.content .data-table .data-table-viewport table {
+    border-spacing: 0;
+  }
+
+  /* The same QR dialog is available from the service toolbar and check-in page. */
+  html body .qr-modal.parent-qr-dialog {
+    width: min(470px, calc(100vw - 32px)) !important;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    padding: clamp(20px, 4vw, 30px) !important;
+    text-align: left;
+  }
+  html body .parent-qr-dialog .qr-image {
+    display: block;
+    width: min(260px, 100%) !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    margin: 18px auto;
+    border: 1px solid #e3e3eb;
+    border-radius: 12px;
+    background: white;
+    image-rendering: pixelated;
+  }
+  html body .parent-qr-dialog code {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    user-select: all;
+  }
+  html body .parent-qr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 18px;
+  }
+  html body .parent-qr-actions :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    gap: 7px;
+    text-decoration: none;
+  }
+  .parent-qr-feedback:empty { display: none; }
+
+  @media (max-width: 760px) {
+    html:not([data-event-appearance="event"]) body main.content {
+      --section-space: 22px;
+      --card-space: 17px;
+      --grid-space: 14px;
+    }
+    html:not([data-event-appearance="event"]) body main.content :is(
+      .child-summary, .guardian-summary, .family-summary, .team-cards,
+      .cw-metrics, .metrics, .report-cards, .pickup-metrics,
+      .teacher-attendance-stats, .event-stats, .curriculum-stats
+    ):has(> article.tpk-stat-card) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      align-items: stretch;
+    }
+    html:not([data-event-appearance="event"]) body main.content :is(
+      .child-summary, .guardian-summary, .family-summary, .team-cards,
+      .cw-metrics, .metrics, .report-cards, .pickup-metrics,
+      .teacher-attendance-stats, .event-stats, .curriculum-stats
+    ):has(> article.tpk-stat-card:only-child) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html:not([data-event-appearance="event"]) body main.content :is(
+      .child-summary, .guardian-summary, .family-summary, .team-cards, .cw-metrics, .metrics
+    ):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card:last-child {
+      grid-column: 1 / -1;
+    }
+    html:not([data-event-appearance="event"]) body main.content article.tpk-stat-card .tpk-stat-card__content {
+      padding: 15px !important;
+      gap: 5px 8px;
+    }
+    html:not([data-event-appearance="event"]) body main.content :is(.records-grid, .team-member-grid, .children-records-grid, .class-grid) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html:not([data-event-appearance="event"]) body main.content article.record-card:not(.class-card) {
+      padding: var(--card-space) !important;
+    }
+    html:not([data-event-appearance="event"]) body main.content .overview .panel-heading {
+      margin-bottom: 15px;
+    }
+    html:not([data-event-appearance="event"]) body main.content .data-table[data-layout="stack"] .data-table-viewport table tbody tr {
+      padding: 16px 17px !important;
+      margin-bottom: 14px;
+      border-radius: 16px;
+    }
+    html:not([data-event-appearance="event"]) body main.content .data-table[data-layout="stack"] .data-table-viewport table tbody tr > td[data-label]:not([colspan]) {
+      padding-block: 8px !important;
+      gap: 6px 12px;
+    }
+    html:not([data-event-appearance="event"]) body main.content .data-table[data-layout="stack"] .data-table-viewport table tbody tr > td:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  @media (max-width: 360px) {
+    html:not([data-event-appearance="event"]) body main.content {
+      --card-space: 14px;
+      --grid-space: 12px;
+    }
+    html:not([data-event-appearance="event"]) body main.content article.tpk-stat-card .tpk-stat-card__content {
+      padding: 12px !important;
+    }
+  }
+}
+
+/* Summary cards share one rhythm even when a page supplies its own grid rules. */
+@media screen {
+  html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card) {
+    gap: var(--grid-space) !important;
+  }
+  @media (max-width: 760px) {
+    html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:only-child) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html:not([data-event-appearance="event"]) body:has(main.content) main.content.content :is(section, div):has(> article.tpk-stat-card:nth-child(3):last-child) > article.tpk-stat-card:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}

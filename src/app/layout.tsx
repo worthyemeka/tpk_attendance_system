@@ -29,6 +29,7 @@ import "../components/staff-records.css";
 import "../components/teacher-surfaces.css";
 import "./overlays.css";
 import "./portal.css";
+import "./dashboard-spacing.css";
 export const metadata = rootMetadata;
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body><AppShell>{children}</AppShell><GlobalDropdowns /><DisplayTypography /></body></html>;
